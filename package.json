@@ -13,7 +13,8 @@
     "i18n:generate": "tsx scripts/generate-messages.ts",
     "i18n:check": "tsx scripts/check-i18n-coverage.ts",
     "i18n:translation-doc": "tsx scripts/generate-translation-needed-doc.ts",
-    "seed": "tsx scripts/seed-users.ts"
+    "seed": "tsx scripts/seed-users.ts",
+    "test:pgtap": "tsx scripts/run-pgtap-tests.ts"
   },
   "dependencies": {
     "@radix-ui/react-avatar": "^1.1.10",
@@ -39,10 +40,12 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
+    "pg": "^8.23.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.20.6",
     "typescript": "^5",

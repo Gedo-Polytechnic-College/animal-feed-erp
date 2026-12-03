@@ -1,19 +1,12 @@
 -- RLS: settings are readable by anyone (even pre-auth), but writable
 -- only by main_admin.
 --
--- Run with: supabase test db  (requires Docker; not executed in this sandbox)
+-- Uses the real seeded accounts (see 001_profiles_rls.sql for why).
 begin;
 select plan(4);
 
-insert into auth.users (id, email, encrypted_password, email_confirmed_at)
-values
-  ('00000000-0000-0000-0000-000000000001', 'seller@test.local', crypt('x', gen_salt('bf')), now()),
-  ('00000000-0000-0000-0000-000000000005', 'admin@test.local', crypt('x', gen_salt('bf')), now());
-
-insert into public.profiles (id, user_no, full_name, role, username, email, email_status)
-values
-  ('00000000-0000-0000-0000-000000000001', 1, 'Seller', 'seller', 'seller', 'seller@test.local', 'placeholder'),
-  ('00000000-0000-0000-0000-000000000005', 5, 'Admin', 'main_admin', 'mainadmin', 'admin@test.local', 'placeholder');
+select set_config('test.seller_id', (select id::text from public.profiles where role = 'seller'), false);
+select set_config('test.main_admin_id', (select id::text from public.profiles where role = 'main_admin'), false);
 
 set local role anon;
 
@@ -23,20 +16,31 @@ select isnt_empty(
 );
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}';
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', current_setting('test.seller_id'), 'role', 'authenticated')::text,
+  true
+);
 
-select throws_ok(
+-- RLS filters which rows are updatable rather than raising an error: a
+-- non-admin's UPDATE just matches zero rows under the policy, so this
+-- succeeds with no effect -- the real assertion is the next one, that
+-- the value really didn't change.
+select lives_ok(
   $$ update public.settings set value = '99' where key = 'sign_in.max_failed_attempts' $$,
-  null,
-  'a non-admin cannot change a setting'
+  'a non-admin''s update attempt runs without erroring'
 );
 
 select is(
   (select value from public.settings where key = 'sign_in.max_failed_attempts')::text, '3',
-  'the setting value is unchanged after the refused update'
+  'but RLS left every row unmatched, so the value is unchanged'
 );
 
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000005","role":"authenticated"}';
+select set_config(
+  'request.jwt.claims',
+  json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text,
+  true
+);
 
 select lives_ok(
   $$ update public.settings set value = '5' where key = 'sign_in.max_failed_attempts' $$,

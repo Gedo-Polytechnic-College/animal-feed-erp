@@ -64,6 +64,15 @@ begin
     return new;
   end if;
 
+  -- register_sign_in_attempt() is itself security definer and must be
+  -- callable pre-auth (anon), where auth.role() is 'anon', not
+  -- 'service_role' -- it sets this flag around its own writes to
+  -- failed_attempts/locked_until so this guard doesn't block its own
+  -- vetted, narrowly-scoped update.
+  if coalesce(current_setting('app.bypass_profile_guard', true), 'false') = 'true' then
+    return new;
+  end if;
+
   if new.must_change_password is distinct from old.must_change_password
     and new.must_change_password is true
   then

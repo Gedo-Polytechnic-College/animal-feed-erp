@@ -53,20 +53,33 @@ begin
   select (value #>> '{}')::int into v_lockout_minutes
     from public.settings where key = 'sign_in.lockout_minutes';
 
+  -- This function is reachable pre-auth (anon) and needs to write
+  -- failed_attempts/locked_until, which profiles_guard_update()
+  -- otherwise reserves for main_admin/service_role. Scoped tightly
+  -- around just these two statements, reset immediately after.
+  perform set_config('app.bypass_profile_guard', 'true', true);
+
   if p_success then
     update public.profiles
     set failed_attempts = 0, locked_until = null, last_sign_in_at = now()
     where id = p_profile_id;
   else
-    update public.profiles
-    set failed_attempts = failed_attempts + 1,
+    -- Table aliased and every reference qualified: this function's OUT
+    -- parameters (locked_until, failed_attempts) have the same names as
+    -- these columns, so bare references here are ambiguous between the
+    -- plpgsql variable and the column (caught by running this against a
+    -- real database -- it's silently never hit when p_success is true).
+    update public.profiles as prof
+    set failed_attempts = prof.failed_attempts + 1,
         locked_until = case
-          when failed_attempts + 1 >= v_max_attempts
+          when prof.failed_attempts + 1 >= v_max_attempts
             then now() + (v_lockout_minutes || ' minutes')::interval
-          else locked_until
+          else prof.locked_until
         end
-    where id = p_profile_id;
+    where prof.id = p_profile_id;
   end if;
+
+  perform set_config('app.bypass_profile_guard', 'false', true);
 
   return query
     select p.locked_until, p.failed_attempts from public.profiles p where p.id = p_profile_id;
