@@ -1,0 +1,211 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { getTranslations } from "next-intl/server";
+import { createClient } from "@/lib/supabase/server";
+import { getAppSettings } from "@/lib/settings";
+import { LOCALE_COOKIE } from "@/lib/i18n/request";
+import {
+  forgotPasswordSchema,
+  normalizeIdentifier,
+  resetPasswordSchema,
+  signInSchema,
+} from "./validators";
+
+export interface ActionError {
+  error: string;
+}
+
+/** SH-01: username-or-email sign-in with the approved lockout rule. */
+export async function signIn(input: {
+  identifier: string;
+  password: string;
+}): Promise<ActionError | undefined> {
+  const parsed = signInSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid input." };
+  }
+
+  const identifier = normalizeIdentifier(parsed.data.identifier);
+  const supabase = await createClient();
+  const t = await getTranslations();
+
+  const { data: lookupRows } = await supabase.rpc("get_email_for_identifier", {
+    p_identifier: identifier,
+  });
+  const lookup = lookupRows?.[0];
+
+  const GENERIC_ERROR = "Incorrect username/email or password.";
+  if (!lookup) {
+    return { error: GENERIC_ERROR };
+  }
+  if (!lookup.active) {
+    return { error: t("app.accountNotActive") };
+  }
+  if (lookup.locked_until && new Date(lookup.locked_until) > new Date()) {
+    return {
+      error: t("app.accountLockedUntil", { time: new Date(lookup.locked_until).toLocaleString() }),
+    };
+  }
+
+  const { error: authError } = await supabase.auth.signInWithPassword({
+    email: lookup.email,
+    password: parsed.data.password,
+  });
+
+  if (authError) {
+    const { data: attemptRows } = await supabase.rpc("register_sign_in_attempt", {
+      p_profile_id: lookup.profile_id,
+      p_success: false,
+    });
+    const attempt = attemptRows?.[0];
+    const justLocked = Boolean(
+      attempt?.locked_until && new Date(attempt.locked_until) > new Date(),
+    );
+    await supabase.rpc("log_sign_in_event", {
+      p_profile_id: lookup.profile_id,
+      p_action: justLocked ? "sign_in_locked" : "sign_in_failed",
+    });
+
+    if (justLocked) {
+      const settings = await getAppSettings(supabase);
+      return { error: t("app.accountLockedJustNow", { n: settings.lockoutMinutes }) };
+    }
+    return { error: GENERIC_ERROR };
+  }
+
+  await supabase.rpc("register_sign_in_attempt", {
+    p_profile_id: lookup.profile_id,
+    p_success: true,
+  });
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("must_change_password, language")
+    .eq("id", lookup.profile_id)
+    .single();
+
+  await supabase.rpc("log_sign_in_event", {
+    p_profile_id: lookup.profile_id,
+    p_action: profile?.must_change_password ? "credential_first_sign_in" : "sign_in",
+  });
+
+  if (profile?.language) {
+    const cookieStore = await cookies();
+    cookieStore.set(LOCALE_COOKIE, profile.language, {
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+      sameSite: "lax",
+    });
+  }
+
+  if (profile?.must_change_password) {
+    redirect("/reset-password?forced=1");
+  }
+  redirect("/dashboard");
+}
+
+/** SH-02: always the same response, whether or not the email exists. */
+export async function requestPasswordReset(input: {
+  email: string;
+}): Promise<ActionError | { ok: true }> {
+  const parsed = forgotPasswordSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid input." };
+  }
+
+  const supabase = await createClient();
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${siteUrl}/reset-password`,
+  });
+
+  return { ok: true };
+}
+
+/** SH-03: set a new password, from a recovery link or after a temporary credential. */
+export async function resetPassword(input: {
+  password: string;
+  confirmPassword: string;
+}): Promise<ActionError | undefined> {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) {
+    return { error: "Your reset link has expired. Request a new one." };
+  }
+
+  const settings = await getAppSettings(supabase);
+  const parsed = resetPasswordSchema(settings.passwordPolicy).safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid input." };
+  }
+
+  const { error: updateError } = await supabase.auth.updateUser({
+    password: parsed.data.password,
+  });
+  if (updateError) {
+    return { error: updateError.message };
+  }
+
+  await supabase.from("profiles").update({ must_change_password: false }).eq("id", auth.user.id);
+  await supabase.rpc("write_audit_log", {
+    p_action: "password_changed",
+    p_record_type: "profile",
+    p_record_id: auth.user.id,
+  });
+
+  redirect("/dashboard");
+}
+
+/** SH-06: change password tab, requires the current password. */
+export async function changeOwnPassword(input: {
+  currentPassword: string;
+  password: string;
+  confirmPassword: string;
+}): Promise<ActionError | { ok: true }> {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user?.email) {
+    const t = await getTranslations();
+    return { error: t("app.unauthenticated") };
+  }
+
+  const settings = await getAppSettings(supabase);
+  const parsed = resetPasswordSchema(settings.passwordPolicy).safeParse({
+    password: input.password,
+    confirmPassword: input.confirmPassword,
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid input." };
+  }
+
+  const { error: verifyError } = await supabase.auth.signInWithPassword({
+    email: auth.user.email,
+    password: input.currentPassword,
+  });
+  if (verifyError) {
+    return { error: "Current password is not correct." };
+  }
+
+  const { error: updateError } = await supabase.auth.updateUser({
+    password: parsed.data.password,
+  });
+  if (updateError) {
+    return { error: updateError.message };
+  }
+
+  await supabase.rpc("write_audit_log", {
+    p_action: "password_changed",
+    p_record_type: "profile",
+    p_record_id: auth.user.id,
+  });
+
+  return { ok: true };
+}
+
+export async function signOut(): Promise<void> {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect("/sign-in");
+}

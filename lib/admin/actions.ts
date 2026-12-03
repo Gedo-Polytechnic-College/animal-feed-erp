@@ -1,0 +1,170 @@
+"use server";
+
+import { getTranslations } from "next-intl/server";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getAppSettings } from "@/lib/settings";
+import { generateTemporaryPassword } from "@/lib/auth/generate-password";
+import { canDeactivateAccount, canIssueCredentialTo } from "./validators";
+import type { Profile } from "@/lib/supabase/types";
+
+async function requireMainAdmin() {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) throw new Error("Not authenticated");
+
+  const { data: callerProfile } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", auth.user.id)
+    .single();
+  if (!callerProfile || callerProfile.role !== "main_admin") {
+    throw new Error("Forbidden");
+  }
+  return { supabase, callerProfile: callerProfile as Profile };
+}
+
+/**
+ * MM-25: issue a system-generated temporary credential. Server-only
+ * (uses the service-role client), shown once to the caller, forces a
+ * password change, and is audited without ever storing or logging the
+ * credential itself (C42, C48).
+ */
+export async function issueTemporaryCredential(
+  targetProfileId: string,
+  reason: string,
+): Promise<{ error: string } | { ok: true; temporaryPassword: string; expiresInMinutes: number }> {
+  const { supabase, callerProfile } = await requireMainAdmin();
+  const t = await getTranslations();
+
+  // C42: Main Management can never issue a temporary credential to its
+  // own account.
+  if (!canIssueCredentialTo(callerProfile.id, targetProfileId)) {
+    return { error: t("app.cannotIssueToOwnAccount") };
+  }
+  if (!reason.trim()) {
+    return { error: t("app.reasonRequired") };
+  }
+
+  const { data: target } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("id", targetProfileId)
+    .single();
+  if (!target) {
+    return { error: t("app.accountNotFound") };
+  }
+
+  const settings = await getAppSettings(supabase);
+  const temporaryPassword = generateTemporaryPassword(settings.passwordPolicy);
+
+  const admin = createAdminClient();
+  const { error: updateError } = await admin.auth.admin.updateUserById(targetProfileId, {
+    password: temporaryPassword,
+  });
+  if (updateError) {
+    return { error: updateError.message };
+  }
+
+  // Supabase Auth revokes the user's existing refresh tokens when the
+  // admin API changes their password, which is how existing sessions end.
+  const { error: flagError } = await admin
+    .from("profiles")
+    .update({ must_change_password: true })
+    .eq("id", targetProfileId);
+  if (flagError) {
+    return { error: flagError.message };
+  }
+
+  await supabase.rpc("write_audit_log", {
+    p_action: "temporary_credential_issued",
+    p_record_type: "profile",
+    p_record_id: targetProfileId,
+    p_reason: reason,
+  });
+
+  return {
+    ok: true,
+    temporaryPassword,
+    expiresInMinutes: settings.temporaryCredentialExpiryMinutes,
+  };
+}
+
+/** MM-24/MM-25: activate or deactivate one of the five fixed accounts. */
+export async function setAccountActive(
+  targetProfileId: string,
+  active: boolean,
+): Promise<{ error: string } | { ok: true }> {
+  const { supabase, callerProfile } = await requireMainAdmin();
+  const t = await getTranslations();
+
+  if (!active && !canDeactivateAccount(callerProfile.id, targetProfileId)) {
+    return { error: t("app.cannotDeactivateOwnAccount") };
+  }
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({ active })
+    .eq("id", targetProfileId);
+  if (error) {
+    return { error: error.message };
+  }
+
+  await supabase.rpc("write_audit_log", {
+    p_action: active ? "account_activated" : "account_deactivated",
+    p_record_type: "profile",
+    p_record_id: targetProfileId,
+  });
+
+  return { ok: true };
+}
+
+export interface SettingsFormValues {
+  maxFailedAttempts: number;
+  lockoutMinutes: number;
+  idleTimeoutMinutes: number;
+  passwordResetLinkValidMinutes: number;
+  temporaryCredentialExpiryMinutes: number;
+  passwordMinLength: number;
+  passwordRequireNumber: boolean;
+  fiscalYearStartMonth: number | null;
+  fiscalYearStartDay: number | null;
+}
+
+/** MM-26: edit the approved/pending settings (never a hard-coded value). */
+export async function updateSettings(
+  values: SettingsFormValues,
+): Promise<{ error: string } | { ok: true }> {
+  const { supabase, callerProfile } = await requireMainAdmin();
+
+  const rows: { key: string; value: unknown }[] = [
+    { key: "sign_in.max_failed_attempts", value: values.maxFailedAttempts },
+    { key: "sign_in.lockout_minutes", value: values.lockoutMinutes },
+    { key: "session.idle_timeout_minutes", value: values.idleTimeoutMinutes },
+    { key: "password_reset.link_valid_minutes", value: values.passwordResetLinkValidMinutes },
+    { key: "temporary_credential.expiry_minutes", value: values.temporaryCredentialExpiryMinutes },
+    { key: "password.min_length", value: values.passwordMinLength },
+    { key: "password.require_number", value: values.passwordRequireNumber },
+    { key: "fiscal_year.start_month", value: values.fiscalYearStartMonth },
+    { key: "fiscal_year.start_day", value: values.fiscalYearStartDay },
+  ];
+
+  for (const row of rows) {
+    const { error } = await supabase
+      .from("settings")
+      .update({ value: row.value, updated_by: callerProfile.id })
+      .eq("key", row.key);
+    if (error) {
+      return { error: error.message };
+    }
+  }
+
+  await supabase.rpc("write_audit_log", {
+    p_action: "settings_updated",
+    p_record_type: "settings",
+    p_record_id: null,
+    p_after: values,
+  });
+
+  return { ok: true };
+}

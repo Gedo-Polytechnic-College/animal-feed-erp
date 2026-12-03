@@ -1,0 +1,139 @@
+import type { UserRole } from "@/lib/supabase/types";
+import type { LucideIcon } from "lucide-react";
+import {
+  LayoutDashboard,
+  ShoppingCart,
+  Users,
+  Wallet,
+  Truck,
+  BarChart3,
+  MessageSquare,
+  Boxes,
+  PackageCheck,
+  Factory,
+  ArrowLeftRight,
+  SlidersHorizontal,
+  FlaskConical,
+  Beaker,
+  Scale,
+  Calculator,
+  Leaf,
+  History,
+  ClipboardList,
+  Building2,
+  Tag,
+  ScrollText,
+  GitPullRequestArrow,
+  Banknote,
+  Coins,
+  Landmark,
+  PiggyBank,
+  FileBarChart,
+  ShieldCheck,
+  UserCog,
+  Settings,
+  UserCheck,
+} from "lucide-react";
+
+export interface NavItem {
+  href: string;
+  labelKey: string;
+  icon: LucideIcon;
+}
+
+/** Spec section 3, "Main menu" column, in the order listed there. */
+export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
+  seller: [
+    { href: "/dashboard", labelKey: "navigationGeneral.dashboard", icon: LayoutDashboard },
+    { href: "/sales/new", labelKey: "menuSeller.newSale", icon: ShoppingCart },
+    { href: "/sales", labelKey: "menuSeller.salesHistory", icon: History },
+    { href: "/customers", labelKey: "menuSeller.customers", icon: Users },
+    { href: "/customers/debts", labelKey: "menuSeller.customerDebts", icon: Wallet },
+    { href: "/transfers/incoming", labelKey: "menuSeller.incomingTransfers", icon: Truck },
+    { href: "/reports", labelKey: "navigationGeneral.reports", icon: BarChart3 },
+    { href: "/messages", labelKey: "navigationGeneral.messages", icon: MessageSquare },
+  ],
+  production: [
+    { href: "/dashboard", labelKey: "navigationGeneral.dashboard", icon: LayoutDashboard },
+    { href: "/raw-materials/stock", labelKey: "menuProduction.rawMaterialStock", icon: Boxes },
+    { href: "/raw-materials/receipts", labelKey: "menuProduction.receipts", icon: PackageCheck },
+    { href: "/production/batches", labelKey: "menuProduction.productionBatches", icon: Factory },
+    { href: "/finished-goods", labelKey: "menuProduction.finishedGoods", icon: Boxes },
+    { href: "/transfers", labelKey: "menuProduction.transfers", icon: ArrowLeftRight },
+    { href: "/stock-adjustments", labelKey: "menuProduction.stockAdjustments", icon: SlidersHorizontal },
+    { href: "/reports", labelKey: "navigationGeneral.reports", icon: BarChart3 },
+    { href: "/messages", labelKey: "navigationGeneral.messages", icon: MessageSquare },
+  ],
+  formula: [
+    { href: "/dashboard", labelKey: "navigationGeneral.dashboard", icon: LayoutDashboard },
+    { href: "/formulas", labelKey: "menuFormulaManager.formulas", icon: FlaskConical },
+    { href: "/formulas/builder", labelKey: "menuFormulaManager.formulaBuilder", icon: Beaker },
+    { href: "/ingredients", labelKey: "menuFormulaManager.ingredientLibrary", icon: Leaf },
+    { href: "/formulas/batch-scaling", labelKey: "menuFormulaManager.batchScaling", icon: Scale },
+    { href: "/formulas/cost-analysis", labelKey: "menuFormulaManager.costAnalysis", icon: Calculator },
+    { href: "/formulas/nutrition", labelKey: "menuFormulaManager.nutrition", icon: Leaf },
+    { href: "/formulas/versions", labelKey: "menuFormulaManager.versionHistory", icon: History },
+    { href: "/reports", labelKey: "navigationGeneral.reports", icon: BarChart3 },
+    { href: "/messages", labelKey: "navigationGeneral.messages", icon: MessageSquare },
+  ],
+  management: [
+    { href: "/dashboard", labelKey: "navigationGeneral.dashboard", icon: LayoutDashboard },
+    { href: "/purchases", labelKey: "menuManagement.purchases", icon: ClipboardList },
+    { href: "/purchases/mine", labelKey: "menuManagement.mySubmittedPurchases", icon: ScrollText },
+    { href: "/suppliers", labelKey: "menuManagement.suppliers", icon: Building2 },
+    { href: "/prices", labelKey: "menuManagement.sellingPrices", icon: Tag },
+    { href: "/prices/history", labelKey: "menuManagement.priceHistory", icon: History },
+    { href: "/reports", labelKey: "navigationGeneral.reports", icon: BarChart3 },
+    { href: "/audit-log", labelKey: "menuManagement.auditLog", icon: ShieldCheck },
+    { href: "/messages", labelKey: "navigationGeneral.messages", icon: MessageSquare },
+  ],
+  main_admin: [
+    { href: "/dashboard", labelKey: "navigationGeneral.dashboard", icon: LayoutDashboard },
+    { href: "/main-management/purchases", labelKey: "menuMainManagement.purchaseManagement", icon: ClipboardList },
+    { href: "/main-management/purchases/joint-approval", labelKey: "menuMainManagement.jointPurchaseApproval", icon: GitPullRequestArrow },
+    { href: "/main-management/prices", labelKey: "menuMainManagement.sellingPriceControl", icon: Tag },
+    { href: "/main-management/stock-resolution", labelKey: "menuMainManagement.stockTransferResolution", icon: ArrowLeftRight },
+    { href: "/main-management/salaries", labelKey: "menuMainManagement.salaries", icon: Banknote },
+    { href: "/main-management/expenses", labelKey: "menuMainManagement.expenses", icon: Coins },
+    { href: "/main-management/capital", labelKey: "menuMainManagement.capitalManagement", icon: Landmark },
+    { href: "/main-management/cash-bank", labelKey: "menuMainManagement.cashBank", icon: PiggyBank },
+    { href: "/main-management/financial-reports", labelKey: "menuMainManagement.financialReports", icon: FileBarChart },
+    { href: "/messages", labelKey: "navigationGeneral.messages", icon: MessageSquare },
+    { href: "/main-management/reports", labelKey: "menuMainManagement.companyWideReports", icon: BarChart3 },
+    { href: "/main-management/audit", labelKey: "menuMainManagement.auditUserActivity", icon: ShieldCheck },
+    { href: "/main-management/users", labelKey: "menuMainManagement.userManagement", icon: UserCog },
+    { href: "/main-management/settings", labelKey: "menuMainManagement.systemSettings", icon: Settings },
+    { href: "/work-as", labelKey: "navigationGeneral.workAs", icon: UserCheck },
+  ],
+};
+
+/** Flat href -> labelKey lookup, used by the catch-all stub route. */
+export const NAV_LABEL_BY_HREF: Record<string, string> = Object.fromEntries(
+  Object.values(ROLE_NAV_ITEMS)
+    .flat()
+    .map((item) => [item.href, item.labelKey]),
+);
+
+/** Bottom navigation (mobile) shows the first few items; the rest sit under "More". */
+export const MOBILE_PRIMARY_COUNT = 4;
+
+/**
+ * Pages every signed-in role may open regardless of their own menu
+ * (header/bottom-nav destinations, not listed in any role's sidebar).
+ */
+export const UNIVERSAL_PATHS = ["/dashboard", "/profile", "/notifications", "/more", "/access-denied"];
+
+function matchesPath(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/**
+ * Menu-based access check (spec section 6: enforced in the menu, the
+ * server action, and RLS). main_admin may act in any role (section 3.2);
+ * everyone else is limited to their own menu plus the universal pages.
+ */
+export function canAccessPath(role: UserRole, pathname: string): boolean {
+  if (role === "main_admin") return true;
+  if (UNIVERSAL_PATHS.some((href) => matchesPath(pathname, href))) return true;
+  return ROLE_NAV_ITEMS[role].some((item) => matchesPath(pathname, item.href));
+}

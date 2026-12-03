@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens — UI/UX Design Document v1, section 2.
+ * Deep green primary, white surfaces, light grey background.
+ * Status colours are always paired with text, never colour alone.
+ */
+:root {
+  --background: #f4f6f5; /* light grey page background */
+  --foreground: #16231c;
+  --surface: #ffffff;
+  --border: #dde3df;
+
+  --color-primary: #1b5e3b; /* deep green */
+  --color-primary-foreground: #ffffff;
+
+  --color-status-approved: #1b7a3d; /* green: approved / paid */
+  --color-status-pending: #b7791f; /* amber: pending / draft */
+  --color-status-error: #c53030; /* red: error / overdue */
+  --color-status-info: #2563a8; /* blue: information */
+  --color-status-restricted: #6b46c1; /* purple: Restricted or Admin override */
+
+  --radius: 0.5rem; /* 8px grid */
+  --spacing-unit: 0.5rem; /* 8px */
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+
+  --color-primary: var(--color-primary);
+  --color-primary-foreground: var(--color-primary-foreground);
+
+  --color-status-approved: var(--color-status-approved);
+  --color-status-pending: var(--color-status-pending);
+  --color-status-error: var(--color-status-error);
+  --color-status-info: var(--color-status-info);
+  --color-status-restricted: var(--color-status-restricted);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) * 1.5);
+  --radius-sm: calc(var(--radius) * 0.5);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+* {
+  border-color: var(--border);
+}
