@@ -226,12 +226,24 @@ Same shape: name the phase from section 12, list its screens and the spec sectio
 | 13 | Q5 — who adds new raw materials | User 3 (Formula Manager) adds new raw materials to the shared list in F-05. When User 3 needs a quantity bought, they ask User 5 through Messages (F-20, built in Phase 6). No separate request feature or screen. |
 | 14 | Q28 — fiscal year start | The fiscal year runs Hamle 1 to Sene 30 (Ethiopian calendar; Pagume falls inside the year) — `fiscal_year.start_month` = 11 (Hamle), `start_day` = 1. |
 
+### Decisions recorded during Phase 2
+
+| # | Decision | Answer |
+| --- | --- | --- |
+| 15 | Q1 — a purchase User 5 rejects with no goods received | Closed with the reason, never edited. User 4 creates a corrected copy linked to the original (`corrected_from_purchase_id`). |
+| 16 | Q2 — resolutions for goods received against a rejected purchase ("Rejected — goods held", stock stays Restricted) | Return to supplier; accept under a corrected purchase; write off damaged goods as a loss; partial return plus partial acceptance. User 4 proposes with a reason; User 5 approves or rejects. Only the approved quantity moves; the rest stays Restricted. |
+| 17 | Q3 — are suppliers paid immediately, partly, or on credit, and who records later payments | All three. Supplier payables are tracked (payment status, amount paid, balance) as a separate liability view, never part of Cash and Bank (C39). **Refined during Phase 2 planning:** every payment, including one made at the time of purchase, is recorded only by User 5, through one "Record supplier payment" dialog — M-03 carries no payment fields at all; it shows a read-only note that payment is recorded by Main Management. |
+| 18 | Q4 — is the supplier owed for the received or the purchased quantity, and can one purchase arrive in several deliveries | Owed for the quantity actually received (received kg × approved unit price), not the purchased quantity. One purchase may arrive in several deliveries; it shows "Partly received" until the purchased quantity is reached, with the remaining quantity visible. **Refined during Phase 2 planning (payment cap fix):** a payment may still be taken up to the full *purchased* value even before any delivery (paying in full at purchase must be possible) — only the amount *owed* follows the received-quantity rule above. Balance owed never goes below zero; any amount paid beyond what is owed is tracked separately as "Supplier advance" while more delivery is still expected, or "Refund due from supplier" once a short delivery is closed (see below) or the purchase was rejected outright. |
+
+**Implementation notes from Phase 2 planning (not themselves company decisions, but needed to build Q1–Q4 above without contradicting "a rejected purchase is never edited"):**
+- Any accepted quantity under Q2 — the whole of "accept under a corrected purchase", or the accepted half of "partial return + partial acceptance" — always lands under the **corrected purchase's own id**, never by reviving the rejected purchase. The rejected purchase's own payable stays zero forever; what was accepted is payable under the corrected purchase, at the corrected purchase's own price.
+- A new "close a purchase's delivery" action (not in the original 51 decisions) lets a short delivery on a *fully approved* purchase be finalised ("no more deliveries expected") instead of sitting "Partly received" forever. User 4 proposes it with a reason; User 5 records it with a reason; both are audited. This is what flips an overpayment from "advance" to "refund due" in the payables view.
+
 ### Still open
 
 - [ ] Q29 before go-live
 - [ ] Write User 5's off-system recovery procedure
-- [ ] Company answers before Phase 2: Q1, Q2, Q3, Q4
-- [ ] Accountant answers before Phase 3 and 5 costing: Q19–Q24
+- [ ] Accountant answers before Phase 3 and 5 costing: Q19–Q24 — **Q20 and Q23 now have a pending setting** (`purchase.transport_cost_mode`, `wac_restricted_timing`; see section 5), stored as null, not guessed; `purchases.transport_fee` stays its own column either way, but the WAC calculation itself remains Phase 3 work, not built in Phase 2.
 - [ ] Salary answers before Phase 5: Q27
 - [ ] Translate the extra AO sentences listed by the build script
 - [ ] Choose domain and email sender

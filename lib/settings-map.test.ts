@@ -31,6 +31,8 @@ describe("mapSettingsRows", () => {
       { key: "password.require_number", value: true },
       { key: "fiscal_year.start_month", value: null },
       { key: "fiscal_year.start_day", value: null },
+      { key: "purchase.transport_cost_mode", value: null },
+      { key: "wac_restricted_timing", value: null },
     ]);
 
     expect(settings).toEqual({
@@ -42,6 +44,14 @@ describe("mapSettingsRows", () => {
       passwordPolicy: { minLength: 8, requireNumber: true },
       fiscalYearStartMonth: null,
       fiscalYearStartDay: null,
+      purchaseTransportCostMode: null,
+      wacRestrictedTiming: null,
     });
+  });
+
+  it("Q20/Q23 (Phase 2): transport cost mode and WAC-restricted timing have no guessed default", () => {
+    const settings = mapSettingsRows([]);
+    expect(settings.purchaseTransportCostMode).toBeNull();
+    expect(settings.wacRestrictedTiming).toBeNull();
   });
 });

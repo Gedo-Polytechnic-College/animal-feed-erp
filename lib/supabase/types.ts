@@ -29,6 +29,18 @@ export type FgMovementType =
   | "adjustment";
 export type CustomerType = "individual" | "business";
 
+export type PurchaseStatus = "draft" | "waiting_u5" | "waiting_u4" | "fully_approved" | "rejected" | "rejected_goods_held";
+export type PurchaseApprovalAction = "submit" | "approve" | "reject";
+export type ResolutionType =
+  | "return_to_supplier"
+  | "accept_under_corrected_purchase"
+  | "write_off_loss"
+  | "partial_return_partial_accept";
+export type ResolutionStatus = "proposed" | "approved" | "rejected";
+export type ReceiptStatus = "not_received" | "partly_received" | "fully_received";
+export type PaymentStatus = "unpaid" | "partly_paid" | "paid";
+export type OverpaidLabel = "advance" | "refund_due";
+
 export type Profile = {
   id: string;
   user_no: number;
@@ -183,6 +195,102 @@ export type FgStockSummary = {
   total_bags: number;
 };
 
+export type Purchase = {
+  id: string;
+  raw_material_id: string;
+  supplier_id: string;
+  quantity_kg: number;
+  unit_price: number;
+  purchase_location: string | null;
+  purchase_date: string;
+  vehicle_plate: string | null;
+  transport_fee: number | null;
+  transport_fee_payee: string | null;
+  note: string | null;
+  status: PurchaseStatus;
+  corrected_from_purchase_id: string | null;
+  delivery_close_proposed_at: string | null;
+  delivery_close_proposed_by: string | null;
+  delivery_close_proposed_reason: string | null;
+  delivery_closed_at: string | null;
+  delivery_closed_by: string | null;
+  delivery_closed_reason: string | null;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type PurchaseApproval = {
+  id: string;
+  purchase_id: string;
+  approver_id: string | null;
+  role: string;
+  action: PurchaseApprovalAction;
+  is_override: boolean;
+  reason: string | null;
+  created_at: string;
+};
+
+export type PurchaseResolution = {
+  id: string;
+  purchase_id: string;
+  resolution_type: ResolutionType;
+  proposed_quantity_kg: number;
+  accepted_quantity_kg: number;
+  corrected_purchase_id: string | null;
+  reason: string;
+  status: ResolutionStatus;
+  returned_qty_kg: number;
+  proposed_by: string | null;
+  proposed_at: string;
+  decided_by: string | null;
+  decided_at: string | null;
+  decision_reason: string | null;
+};
+
+export type RmReceipt = {
+  id: string;
+  purchase_id: string;
+  received_qty_kg: number;
+  bucket: RmBucket;
+  rm_movement_id: string | null;
+  vehicle_plate: string | null;
+  note: string | null;
+  received_at: string;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type SupplierPayment = {
+  id: string;
+  purchase_id: string;
+  amount: number;
+  reference: string | null;
+  note: string | null;
+  paid_at: string;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type PurchasePayable = {
+  purchase_id: string;
+  supplier_id: string;
+  raw_material_id: string;
+  purchased_qty_kg: number;
+  unit_price: number;
+  status: PurchaseStatus;
+  delivery_closed: boolean;
+  received_qty_kg: number;
+  accepted_qty_kg: number;
+  amount_owed: number;
+  amount_paid: number;
+  balance: number;
+  overpaid_amount: number;
+  max_payable: number;
+  receipt_status: ReceiptStatus;
+  payment_status: PaymentStatus;
+  overpaid_label: OverpaidLabel | null;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -252,6 +360,36 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      purchases: {
+        Row: Purchase;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      purchase_approvals: {
+        Row: PurchaseApproval;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      purchase_resolutions: {
+        Row: PurchaseResolution;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      rm_receipts: {
+        Row: RmReceipt;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      supplier_payments: {
+        Row: SupplierPayment;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: {
       audit_masked: {
@@ -264,6 +402,10 @@ export type Database = {
       };
       fg_stock_summary: {
         Row: FgStockSummary;
+        Relationships: [];
+      };
+      purchase_payables: {
+        Row: PurchasePayable;
         Relationships: [];
       };
     };
@@ -309,6 +451,85 @@ export type Database = {
           p_product_id?: string | null;
           p_location?: FgLocation | null;
           p_quantity: number;
+          p_note?: string | null;
+        };
+        Returns: string;
+      };
+      save_purchase_draft: {
+        Args: {
+          p_id?: string | null;
+          p_raw_material_id?: string | null;
+          p_supplier_id?: string | null;
+          p_quantity_kg?: number | null;
+          p_unit_price?: number | null;
+          p_purchase_location?: string | null;
+          p_purchase_date?: string | null;
+          p_vehicle_plate?: string | null;
+          p_transport_fee?: number | null;
+          p_transport_fee_payee?: string | null;
+          p_note?: string | null;
+          p_corrected_from_purchase_id?: string | null;
+        };
+        Returns: string;
+      };
+      submit_purchase: {
+        Args: { p_purchase_id: string };
+        Returns: undefined;
+      };
+      approve_purchase: {
+        Args: { p_purchase_id: string; p_override_reason?: string | null };
+        Returns: undefined;
+      };
+      reject_purchase: {
+        Args: { p_purchase_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      record_rm_receipt: {
+        Args: {
+          p_purchase_id: string;
+          p_received_qty_kg: number;
+          p_vehicle_plate?: string | null;
+          p_note?: string | null;
+        };
+        Returns: string;
+      };
+      propose_close_purchase_delivery: {
+        Args: { p_purchase_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      close_purchase_delivery: {
+        Args: { p_purchase_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      propose_resolution: {
+        Args: {
+          p_purchase_id: string;
+          p_resolution_type: ResolutionType;
+          p_proposed_quantity_kg: number;
+          p_accepted_quantity_kg?: number | null;
+          p_corrected_purchase_id?: string | null;
+          p_reason?: string | null;
+        };
+        Returns: string;
+      };
+      approve_resolution: {
+        Args: { p_resolution_id: string; p_approve: boolean; p_decision_reason: string };
+        Returns: undefined;
+      };
+      record_supplier_return: {
+        Args: {
+          p_resolution_id: string;
+          p_returned_qty_kg: number;
+          p_vehicle_plate?: string | null;
+          p_note?: string | null;
+        };
+        Returns: string;
+      };
+      record_supplier_payment: {
+        Args: {
+          p_purchase_id: string;
+          p_amount: number;
+          p_reference?: string | null;
           p_note?: string | null;
         };
         Returns: string;

@@ -36,3 +36,28 @@ describe("canAccessPath: Phase 1 screens", () => {
     }
   });
 });
+
+describe("canAccessPath: Phase 2 screens", () => {
+  it("/purchases (M-02 to M-06) is management and main_admin only", () => {
+    for (const role of ALL_ROLES) {
+      expect(canAccessPath(role, "/purchases")).toBe(role === "management" || role === "main_admin");
+      expect(canAccessPath(role, "/purchases/new")).toBe(role === "management" || role === "main_admin");
+      expect(canAccessPath(role, "/purchases/some-id")).toBe(role === "management" || role === "main_admin");
+    }
+  });
+
+  it("/raw-materials/stock and /raw-materials/receipts (P-02 to P-05) are production and main_admin only", () => {
+    for (const role of ALL_ROLES) {
+      expect(canAccessPath(role, "/raw-materials/stock")).toBe(role === "production" || role === "main_admin");
+      expect(canAccessPath(role, "/raw-materials/receipts/new")).toBe(role === "production" || role === "main_admin");
+    }
+  });
+
+  it("/main-management/purchases/* (MM-03, MM-04, payables) is main_admin only", () => {
+    for (const role of ALL_ROLES) {
+      expect(canAccessPath(role, "/main-management/purchases")).toBe(role === "main_admin");
+      expect(canAccessPath(role, "/main-management/purchases/joint-approval")).toBe(role === "main_admin");
+      expect(canAccessPath(role, "/main-management/purchases/payables")).toBe(role === "main_admin");
+    }
+  });
+});

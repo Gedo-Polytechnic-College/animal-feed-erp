@@ -92,6 +92,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/main-management/workers", labelKey: "menuMainManagement.workers", icon: Users },
     { href: "/main-management/purchases", labelKey: "menuMainManagement.purchaseManagement", icon: ClipboardList },
     { href: "/main-management/purchases/joint-approval", labelKey: "menuMainManagement.jointPurchaseApproval", icon: GitPullRequestArrow },
+    { href: "/main-management/purchases/payables", labelKey: "app.payablesTitle", icon: Banknote },
     { href: "/main-management/prices", labelKey: "menuMainManagement.sellingPriceControl", icon: Tag },
     { href: "/main-management/stock-resolution", labelKey: "menuMainManagement.stockTransferResolution", icon: ArrowLeftRight },
     { href: "/main-management/salaries", labelKey: "menuMainManagement.salaries", icon: Banknote },

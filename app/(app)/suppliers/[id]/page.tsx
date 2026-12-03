@@ -1,12 +1,17 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/states/empty-state";
-import type { Supplier } from "@/lib/supabase/types";
+import { PURCHASE_STATUS_META } from "@/lib/purchases/status-labels";
+import type { Purchase, RawMaterial, Supplier } from "@/lib/supabase/types";
 
-/** M-07: "Open a supplier for history." Purchase history is empty until Phase 2. */
+type BadgeStatus = "neutral" | "pending" | "approved" | "error" | "restricted" | "info";
+
+/** M-07: "Open a supplier for history." Purchase history (Phase 2). */
 export default async function SupplierDetailPage({
   params,
 }: {
@@ -23,6 +28,13 @@ export default async function SupplierDetailPage({
 
   if (!supplier) notFound();
   const s = supplier as Supplier;
+
+  const [{ data: purchases }, { data: materials }] = await Promise.all([
+    supabase.from("purchases").select("*").eq("supplier_id", id).order("created_at", { ascending: false }),
+    supabase.from("raw_materials").select("*"),
+  ]);
+  const purchaseList = (purchases as Purchase[] | null) ?? [];
+  const materialsList = (materials as RawMaterial[] | null) ?? [];
 
   return (
     <div className="flex flex-col gap-4">
@@ -62,7 +74,39 @@ export default async function SupplierDetailPage({
           <CardTitle className="text-sm">{t("app.purchaseHistoryTitle")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <EmptyState title={t("app.noPurchaseHistoryYet")} />
+          {purchaseList.length === 0 ? (
+            <EmptyState title={t("app.noPurchaseHistoryYet")} />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("formLabels.date")}</TableHead>
+                  <TableHead>{t("formLabels.rawMaterial")}</TableHead>
+                  <TableHead>{t("formLabels.quantity")}</TableHead>
+                  <TableHead>{t("formLabels.approvalStatus")}</TableHead>
+                  <TableHead />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {purchaseList.map((p) => {
+                  const meta = PURCHASE_STATUS_META[p.status];
+                  return (
+                    <TableRow key={p.id}>
+                      <TableCell>{new Date(p.purchase_date).toLocaleDateString()}</TableCell>
+                      <TableCell>{materialsList.find((m) => m.id === p.raw_material_id)?.name ?? "—"}</TableCell>
+                      <TableCell>{p.quantity_kg} kg</TableCell>
+                      <TableCell><Badge status={meta.badge as BadgeStatus}>{t(meta.key)}</Badge></TableCell>
+                      <TableCell>
+                        <Link href={`/purchases/${p.id}`} className="text-primary underline-offset-4 hover:underline">
+                          {t("buttonsAndActions.viewDetails")}
+                        </Link>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </div>

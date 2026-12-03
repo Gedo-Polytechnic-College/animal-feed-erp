@@ -9,6 +9,8 @@ export interface AppSettings {
   passwordPolicy: PasswordPolicy;
   fiscalYearStartMonth: number | null;
   fiscalYearStartDay: number | null;
+  purchaseTransportCostMode: "unit_cost" | "separate_expense" | null;
+  wacRestrictedTiming: "at_receipt" | "at_release" | null;
 }
 
 export interface SettingRow {
@@ -45,5 +47,8 @@ export function mapSettingsRows(rows: SettingRow[]): AppSettings {
     },
     fiscalYearStartMonth: (byKey.get("fiscal_year.start_month") as number | null) ?? null,
     fiscalYearStartDay: (byKey.get("fiscal_year.start_day") as number | null) ?? null,
+    purchaseTransportCostMode:
+      (byKey.get("purchase.transport_cost_mode") as "unit_cost" | "separate_expense" | null) ?? null,
+    wacRestrictedTiming: (byKey.get("wac_restricted_timing") as "at_receipt" | "at_release" | null) ?? null,
   };
 }
