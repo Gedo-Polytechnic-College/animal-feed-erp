@@ -13,6 +13,7 @@
 import { writeFileSync, mkdirSync, existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { readXlsxFirstSheet } from "./lib/xlsx-reader";
+import { deepMerge, setNested } from "./lib/messages-util";
 import { flattenKeys } from "../lib/i18n/key-coverage";
 
 const SHEET_PATH = path.resolve(import.meta.dirname, "../docs/UI_Terms_Afaan_Oromoo.xlsx");
@@ -27,17 +28,6 @@ const OUT_DIR = path.resolve(import.meta.dirname, "../messages");
  * overrides.om.json surfaces via `npm run i18n:check` for translation,
  * same as any other untranslated sentence (section 9).
  */
-function deepMerge(base: Record<string, unknown>, overlay: Record<string, unknown>) {
-  for (const [key, value] of Object.entries(overlay)) {
-    if (value && typeof value === "object" && !Array.isArray(value)) {
-      if (typeof base[key] !== "object" || base[key] === null) base[key] = {};
-      deepMerge(base[key] as Record<string, unknown>, value as Record<string, unknown>);
-    } else {
-      base[key] = value;
-    }
-  }
-}
-
 function loadOverrides(fileName: string): Record<string, unknown> {
   const filePath = path.join(OUT_DIR, fileName);
   return existsSync(filePath) ? JSON.parse(readFileSync(filePath, "utf8")) : {};
@@ -59,19 +49,6 @@ function slugify(raw: string): string {
   return words
     .map((w, i) => (i === 0 ? w : w[0].toUpperCase() + w.slice(1)))
     .join("");
-}
-
-function setNested(target: Record<string, unknown>, dottedKey: string, value: string) {
-  const parts = dottedKey.split(".");
-  let node = target;
-  for (let i = 0; i < parts.length - 1; i++) {
-    const part = parts[i];
-    if (typeof node[part] !== "object" || node[part] === null) {
-      node[part] = {};
-    }
-    node = node[part] as Record<string, unknown>;
-  }
-  node[parts[parts.length - 1]] = value;
 }
 
 function main() {

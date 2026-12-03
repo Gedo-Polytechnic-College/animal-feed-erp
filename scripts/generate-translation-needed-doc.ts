@@ -10,6 +10,7 @@
 import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { flattenKeys } from "../lib/i18n/key-coverage";
+import { getNested } from "./lib/messages-util";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const OUT_FILE = path.join(ROOT, "docs/AO_translation_needed.md");
@@ -18,14 +19,6 @@ const SKIP_DIRS = new Set(["node_modules", ".next", ".git"]);
 
 function loadJson(relativePath: string): Record<string, unknown> {
   return JSON.parse(readFileSync(path.join(ROOT, relativePath), "utf8"));
-}
-
-function getNested(obj: Record<string, unknown>, dottedKey: string): string {
-  const value = dottedKey.split(".").reduce<unknown>((node, part) => {
-    if (node && typeof node === "object") return (node as Record<string, unknown>)[part];
-    return undefined;
-  }, obj);
-  return typeof value === "string" ? value : "";
 }
 
 /** File(s) that call t("<key>") for the given key, as repo-relative paths. */
@@ -66,7 +59,7 @@ function main() {
 
   const rows = pending.map((key) => ({
     key,
-    english: getNested(enOverrides, key),
+    english: getNested(enOverrides, key) ?? "",
     whereUsed: findUsages(key),
   }));
 
