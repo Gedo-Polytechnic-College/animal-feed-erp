@@ -1,0 +1,82 @@
+-- C19, C44: nobody -- not even main_admin -- can insert into
+-- rm_movements/fg_movements directly, update, or delete a movement
+-- row; only the event functions write there. Also proves the
+-- per-role read rules (spec section 6): production/management/
+-- main_admin read every location; seller reads seller-warehouse only.
+begin;
+select plan(12);
+
+insert into public.raw_materials (name) values ('Movement test fixture ingredient');
+select set_config('test.rm_id', (select id::text from public.raw_materials where name = 'Movement test fixture ingredient'), false);
+select set_config('test.product_id', (select id::text from public.products where name = 'Horii Aannii'), false);
+
+-- Fixture movement rows, inserted as the superuser running the test
+-- (bypasses RLS), same approach as 003_audit_log_append_only.sql.
+insert into public.rm_movements (raw_material_id, bucket, movement_type, quantity_kg)
+values (current_setting('test.rm_id')::uuid, 'available', 'opening_stock', 100);
+insert into public.fg_movements (product_id, location, movement_type, quantity_bags)
+values
+  (current_setting('test.product_id')::uuid, 'seller_warehouse', 'opening_stock', 20),
+  (current_setting('test.product_id')::uuid, 'production_area', 'opening_stock', 5);
+
+select set_config('test.main_admin_id', (select id::text from public.profiles where role = 'main_admin'), false);
+select set_config('test.production_id', (select id::text from public.profiles where role = 'production'), false);
+select set_config('test.seller_id', (select id::text from public.profiles where role = 'seller'), false);
+
+set local role authenticated;
+
+select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
+select ok(
+  (select count(*) from public.rm_movements where raw_material_id = current_setting('test.rm_id')::uuid) = 1,
+  'main_admin reads rm_movements'
+);
+select throws_ok(
+  $$ update public.rm_movements set quantity_kg = 999 where raw_material_id = current_setting('test.rm_id')::uuid $$,
+  null, 'nobody, not even main_admin, can update an rm_movements row'
+);
+select throws_ok(
+  $$ delete from public.rm_movements where raw_material_id = current_setting('test.rm_id')::uuid $$,
+  null, 'nobody, not even main_admin, can delete an rm_movements row'
+);
+select throws_ok(
+  $$ insert into public.rm_movements (raw_material_id, bucket, movement_type, quantity_kg)
+     values (current_setting('test.rm_id')::uuid, 'available', 'adjustment', 1) $$,
+  null, 'nobody can insert into rm_movements directly -- only event functions write there'
+);
+select throws_ok(
+  $$ update public.fg_movements set quantity_bags = 0 where product_id = current_setting('test.product_id')::uuid $$,
+  null, 'nobody can update an fg_movements row'
+);
+select throws_ok(
+  $$ delete from public.fg_movements where product_id = current_setting('test.product_id')::uuid $$,
+  null, 'nobody can delete an fg_movements row'
+);
+
+select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.production_id'), 'role', 'authenticated')::text, true);
+select ok(
+  (select count(*) from public.rm_movements where raw_material_id = current_setting('test.rm_id')::uuid) = 1,
+  'production reads rm_movements'
+);
+select ok(
+  (select count(*) from public.fg_movements where product_id = current_setting('test.product_id')::uuid and location = 'seller_warehouse') = 1,
+  'production reads fg_movements at seller_warehouse too'
+);
+select ok(
+  (select count(*) from public.fg_movements where product_id = current_setting('test.product_id')::uuid and location = 'production_area') = 1,
+  'production reads fg_movements at production_area'
+);
+
+select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.seller_id'), 'role', 'authenticated')::text, true);
+select is((select count(*)::int from public.rm_movements), 0, 'seller cannot read rm_movements at all');
+select ok(
+  (select count(*) from public.fg_movements where location = 'seller_warehouse' and product_id = current_setting('test.product_id')::uuid) = 1,
+  'seller reads seller_warehouse fg_movements'
+);
+select is(
+  (select count(*)::int from public.fg_movements where location = 'production_area' and product_id = current_setting('test.product_id')::uuid),
+  0,
+  'seller does not see production_area fg_movements (spec section 6: seller-warehouse stock only)'
+);
+
+select * from finish();
+rollback;

@@ -1,6 +1,6 @@
-# Animal Feed ERP — Phase 0 (Foundation)
+# Animal Feed ERP — Phase 1 (Master data and stock core)
 
-**Status: Phase 0 complete — 2026-12-03.** Built, migrated and seeded against the development Supabase project, acceptance-tested end to end (sign-in, lockout, EN|AO, the forced password-change gate, MM-24/25/26), with 51 Vitest + 40 pgTAP assertions passing. See "Known limitations" below for what's still open before Phase 1 / go-live.
+**Status: Phase 1 complete — 2026-12-03.** Migrated against the development Supabase project: products (7 fixed, seeded, read-only), raw materials, suppliers, customers, workers, worker_pay, the rm_movements/fg_movements ledgers with their balance views, and the first event function (`record_opening_stock`). Screens: MM-09 Worker List, F-04/F-05 Ingredient Library, M-07 Supplier Information, S-05/S-06/S-07 Customers. 82 Vitest + 102 pgTAP assertions passing (up from Phase 0's 51 + 40). See "Open items" below for what's still open.
 
 Next.js (App Router) + TypeScript + Tailwind + Supabase. See `docs/Technical_Specification.md` for the full build plan and `docs/Animal_Feed_ERP_Complete_UIUX_Design_v1.docx` for the screen specs.
 
@@ -27,8 +27,11 @@ Next.js (App Router) + TypeScript + Tailwind + Supabase. See `docs/Technical_Spe
 - `npm run seed` — see above
 - `npm run test:pgtap` — runs the RLS/policy tests in `supabase/tests/*.sql` directly against your linked project over the session pooler, without needing Docker (`supabase test db` needs Docker even with `--remote`, which this project doesn't have installed). Needs `SUPABASE_DB_PASSWORD` in `.env.local` (reset it from **Settings → Database** if you don't have it) — mind the `#`-quoting rule above. If your project's pooler host/port/user differ from the defaults in `scripts/run-pgtap-tests.ts`, override them with `SUPABASE_DB_HOST` / `SUPABASE_DB_PORT` / `SUPABASE_DB_USER` env vars. Every test wraps itself in `begin; ... rollback;`, so it's safe to run repeatedly against a project with real seeded data — nothing it does persists.
 
-## Open items before Phase 1 / go-live
+## Open items before Phase 2 / go-live
 
 - **SMTP** and **Auth → Email → OTP expiry** (steps 6–7 above) are not configured yet — password-reset emails won't send until they are.
-- **Open questions** Q28 (fiscal year start) and Q29 (staff emails) are stored as pending settings (`fiscal_year.start_month`/`start_day`, both `null`) and per-account `email_status`, per Technical_Specification.md section 16 — nothing was guessed.
+- **Open question** Q29 (staff emails) is stored as per-account `email_status`, per Technical_Specification.md section 16 — nothing was guessed. Q28 (fiscal year start) and Q5 (who adds raw materials) were both answered during Phase 1 — see section 16.
 - **No production Supabase project exists yet**, by design — only a development project (`ipycqsamyzfhtiwdcrfh`, migrated, seeded, and pgTAP-tested as of this phase). Create it, and its own `.env.local`/deployment config, before go-live.
+- **Opening stock has no real figures yet** (Q21, Phase 2+): `record_opening_stock` exists and is tested, but no screen calls it, since the accountant's numbers aren't in hand. Nothing was seeded.
+- **20 hand-written strings have no Afaan Oromoo translation yet** — see `docs/AO_translation_needed.md` (ingredient/supplier/worker/customer form copy added in Phase 1). Send to Gemechis, then fill in `messages/overrides.om.json` and re-run `npm run i18n:generate`.
+- **Ingredient nutrient profiles** (`ingredient_nutrients`) and **WAC/latest price** are Phase 2/3 — F-04/F-05 show a locked "Pending — no purchases yet" placeholder until then.

@@ -445,6 +445,26 @@
     "contactUsername": "Maqaa fayyadamaa",
     "noNotificationsYet": "Ammaaf homtuu as hin jiru.",
     "todayInEthiopianCalendar": "Harʼa",
-    "unsavedChangesBody": "Jijjiiramoonni ati goote hin olkaaʼaman."
+    "unsavedChangesBody": "Jijjiiramoonni ati goote hin olkaaʼaman.",
+    "addWorker": "Add worker",
+    "editWorker": "Edit worker",
+    "noWorkersYet": "No workers yet",
+    "unit": "Unit",
+    "wacLabel": "WAC",
+    "latestPriceLabel": "Latest price",
+    "pendingNoPurchasesYet": "Pending — no purchases yet",
+    "noIngredientsYet": "No ingredients yet",
+    "editIngredient": "Edit ingredient",
+    "priceSummaryTitle": "Price summary",
+    "addSupplier": "Add supplier",
+    "noSuppliersYet": "No suppliers yet",
+    "contactPerson": "Contact person",
+    "purchaseHistoryTitle": "Purchase history",
+    "noPurchaseHistoryYet": "No purchase history yet",
+    "duplicatePhoneTitle": "This phone number is already in use",
+    "duplicatePhoneBody": "Already used by: {names}. Save anyway?",
+    "customerTypeIndividual": "Individual",
+    "customerTypeBusiness": "Business",
+    "noTransactionsYet": "No transactions yet"
   }
 }

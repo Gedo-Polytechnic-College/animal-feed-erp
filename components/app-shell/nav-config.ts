@@ -89,6 +89,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
   ],
   main_admin: [
     { href: "/dashboard", labelKey: "navigationGeneral.dashboard", icon: LayoutDashboard },
+    { href: "/main-management/workers", labelKey: "menuMainManagement.workers", icon: Users },
     { href: "/main-management/purchases", labelKey: "menuMainManagement.purchaseManagement", icon: ClipboardList },
     { href: "/main-management/purchases/joint-approval", labelKey: "menuMainManagement.jointPurchaseApproval", icon: GitPullRequestArrow },
     { href: "/main-management/prices", labelKey: "menuMainManagement.sellingPriceControl", icon: Tag },

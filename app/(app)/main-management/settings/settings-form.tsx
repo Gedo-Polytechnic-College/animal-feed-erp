@@ -94,7 +94,9 @@ export function SettingsForm({ initial }: { initial: SettingsFormValues }) {
             <h2 className="text-sm font-semibold sm:col-span-2">
               {t("app.fiscalYearStartMonth")} / {t("app.fiscalYearStartDay")}
             </h2>
-            <p className="text-sm text-foreground/60 sm:col-span-2">{t("app.fiscalYearPendingQ28")}</p>
+            {values.fiscalYearStartMonth === null && (
+              <p className="text-sm text-foreground/60 sm:col-span-2">{t("app.fiscalYearPendingQ28")}</p>
+            )}
             <NullableNumberField
               label={t("app.fiscalYearStartMonth")}
               value={values.fiscalYearStartMonth}

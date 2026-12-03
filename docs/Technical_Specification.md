@@ -219,11 +219,18 @@ Same shape: name the phase from section 12, list its screens and the spec sectio
 | 11 | User 5 off-system recovery | The company owner, through the hosting accounts |
 | 12 | Hosting and domain accounts | In the company's name; Gemechis is admin |
 
+### Decisions recorded during Phase 1
+
+| # | Decision | Answer |
+| --- | --- | --- |
+| 13 | Q5 — who adds new raw materials | User 3 (Formula Manager) adds new raw materials to the shared list in F-05. When User 3 needs a quantity bought, they ask User 5 through Messages (F-20, built in Phase 6). No separate request feature or screen. |
+| 14 | Q28 — fiscal year start | The fiscal year runs Hamle 1 to Sene 30 (Ethiopian calendar; Pagume falls inside the year) — `fiscal_year.start_month` = 11 (Hamle), `start_day` = 1. |
+
 ### Still open
 
-- [ ] Q28 and Q29 before Phase 0 is closed
+- [ ] Q29 before go-live
 - [ ] Write User 5's off-system recovery procedure
-- [ ] Company answers before Phase 2: Q1, Q2, Q3, Q4, Q5
+- [ ] Company answers before Phase 2: Q1, Q2, Q3, Q4
 - [ ] Accountant answers before Phase 3 and 5 costing: Q19–Q24
 - [ ] Salary answers before Phase 5: Q27
 - [ ] Translate the extra AO sentences listed by the build script
