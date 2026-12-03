@@ -12,6 +12,7 @@ import {
   resetPasswordSchema,
   signInSchema,
 } from "./validators";
+import { resolveSignInRedirect } from "./sign-in-redirect";
 
 export interface ActionError {
   error: string;
@@ -100,10 +101,7 @@ export async function signIn(input: {
     });
   }
 
-  if (profile?.must_change_password) {
-    redirect("/reset-password?forced=1");
-  }
-  redirect("/dashboard");
+  redirect(resolveSignInRedirect(profile?.must_change_password ?? false));
 }
 
 /** SH-02: always the same response, whether or not the email exists. */

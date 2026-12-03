@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { mapSettingsRows } from "./settings-map";
+
+describe("mapSettingsRows", () => {
+  it("reads session.idle_timeout_minutes into idleTimeoutMinutes", () => {
+    const settings = mapSettingsRows([
+      { key: "session.idle_timeout_minutes", value: 15 },
+    ]);
+    expect(settings.idleTimeoutMinutes).toBe(15);
+  });
+
+  it("reflects a changed idle-timeout value rather than a hard-coded one", () => {
+    const settings = mapSettingsRows([
+      { key: "session.idle_timeout_minutes", value: 45 },
+    ]);
+    expect(settings.idleTimeoutMinutes).toBe(45);
+  });
+
+  it("falls back to the approved default (15) when the row is missing", () => {
+    const settings = mapSettingsRows([]);
+    expect(settings.idleTimeoutMinutes).toBe(15);
+  });
+
+  it("maps every other approved setting too", () => {
+    const settings = mapSettingsRows([
+      { key: "sign_in.max_failed_attempts", value: 3 },
+      { key: "sign_in.lockout_minutes", value: 30 },
+      { key: "password_reset.link_valid_minutes", value: 15 },
+      { key: "temporary_credential.expiry_minutes", value: 60 },
+      { key: "password.min_length", value: 8 },
+      { key: "password.require_number", value: true },
+      { key: "fiscal_year.start_month", value: null },
+      { key: "fiscal_year.start_day", value: null },
+    ]);
+
+    expect(settings).toEqual({
+      maxFailedAttempts: 3,
+      lockoutMinutes: 30,
+      idleTimeoutMinutes: 15,
+      passwordResetLinkValidMinutes: 15,
+      temporaryCredentialExpiryMinutes: 60,
+      passwordPolicy: { minLength: 8, requireNumber: true },
+      fiscalYearStartMonth: null,
+      fiscalYearStartDay: null,
+    });
+  });
+});

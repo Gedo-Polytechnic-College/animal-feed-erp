@@ -1,5 +1,7 @@
 # Animal Feed ERP — Phase 0 (Foundation)
 
+**Status: Phase 0 complete — 2026-12-03.** Built, migrated and seeded against the development Supabase project, acceptance-tested end to end (sign-in, lockout, EN|AO, the forced password-change gate, MM-24/25/26), with 51 Vitest + 40 pgTAP assertions passing. See "Known limitations" below for what's still open before Phase 1 / go-live.
+
 Next.js (App Router) + TypeScript + Tailwind + Supabase. See `docs/Technical_Specification.md` for the full build plan and `docs/Animal_Feed_ERP_Complete_UIUX_Design_v1.docx` for the screen specs.
 
 ## Setup
@@ -25,7 +27,7 @@ Next.js (App Router) + TypeScript + Tailwind + Supabase. See `docs/Technical_Spe
 - `npm run seed` — see above
 - `npm run test:pgtap` — runs the RLS/policy tests in `supabase/tests/*.sql` directly against your linked project over the session pooler, without needing Docker (`supabase test db` needs Docker even with `--remote`, which this project doesn't have installed). Needs `SUPABASE_DB_PASSWORD` in `.env.local` (reset it from **Settings → Database** if you don't have it) — mind the `#`-quoting rule above. If your project's pooler host/port/user differ from the defaults in `scripts/run-pgtap-tests.ts`, override them with `SUPABASE_DB_HOST` / `SUPABASE_DB_PORT` / `SUPABASE_DB_USER` env vars. Every test wraps itself in `begin; ... rollback;`, so it's safe to run repeatedly against a project with real seeded data — nothing it does persists.
 
-## Known limitations of this phase
+## Open items before Phase 1 / go-live
 
 - **SMTP** and **Auth → Email → OTP expiry** (steps 6–7 above) are not configured yet — password-reset emails won't send until they are.
 - **Open questions** Q28 (fiscal year start) and Q29 (staff emails) are stored as pending settings (`fiscal_year.start_month`/`start_day`, both `null`) and per-account `email_status`, per Technical_Specification.md section 16 — nothing was guessed.

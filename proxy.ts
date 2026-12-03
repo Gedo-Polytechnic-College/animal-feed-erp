@@ -1,8 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { canAccessPath } from "@/components/app-shell/nav-config";
-
-const PUBLIC_PATHS = ["/sign-in", "/forgot-password", "/reset-password"];
+import { resolveRouteGuardRedirect } from "@/lib/auth/route-guard";
 
 /**
  * Next.js 16 renamed `middleware` to `proxy`. Runs on every request
@@ -36,32 +34,33 @@ export async function proxy(request: NextRequest) {
 
   const { data: auth } = await supabase.auth.getUser();
   const pathname = request.nextUrl.pathname;
-  const isPublicPath = PUBLIC_PATHS.some((path) => pathname.startsWith(path));
 
-  if (!auth.user && !isPublicPath) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/sign-in";
-    return NextResponse.redirect(url);
-  }
-
-  if (auth.user && isPublicPath) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
-    return NextResponse.redirect(url);
-  }
+  let role: "seller" | "production" | "formula" | "management" | "main_admin" | undefined;
+  let mustChangePassword: boolean | undefined;
 
   if (auth.user) {
     const { data: profile } = await supabase
       .from("profiles")
-      .select("role")
+      .select("role, must_change_password")
       .eq("id", auth.user.id)
       .single();
+    role = profile?.role;
+    mustChangePassword = profile?.must_change_password;
+  }
 
-    if (profile && !canAccessPath(profile.role, pathname)) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/access-denied";
-      return NextResponse.redirect(url);
-    }
+  const redirectTo = resolveRouteGuardRedirect({
+    pathname,
+    authenticated: Boolean(auth.user),
+    role,
+    mustChangePassword,
+  });
+
+  if (redirectTo) {
+    const url = request.nextUrl.clone();
+    const [redirectPathname, redirectSearch] = redirectTo.split("?");
+    url.pathname = redirectPathname;
+    url.search = redirectSearch ? `?${redirectSearch}` : "";
+    return NextResponse.redirect(url);
   }
 
   return response;
