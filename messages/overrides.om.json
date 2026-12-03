@@ -43,6 +43,26 @@
     "todayInEthiopianCalendar": "Harʼa",
     "unauthenticated": "Yeroon seensaa kee xumurameera. Maaloo, irra deebiʼii seeni.",
     "unsavedChangesBody": "Jijjiiramoonni ati goote hin olkaaʼaman.",
-    "welcomeBack": "Baga nagaan deebite"
+    "welcomeBack": "Baga nagaan deebite",
+    "addSupplier": "Dhiyeessaa dabali",
+    "addWorker": "Hojjetaa dabali",
+    "contactPerson": "Nama quunnamtii",
+    "customerTypeBusiness": "Dhaabbata",
+    "customerTypeIndividual": "Nama dhuunfaa",
+    "duplicatePhoneBody": "Lakkoofsi bilbilaa kun duraan {names} biratti fayyadameera. Ammas olkaa'uu barbaaddaa?",
+    "duplicatePhoneTitle": "Lakkoofsi bilbilaa kun duraan fayyadamaa jira",
+    "editIngredient": "Wanta makamaa gulaali",
+    "editWorker": "Hojjetaa gulaali",
+    "latestPriceLabel": "Gatii isa haaraa",
+    "noIngredientsYet": "Wantoonni makamaa hanga ammaatti hin galmoofne",
+    "noPurchaseHistoryYet": "Seenaa bittaa hanga ammaatti hin jiru",
+    "noSuppliersYet": "Dhiyeessitoonni hanga ammaatti hin jiran",
+    "noTransactionsYet": "Galmeewwan daldalaa hanga ammaatti hin jiran",
+    "noWorkersYet": "Hojjettoonni hanga ammaatti hin jiran",
+    "pendingNoPurchasesYet": "Kan eegaa jiru — hanga ammaatti bittaa hin jiru",
+    "priceSummaryTitle": "Cuunfaa gatii",
+    "purchaseHistoryTitle": "Seenaa bittaa",
+    "unit": "Safartuu",
+    "wacLabel": "WAC"
   }
 }

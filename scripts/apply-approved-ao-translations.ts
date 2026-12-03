@@ -1,7 +1,7 @@
 /**
- * One-off: applies the approved Afaan Oromoo text from
- * docs/AO_translations_44_approved.xlsx (columns: No. / Key / English /
- * Afaan Oromoo (approved) / Where used) into messages/overrides.om.json.
+ * One-off: applies the approved Afaan Oromoo text from an approved-
+ * translations sheet (columns: No. / Key / English / Afaan Oromoo
+ * (approved) / Where used) into messages/overrides.om.json.
  *
  * Only ever writes overrides.om.json. Never touches overrides.en.json or
  * any key name -- refuses (without writing anything) if a row's key is
@@ -9,7 +9,8 @@
  * match what's already there, since either would mean the approved
  * sheet is out of sync with the current source of truth.
  *
- * Run: npx tsx scripts/apply-approved-ao-translations.ts
+ * Run: npx tsx scripts/apply-approved-ao-translations.ts [path/to/sheet.xlsx]
+ * Defaults to docs/AO_translations_44_approved.xlsx when no path is given.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -17,7 +18,9 @@ import { readXlsxFirstSheet } from "./lib/xlsx-reader";
 import { getNested, setNested } from "./lib/messages-util";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
-const SHEET_PATH = path.join(ROOT, "docs/AO_translations_44_approved.xlsx");
+const SHEET_PATH = process.argv[2]
+  ? path.resolve(process.argv[2])
+  : path.join(ROOT, "docs/AO_translations_44_approved.xlsx");
 const EN_OVERRIDES_PATH = path.join(ROOT, "messages/overrides.en.json");
 const OM_OVERRIDES_PATH = path.join(ROOT, "messages/overrides.om.json");
 
