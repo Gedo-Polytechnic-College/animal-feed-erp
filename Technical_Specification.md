@@ -1,0 +1,230 @@
+# Animal Feed ERP — Technical Specification v1
+
+Hidar 24, 2019 (3 December 2026) · Gemechis
+
+This specification turns the approved UI/UX design (113 screens) into a buildable system: stack, database, permissions, rules, build phases and Claude Code prompts. The decisions recorded on Hidar 24, 2019 are included (section 16).
+
+## 1. Purpose, scope and sources
+
+- **Sources:** Phase 1 Requirements Audit, Revision 9 (51 decisions, 113-screen inventory, permission matrix, checks D1–D10); `docs/Animal_Feed_ERP_Complete_UIUX_Design_v1.docx`; approved EN–AO terminology `docs/UI_Terms_Afaan_Oromoo.xlsx` (370 terms).
+- **In scope:** the five fixed users, all 113 screens, the eight financial views, EN | AO, Ethiopian calendar display, audit log, reports and exports.
+- **Out of scope:** fleet, fuel and vehicle maintenance; SMS OTP; extra machines; pack sizes other than 50 kg; profit figures before the accountant confirms Q24.
+- **Rule for open questions:** anything waiting for Q1–Q29 is built as a setting or a clearly labelled default, never as a hard-coded guess.
+
+## 2. Technology stack (approved)
+
+| Layer | Choice | Why |
+| --- | --- | --- |
+| Web app | Next.js (App Router) + TypeScript | One codebase for desktop and mobile web; server actions keep secrets off the browser |
+| UI | Tailwind CSS + shadcn/ui, styled with the design tokens (deep green #1B5E3B, Inter, 8 px grid) | Matches the mockups |
+| Database | Supabase Postgres | Transactions, constraints and row-level security for the money and stock rules |
+| Sign-in | Supabase Auth (email + password) with a username lookup | Username or email sign-in; no SMS |
+| Files | Supabase Storage (private buckets) | Receipts and exports; count-note photos only if Q10 needs them |
+| Languages | next-intl with en.json and om.json | EN \| AO toggle; terms from the terminology sheet |
+| Ethiopian calendar | A small, fully tested conversion module (Gregorian ↔ Ethiopian, Pagume included) | Display and entry in Ethiopian dates; stored as UTC timestamps |
+| PDF / Excel | Server-side PDF rendering and an Excel writer library | Receipts and report exports (final list per Q17) |
+| Email | SMTP provider connected to Supabase Auth | Password-reset links |
+| Hosting | Vercel (web) + Supabase cloud (database), accounts in the company's name | Low maintenance for a sole developer |
+| Tests | Vitest (rules), Playwright (screens), SQL tests for policies | Proves the rules before release |
+
+## 3. Architecture overview
+
+Browser (desktop or phone, EN | AO) → Next.js on Vercel (role pages; server actions; exports) → Supabase (Auth; event functions; movement and record tables; balance and report views).
+
+Pages never write to tables directly: a server action checks the role and calls one event function, which writes the records, the stock or money movements and the audit row together in one transaction. Reports and exports read views, so they show exactly what the role may see. Password-reset email goes from Auth through the SMTP provider.
+
+## 4. Data model
+
+About 40 tables in 9 groups. Every table has id (uuid), created_at, created_by. Records that money or stock depend on are never updated or deleted — corrections are new linked rows.
+
+| Group | Tables | Key fields and rules |
+| --- | --- | --- |
+| Accounts | profiles, settings | profile: user_no (1–5, unique, fixed), role, username, email_status, language (en/om), active; settings: key/value for lock attempts, timeouts, low-stock levels, credential expiry, fiscal year start |
+| Master lists | products, raw_materials, suppliers, customers, workers, accounts, expense_categories | products: exactly 7 rows, seeded, read-only, pack_kg = 50; salary fields in a separate table worker_pay, readable by User 5 only |
+| Purchasing | purchases, purchase_approvals, purchase_resolutions | status: draft, waiting_u5, waiting_u4, fully_approved, rejected, rejected_goods_held; approvals record user, role, time, override + reason |
+| Raw stock | rm_receipts, rm_movements | movement types: receipt_restricted, receipt_available, release, consumption, adjustment, return_to_supplier; quantity signed; bucket = available or restricted |
+| Formulas | formulas, formula_versions, formula_lines, ingredient_nutrients, cost_snapshots | version state: draft, approved_latest, superseded; lines sum to 100.000 %; snapshot written at approval and never changed |
+| Production | batches, batch_lines, batch_workers | links formula_version_id; kan_daaku_used, kan_waliiti_maku_used (booleans); bags_expected, bags_produced |
+| Finished goods | fg_movements, transfers, transfer_lines, transfer_cases | locations: production_area, in_transit, seller_warehouse, under_investigation, held_not_available; case types: shortage, excess |
+| Sales | sales, sale_lines, sale_payments, deliveries, transport_fees, void_requests, returns, refunds | price_per_bag copied from the active price at sale time; transport fee never in the sale total |
+| Prices and money | price_proposals, active_prices, expenses, salary_payments, capital_movements, cash_movements, stock_adjustments, messages, message_recipients, notifications, audit_log | price active only after approval by the other manager; capital type: contribution, withdrawal, loan_in, loan_out, internal_transfer |
+
+Balances (Available, Restricted, bags per location, customer balance, cash per account) are **views computed from movements**, never typed-in numbers. That is how "stock is never overwritten" (C19) is enforced.
+
+## 5. Stock ledger and money events
+
+Each business event is one database function that writes all its rows in one transaction, so stock and money can never half-change. Screens call these functions; they never insert into movement tables directly.
+
+| Event (function) | Stock rows written | Money rows written |
+| --- | --- | --- |
+| record_rm_receipt | +qty to restricted (purchase not fully approved) or available (fully approved) | none; payable only if Q3 confirms credit |
+| approve_purchase | release: restricted −qty, available +qty | none |
+| save_batch | consumption −kg per ingredient (available only); production_area +bags | none |
+| send_transfer | production_area −bags; in_transit +bags | none |
+| confirm_transfer_receipt | in_transit −sent; seller_warehouse +received (≤ sent); under_investigation +shortage; excess recorded on the case only | none |
+| save_sale | seller_warehouse −bags | cash +paid; receivable +unpaid; revenue +total |
+| receive_payment | none | cash +amount; receivable −amount |
+| pay_transport_fee | none | cash −fee; transport cost +fee |
+| approve_adjustment | +/− counted difference | none (value per Q24) |
+| decide_transfer_case | late receipt, loss, or approved excess (moves production_area → seller_warehouse only if the balance allows) | none |
+| record_supplier_return | restricted −returned | none |
+| pay_salary / record_expense / record_capital | none | cash − or +; expense, equity or loan row |
+| approve_void (only if Q12 allows) | +bags only if not dispatched | revenue −total; receivable −unpaid; refund_due +paid |
+
+WAC is recalculated inside record_rm_receipt (Case 1). For Restricted receipts the moment is a setting `wac_restricted_timing` = at_receipt or at_release. Both are built; no default is chosen. Until the accountant answers Q23, Restricted receipts stay out of WAC and cost screens show "Pending confirmation".
+
+## 6. Permissions and row-level security
+
+Permissions are enforced three times: the menu hides what a role cannot use, the server action checks the role, and Postgres row-level security (RLS) refuses the row. A direct URL or API call therefore gets Access Denied (SH-08), never data.
+
+- **Role source:** `profiles.role` for Users 1–4; User 5 has role `main_admin`. A helper `acting_role()` returns the role User 5 chose in Work as (stored per session) so every row records `acted_as`.
+- **Read rules:** Seller reads sales, customers, seller-warehouse stock, own incoming transfers; Production reads raw stock, batches, finished goods, transfers, own adjustment requests; Formula reads formulas, ingredients, costs; Management reads everything except worker_pay, salary_payments and salary audit details; Main Management reads everything.
+- **Salary privacy (C7, C38):** worker_pay and salary_payments have RLS = User 5 only. User 4 sees one aggregated salary total in financial reports (Q26 answered Yes), never per worker. User 4's audit view is a masked view that replaces salary rows with "details restricted". Exports use the same views.
+- **Write rules:** only the event functions in section 5 can write movements; each function checks the caller's role first. Example: approve_purchase raises an error if the caller created the purchase, unless the caller is User 5 and passes override_reason.
+- **Messages (C9):** Users 1–4 can insert a message only with recipient = User 5 and no parent message; User 5 can address any users.
+- **Service key:** used only on the server for issuing temporary credentials (MM-25); never sent to the browser.
+
+## 7. Business rules enforced in the database
+
+| Rule | Enforced by | Source |
+| --- | --- | --- |
+| Exactly 7 products, 50 kg bags | seeded table, no insert policy, pack_kg check = 50 | C2, D1, D2 |
+| Only two machines | two boolean columns on batches, no machine table | C3, D3 |
+| No negative stock | each function locks the balance row and checks it before writing | C31, D5 |
+| No sale above seller-warehouse stock | save_sale checks seller_warehouse per product | C31, D6 |
+| Restricted stock not usable | save_batch reads available bucket only | C24 |
+| Purchase needs both managers | status changes only through submit and approve functions | C13, C23, C47 |
+| No self-approval | function compares approver with creator; User 5 only with override_reason | C25, C40, C46 |
+| Formula total 100 % | approve_version checks sum(lines) = 100.000 | C5 |
+| Only latest approved formula in production | save_batch requires state = approved_latest | C28 |
+| Price active only after approval | active_prices written only by approve_price | C25 |
+| Transport fee outside sale total | separate table; no column in sale totals | C26 |
+| Excess bags never auto-accepted | excess stored on the case; stock moves only in decide_transfer_case | C35 |
+| Saved records not edited | no update/delete policy on money and stock tables | C19, C44 |
+| Workers picked from the list | batch_workers references active workers only | C36 |
+
+## 8. Audit log
+
+Every event function writes one audit_log row in the same transaction, so an action without its audit entry cannot exist.
+
+- **Fields:** occurred_at, user_id, acted_as (role or null), action, record_type, record_id, before (json), after (json), reason, is_override, is_salary.
+- **Append-only:** no update or delete policy for anyone, including User 5.
+- **Never logged:** passwords and temporary credentials (only "credential issued to User n").
+- **Views:** User 5 sees everything (MM-23); User 4 sees `audit_masked`, where is_salary rows show "Salary transaction recorded — details restricted" with user and time only (M-16).
+- **Sign-in activity:** sign-in, failed attempt, lock, first sign-in after a temporary credential (C48).
+
+## 9. Languages (EN | AO) and Ethiopian calendar
+
+- **Message files:** en.json and om.json generated from the approved 370-term sheet; keys are stable (for example `sale.new`). Product names are not translated. Placeholders such as {n} and {role} stay in both files.
+- **Missing words:** longer sentences in the mockups that are not among the 370 terms are listed by a script at build time and sent to Gemechis for translation; the build warns while any AO key is missing.
+- **Toggle:** EN | AO in every header, including sign-in and error pages; saved in profiles.language and applied at the next sign-in.
+- **Dates:** stored as UTC timestamps; shown in the Ethiopian calendar (for example Hidar 23, 2019; Sadaasa in AO). The date picker shows 13 months including Pagume. Fiscal-year start (Q28, open) is a setting.
+- **Numbers and money:** ETB with two decimals; bags as whole numbers; kg = bags × 50.
+
+## 10. Authentication and account security
+
+- **Five fixed accounts** created by a seed script; no sign-up page; MM-24 cannot add or delete accounts.
+- **Username or email:** a server function looks up the email for a username, then signs in with Supabase Auth. Accounts without a reachable email (Q29, open) get an internal placeholder address that receives nothing; their reset goes through MM-25.
+- **Lockout and sessions (approved, stored in settings):** 3 failed attempts lock the account for 30 minutes; idle session ends after 15 minutes; reset link valid 15 minutes.
+- **Password rule (approved):** at least 8 characters including a number.
+- **Temporary credential (C42, C48):** generated on the server, shown once, forces a password change, ends existing sessions, expires after 1 hour (approved), never stored in plain text or logged. User 5 cannot issue one to their own account.
+- **User 5 recovery:** email reset only inside the system; outside the system the company owner restores access through the hosting accounts (approved). Write this procedure down before go-live.
+
+## 11. Reports and exports
+
+- Reports are read-only SQL views per role (Seller own sales; Production stock and output; Formula costs; Management company-wide with salary masked; Main Management all), filtered by Ethiopian period (day, week, month, year).
+- The eight financial views (C29) are separate views; Supplier payables stays empty until Q3 confirms credit; no profit or margin view exists until Q24 — the screen shows "Profit not calculated".
+- Exports (PDF, Excel) are generated on the server from the same views, so an export never shows more than the screen. Printable receipts: sale and payment (S-10). The final export list waits for Q17.
+- User 4 Cash and Bank: full view (option A). Because Q26 is Yes, User 4 also sees one aggregated salary total.
+
+## 12. Build phases
+
+Seven phases, each ending in a working, tested release that Gemechis tries on his phone. Each phase is one Claude Code session in auto mode with two stops: plan approval and final review before commit and push.
+
+| Phase | Delivers | Screens | Needs answered first |
+| --- | --- | --- | --- |
+| 0. Foundation | Repo, Supabase project, design tokens, layout, EN \| AO, Ethiopian calendar module, five accounts, sign-in, audit log, settings | SH-01 to SH-17, MM-24 to MM-28 | Q28, Q29 before closing the phase |
+| 1. Master data and stock core | Products, raw materials, suppliers, customers, workers; movement tables and balance views; event-function pattern with tests | MM-09, F-04, F-05, M-07, S-05 to S-07 | Q5 |
+| 2. Purchasing and receiving | Purchases, two-manager approval, Restricted stock, release, rejected-goods resolutions, supplier returns | M-01 to M-06, MM-03, MM-04, P-02 to P-05 | Q1, Q2, Q3, Q4 |
+| 3. Formulas and production | Formula builder, versions, approval, scaling, costing (WAC + latest), batches, finished goods | F-01 to F-20, P-01, P-06 to P-08, P-11 | Q14–Q16, Q18–Q23 (costing shows Pending until answered) |
+| 4. Transfers and sales | Transfers, receipt confirmation, differences and excess, prices, sales, payments, debts, delivery and transport fee | P-12 to P-14, P-19, S-01 to S-17, M-08 to M-10, MM-06, MM-07, MM-29 | Q6–Q9, Q11–Q13 |
+| 5. Finance and salaries | Salaries, expenses, capital, cash and bank, financial views | MM-08 to MM-18 | Q24, Q25, Q27 |
+| 6. Reports, messages, polish | All report pages, exports, messages, notifications, Work as, Admin override, mobile polish, AO completion | P-15 to P-18, F-17 to F-20, M-11, M-16 to M-19, MM-01, MM-19 to MM-23 | Q17 |
+
+## 13. Claude Code prompts (auto mode, two stops)
+
+### Phase 0 — Foundation
+
+```text
+You are building Phase 0 of the Animal Feed ERP. Read docs/Technical_Specification.md, docs/Animal_Feed_ERP_Complete_UIUX_Design_v1.docx (sections 1-4 and screens SH-01 to SH-17, MM-24 to MM-28) and docs/UI_Terms_Afaan_Oromoo.xlsx.
+
+Build: Next.js App Router + TypeScript + Tailwind + shadcn/ui with the design tokens in section 2 of the UI/UX document; Supabase project wiring (env vars only, no secrets in code); tables profiles, settings, audit_log with RLS as in spec sections 4, 6, 8; seed exactly five accounts (Users 1-5); username-or-email sign-in; password reset by email; temporary credential flow for MM-25 (server only, shown once, forced change, sessions ended, audited without the credential); EN | AO with next-intl, en.json and om.json generated from the terms sheet; an Ethiopian calendar module (Gregorian <-> Ethiopian, Pagume) with unit tests; app shell (sidebar desktop, bottom navigation mobile) per role; Access Denied, Page Not Found, loading, empty, error, confirmation, unsaved-changes and session-expired states.
+
+Approved settings (stored in the settings table, editable later): 3 failed sign-in attempts lock the account for 30 minutes; idle session ends after 15 minutes; reset link valid 15 minutes; temporary credential expires after 1 hour; password at least 8 characters including a number. Q28 (fiscal year start) and Q29 (staff emails) are still open: make the fiscal year start a setting and allow accounts without a reachable email.
+
+Rules: do not invent business rules; anything pending stays a setting. No SMS. No sign-up page.
+
+STOP 1: show the plan (files, tables, policies, tests) and wait for my approval.
+Then build in auto mode. Run all tests and a production build.
+STOP 2: show the diff summary and test results and wait before commit and push.
+```
+
+### Phase 1 — Master data and stock core
+
+```text
+Phase 1 of the Animal Feed ERP. Read docs/Technical_Specification.md sections 4, 5, 6, 7 and the screens MM-09, F-04, F-05, M-07, S-05 to S-07.
+
+Build: products (exactly 7 seeded rows, read-only, 50 kg), raw_materials, suppliers, customers, workers and worker_pay (worker_pay readable by User 5 only); rm_movements and fg_movements with balance views (available, restricted, per location); the event-function pattern (one SQL function per event, one transaction, balance check before any decrease, audit row in the same transaction); SQL tests proving: stock can never go negative, Restricted cannot be consumed, Users 1-4 cannot read worker_pay, nobody can update or delete movements.
+
+STOP 1: plan. STOP 2: diff summary and test results before commit and push.
+```
+
+### Phases 2–6
+
+Same shape: name the phase from section 12, list its screens and the spec sections, list the event functions from section 5, list the rules from section 7 that its tests must prove, and keep the two stops.
+
+## 14. Testing and acceptance
+
+- **Rule tests (SQL):** one test per row of section 7 and per event in section 5, including the refusals (negative stock, self-approval, Restricted consumption, sale above stock).
+- **Permission tests:** for each of the five roles, try every table read and write; salary tables must refuse Users 1–4.
+- **Screen tests (Playwright):** the end-to-end workflows 10.1–10.7 of the UI/UX document, at desktop and phone width, in EN and AO.
+- **Calendar tests:** known Ethiopian ↔ Gregorian pairs, including Pagume and leap years.
+- **Acceptance:** the D1–D10 checks and the checklist in section 12.1 of the UI/UX document, tried by Gemechis on a physical phone before each phase is closed.
+
+## 15. Deployment, backup and operations
+
+- **Environments:** development and production Supabase projects; Vercel preview for each branch; production only from the main branch.
+- **Database changes:** migration files in the repo only; never edited by hand in production.
+- **Backups:** daily automatic database backups plus a weekly export kept off the platform; a restore is tested once before go-live.
+- **Secrets:** service key and SMTP keys only in Vercel and Supabase settings, never in the repo.
+- **Go-live data:** opening raw-material stock with values from the accountant (Q21), finished goods per location, customers with opening balances, workers, suppliers, the five users' emails.
+- **Domain and email sender:** to be chosen; accounts in the company's name, Gemechis as admin.
+
+## 16. Decisions and open items
+
+### Decisions recorded Hidar 24, 2019 (3 December 2026)
+
+| # | Decision | Answer |
+| --- | --- | --- |
+| 1 | Technology stack | Next.js + Supabase + Vercel |
+| 2 | Account lock | 3 failed attempts → locked 30 minutes |
+| 3 | Idle session timeout | 15 minutes |
+| 4 | Password rule | At least 8 characters with a number |
+| 5 | Reset link validity | 15 minutes |
+| 6 | Temporary credential expiry | 1 hour |
+| 7 | Q29 — do all five staff have email? | Not known yet; Gemechis will ask |
+| 8 | Q28 — fiscal year start | Not known yet; Gemechis will ask the accountant |
+| 9 | Q26 — User 4 sees total salary expense | Yes, one aggregated total only (never per worker) |
+| 10 | User 4 Cash and Bank option | A (full view) |
+| 11 | User 5 off-system recovery | The company owner, through the hosting accounts |
+| 12 | Hosting and domain accounts | In the company's name; Gemechis is admin |
+
+### Still open
+
+- [ ] Q28 and Q29 before Phase 0 is closed
+- [ ] Write User 5's off-system recovery procedure
+- [ ] Company answers before Phase 2: Q1, Q2, Q3, Q4, Q5
+- [ ] Accountant answers before Phase 3 and 5 costing: Q19–Q24
+- [ ] Salary answers before Phase 5: Q27
+- [ ] Translate the extra AO sentences listed by the build script
+- [ ] Choose domain and email sender
