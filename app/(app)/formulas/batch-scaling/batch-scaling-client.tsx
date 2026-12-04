@@ -46,7 +46,7 @@ export function BatchScalingClient({
       <Card>
         <CardContent className="grid gap-4 pt-6 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="scaling-product">{t("app.productLabel")}</Label>
+            <Label htmlFor="scaling-product">{t("formLabels.product")}</Label>
             <select
               id="scaling-product"
               value={productId}
@@ -87,7 +87,7 @@ export function BatchScalingClient({
               </TableRow>
             ))}
             <TableRow>
-              <TableCell className="font-semibold">{t("app.totalLabel")}</TableCell>
+              <TableCell className="font-semibold">{t("formLabels.total")}</TableCell>
               <TableCell />
               <TableCell className="font-semibold">{(bags * 50).toLocaleString()} kg</TableCell>
             </TableRow>

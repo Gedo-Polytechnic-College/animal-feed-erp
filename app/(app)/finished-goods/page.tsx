@@ -39,11 +39,11 @@ export default async function FinishedGoodsPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>{t("app.productLabel")}</TableHead>
+              <TableHead>{t("formLabels.product")}</TableHead>
               <TableHead>{t("app.locationProductionArea")}</TableHead>
               <TableHead>{t("app.locationSellerWarehouse")}</TableHead>
               <TableHead>{t("app.locationHeldNotAvailable")}</TableHead>
-              <TableHead>{t("app.totalLabel")}</TableHead>
+              <TableHead>{t("formLabels.total")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -70,8 +70,8 @@ export default async function FinishedGoodsPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>{t("formLabels.date")}</TableHead>
-                  <TableHead>{t("app.productLabel")}</TableHead>
-                  <TableHead>{t("app.bagsLabel")}</TableHead>
+                  <TableHead>{t("formLabels.product")}</TableHead>
+                  <TableHead>{t("formLabels.bags")}</TableHead>
                   <TableHead>{t("app.formulaStatusLabel")}</TableHead>
                   <TableHead />
                 </TableRow>

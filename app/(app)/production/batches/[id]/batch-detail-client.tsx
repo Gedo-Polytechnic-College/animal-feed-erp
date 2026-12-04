@@ -73,7 +73,7 @@ export function BatchDetailClient({
         <CardContent className="grid gap-2 text-sm sm:grid-cols-3">
           <p>{t("app.bagsPlannedLabel")}: {batch.bags_planned}</p>
           <p>{t("app.bagsExpectedLabel")}: {batch.bags_expected}</p>
-          <p>{t("app.bagsProducedLabel")}: {batch.bags_produced}</p>
+          <p>{t("dashboardAndReports.bagsProduced")}: {batch.bags_produced}</p>
           {batch.bags_shortfall_reason && <p className="sm:col-span-3">{t("app.bagsShortfallReasonLabel")}: {batch.bags_shortfall_reason}</p>}
         </CardContent>
       </Card>
@@ -123,7 +123,7 @@ export function BatchDetailClient({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">{t("app.machinesUsedLabel")}</CardTitle>
+          <CardTitle className="text-sm">{t("formLabels.machinesUsed")}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-1 text-sm">
           <p>{t("app.kanDaakuLabel")}: {batch.kan_daaku_used ? t("app.yesLabel") : t("app.noLabel")}</p>

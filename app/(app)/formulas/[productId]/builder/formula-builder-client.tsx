@@ -186,7 +186,7 @@ export function FormulaBuilderClient({
         </CardHeader>
         <CardContent className="flex items-center gap-3">
           <Badge status={isValidTotal ? "approved" : "error"}>
-            {t("app.totalLabel")}: {total.toFixed(3)}%
+            {t("formLabels.total")}: {total.toFixed(3)}%
           </Badge>
           {!isValidTotal && <p className="text-sm text-status-error">{t("app.formulaTotalMustBe100")}</p>}
         </CardContent>

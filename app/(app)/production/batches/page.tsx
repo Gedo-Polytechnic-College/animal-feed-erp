@@ -41,8 +41,8 @@ export default async function ProductionBatchesPage() {
           <TableHeader>
             <TableRow>
               <TableHead>{t("formLabels.date")}</TableHead>
-              <TableHead>{t("app.productLabel")}</TableHead>
-              <TableHead>{t("app.bagsProducedLabel")}</TableHead>
+              <TableHead>{t("formLabels.product")}</TableHead>
+              <TableHead>{t("dashboardAndReports.bagsProduced")}</TableHead>
               <TableHead>{t("app.formulaStatusLabel")}</TableHead>
               <TableHead />
             </TableRow>

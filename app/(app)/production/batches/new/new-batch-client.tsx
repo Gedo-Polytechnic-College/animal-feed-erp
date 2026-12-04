@@ -117,7 +117,7 @@ export function NewBatchClient({
       <Card>
         <CardContent className="grid gap-4 pt-6 sm:grid-cols-3">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="batch-product">{t("app.productLabel")}</Label>
+            <Label htmlFor="batch-product">{t("formLabels.product")}</Label>
             <select
               id="batch-product"
               value={productId}
@@ -185,7 +185,7 @@ export function NewBatchClient({
       <Card>
         <CardContent className="grid gap-4 pt-6 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="batch-bags-produced">{t("app.bagsProducedLabel")}</Label>
+            <Label htmlFor="batch-bags-produced">{t("dashboardAndReports.bagsProduced")}</Label>
             <Input id="batch-bags-produced" type="number" min="0" step="1" value={bagsProduced} onChange={(e) => setBagsProduced(e.target.value)} />
             <p className="text-xs text-foreground/60">{t("app.bagsExpectedLabel")}: {bagsExpected}</p>
           </div>
@@ -214,7 +214,7 @@ export function NewBatchClient({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">{t("app.machinesUsedLabel")}</CardTitle>
+          <CardTitle className="text-sm">{t("formLabels.machinesUsed")}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <label className="flex items-center gap-2 text-sm">

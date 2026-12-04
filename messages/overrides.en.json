@@ -100,9 +100,7 @@
     "approvedByOnLabelShort": "Approved by / on",
     "approvedVersionLabel": "Approved v{n}",
     "bagsExpectedLabel": "Bags expected",
-    "bagsLabel": "Bags",
     "bagsPlannedLabel": "Bags planned",
-    "bagsProducedLabel": "Bags produced",
     "bagsShortfallReasonLabel": "Reason for fewer bags",
     "chooseProductLabel": "Choose a product",
     "continueEditingDraft": "Continue editing draft",
@@ -125,7 +123,6 @@
     "locationHeldNotAvailable": "Held (variance)",
     "locationProductionArea": "Production area",
     "locationSellerWarehouse": "Seller warehouse",
-    "machinesUsedLabel": "Machines used",
     "noBatchesYet": "No batches recorded yet",
     "noDraftsWaiting": "No drafts waiting",
     "noFinishedGoodsYet": "No finished goods yet",
@@ -134,8 +131,6 @@
     "nutrientCodeLabel": "Code",
     "nutrientLabelLabel": "Label",
     "nutrientTypeAdded": "Nutrient type added",
-    "productLabel": "Product",
-    "totalLabel": "Total",
     "varianceCommentLabel": "Comment",
     "varianceDecisionConfirmBody": "This records your decision. Approving releases the held bags; rejecting leaves them held until a separate documented resolution.",
     "varianceDecisionRecorded": "Decision recorded",
@@ -166,17 +161,14 @@
     "recordReceipt": "Record receipt",
     "recordReturn": "Record return",
     "closeDelivery": "Close delivery",
-    "proposeCloseDelivery": "Propose closing delivery",
-    "add": "Add",
-    "remove": "Remove"
+    "proposeCloseDelivery": "Propose closing delivery"
   },
   "statusLabels": {
     "notReceived": "Not received",
     "partlyReceived": "Partly received",
     "fullyReceived": "Fully received",
     "advance": "Supplier advance",
-    "refundDue": "Refund due from supplier",
-    "draft": "Draft"
+    "refundDue": "Refund due from supplier"
   },
   "formLabels": {
     "receivedQuantity": "Received quantity (kg)",

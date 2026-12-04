@@ -97,7 +97,7 @@ export default async function FormulaDetailPage({
                   </TableRow>
                 ))}
                 <TableRow>
-                  <TableCell className="font-semibold">{t("app.totalLabel")}</TableCell>
+                  <TableCell className="font-semibold">{t("formLabels.total")}</TableCell>
                   <TableCell className="font-semibold">
                     {lineList.reduce((sum, l) => sum + Number(l.inclusion_percent), 0).toFixed(3)}%
                   </TableCell>

@@ -21,7 +21,7 @@ export function FormulasListClient({
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>{t("app.productLabel")}</TableHead>
+          <TableHead>{t("formLabels.product")}</TableHead>
           <TableHead>{t("app.formulaStatusLabel")}</TableHead>
           <TableHead />
         </TableRow>
