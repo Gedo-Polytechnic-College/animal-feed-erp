@@ -6,16 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { EmptyState } from "@/components/states/empty-state";
-import type { Customer } from "@/lib/supabase/types";
+import { SalesLedgerClient } from "./sales-ledger-client";
+import { ReceivePaymentQuickButton } from "./receive-payment-quick-button";
+import type { Customer, Sale, SaleBalance, CustomerBalance } from "@/lib/supabase/types";
 
-/**
- * S-07: customer details, transactions and balance. There is no sales
- * ledger yet (sales/payments are Phase 4), so the balance shows zero
- * and the transaction tab is an empty state -- "Receive payment" is
- * left out entirely rather than built as a button with nothing behind
- * it, since receive_payment is also a Phase 4 event function.
- */
+/** S-05/S-06/S-07: customer details, balance and sales ledger (Q9: no
+ * credit limits or due dates -- balance and days outstanding only). */
 export default async function CustomerProfilePage({
   params,
 }: {
@@ -24,10 +20,23 @@ export default async function CustomerProfilePage({
   const { id } = await params;
   const t = await getTranslations();
   const supabase = await createClient();
-  const { data: customer } = await supabase.from("customers").select("*").eq("id", id).single();
+  const [{ data: customer }, { data: sales }, { data: balances }, { data: customerBalance }] = await Promise.all([
+    supabase.from("customers").select("*").eq("id", id).single(),
+    supabase.from("sales").select("*").eq("customer_id", id).order("sale_date", { ascending: false }),
+    supabase.from("sale_balances").select("*").eq("customer_id", id),
+    supabase.from("customer_balances").select("*").eq("customer_id", id).maybeSingle(),
+  ]);
 
   if (!customer) notFound();
   const c = customer as Customer;
+  const saleList = (sales ?? []) as Sale[];
+  const balanceList = (balances ?? []) as SaleBalance[];
+  const balanceBySale = new Map(balanceList.map((b) => [b.sale_id, b]));
+  const cb = customerBalance as CustomerBalance | null;
+
+  const oldestUnpaid = balanceList
+    .filter((b) => b.balance > 0)
+    .sort((a, b) => new Date(a.sale_date).getTime() - new Date(b.sale_date).getTime())[0];
 
   return (
     <div className="flex flex-col gap-4">
@@ -48,11 +57,17 @@ export default async function CustomerProfilePage({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-sm">{t("dashboardAndReports.balance")}</CardTitle>
+            {oldestUnpaid && <ReceivePaymentQuickButton saleId={oldestUnpaid.sale_id} balance={Number(oldestUnpaid.balance)} />}
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-semibold">0.00 {t("unitsAndMoney.etb")}</p>
+            <p className="text-2xl font-semibold">{Number(cb?.balance ?? 0).toLocaleString()} {t("unitsAndMoney.etb")}</p>
+            {cb && cb.max_days_outstanding !== null && (
+              <p className={`text-sm ${cb.max_days_outstanding > 30 ? "text-status-error" : "text-foreground/60"}`}>
+                {t("app.daysOutstandingLabel")}: {cb.max_days_outstanding}
+              </p>
+            )}
           </CardContent>
         </Card>
         <Card>
@@ -70,7 +85,7 @@ export default async function CustomerProfilePage({
           <TabsTrigger value="transactions">{t("dashboardAndReports.transactions")}</TabsTrigger>
         </TabsList>
         <TabsContent value="transactions">
-          <EmptyState title={t("app.noTransactionsYet")} />
+          <SalesLedgerClient sales={saleList} balances={balanceBySale} />
         </TabsContent>
       </Tabs>
     </div>

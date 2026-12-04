@@ -239,6 +239,30 @@ Same shape: name the phase from section 12, list its screens and the spec sectio
 - Any accepted quantity under Q2 — the whole of "accept under a corrected purchase", or the accepted half of "partial return + partial acceptance" — always lands under the **corrected purchase's own id**, never by reviving the rejected purchase. The rejected purchase's own payable stays zero forever; what was accepted is payable under the corrected purchase, at the corrected purchase's own price.
 - A new "close a purchase's delivery" action (not in the original 51 decisions) lets a short delivery on a *fully approved* purchase be finalised ("no more deliveries expected") instead of sitting "Partly received" forever. User 4 proposes it with a reason; User 5 records it with a reason; both are audited. This is what flips an overpayment from "advance" to "refund due" in the payables view.
 
+### Decisions recorded during Phase 3
+
+| # | Decision | Answer |
+| --- | --- | --- |
+| 19 | Q14 — acceptable difference between formula and actual consumption | More than 2% on any single ingredient (`production.variance_limit_percent`, a setting) saves the batch with its actual quantities and marks it "Variance pending approval." Raw-material consumption is recorded immediately regardless of variance — it physically happened. The batch's bags go to `held_not_available`, tagged with the batch id throughout every movement, so reports always show them as "Variance pending," never confused with a return or damaged goods. Only User 5 decides (approve releases the bags to `production_area`; reject leaves them held, with no automatic reversal). |
+| 20 | Q15 — loss treatment when actual bags are fewer than expected | `bags_expected` = total actual kg used ÷ 50. Fewer bags than that needs a short reason; there is no automatic loss or write-off entry. |
+| 21 | Q16 — machine usage and batch unit | Kan Daaku and Kan Waliiti Maku are each a yes/no with an optional note — no hours tracked. A batch is entered in kg per ingredient and bags for output (not hours). |
+| 22 | Q18 — ingredient nutrient fields | Ten configurable fields per ingredient (DM%, ME, CP%, Lys%, Met+Cys%, Met%, CF%, P%, Ca%, EE%), extensible later by the Formula Manager through `nutrient_definitions`. |
+
+**Still pending, not decided in Phase 3:** Q19–Q23 (costing) stay open for the accountant. Phase 3 built the mechanism both ways support — WAC as the primary figure, latest purchase price shown only for comparison — but every cost screen keeps labelling it "Pending confirmation," and shows "No price yet" / "No price at approval" rather than a guessed figure when no purchase exists yet. Nothing here should be read as the accountant's answer.
+
+### Decisions recorded during Phase 4
+
+| # | Decision | Answer |
+| --- | --- | --- |
+| 23 | Q6 — one price per product, or customer-specific prices too | Both. A special price is proposed exactly like the standard price — User 4 or User 5 proposes it for one customer and one product with a reason, the other approves, nobody approves their own (User 5 only as an Admin override with a reason). A sale uses that customer's active special price for the product if one exists, otherwise the standard active price. The Seller never changes a price. Price history keeps both kinds. |
+| 24 | Q7 — is the sale transport fee charged to the customer or absorbed by the company | Each delivery records who pays the driver. "Company" creates a transport-fee payment record (an expense, cash out). "Customer paid the driver directly" is a note only — no money is recorded. The transport fee is never added to the sale total either way. |
+| 25 | Q8 — payment methods besides cash | Cash and Bank transfer. A bank-transfer payment requires a reference, checked both in the database function and the form. |
+| 26 | Q9 — customer credit limits or due dates | Neither. The screens show balance and days outstanding, and highlight any balance over 30 days old. |
+| 27 | Q10 — is a note enough as physical-count evidence | A note only (no attachment) for both raw-material (P-19) and seller-warehouse (Q11) adjustment requests. |
+| 28 | Q11 — does the seller warehouse need stock adjustments requested by User 1 | Yes. User 1 can request a seller-warehouse stock adjustment (counted quantity, reason, note), on the same rules as P-19; only User 5 approves. |
+| 29 | Q12 — can a saved sale be voided, and who approves | Voids are allowed. The Seller requests a void with a reason and states whether the bags were already handed over; only User 5 approves; the original sale is never edited — a void is tracked entirely through linked `void_requests`/`returns`/`refunds` rows. Undelivered bags return to stock as soon as the void is approved. Delivered bags return to stock only after the Seller records the physical return and User 5 verifies it; a damaged return is held as `held_not_available` instead. Only User 5 records a customer refund, and a refund can never exceed the amount actually received for that sale. |
+| 30 | Q13 — the preferred transfer-difference process (replaces the original shortage/excess design) | Production and the seller warehouse share one compound, so there is no partial or excess receipt. The Seller can confirm a transfer only for exactly the quantity sent. If the count does not match, the Seller marks "Count does not match" with a note; the transfer stays in transit and none of its bags can be sold; Production recounts and records findings; User 5 then has exactly one decision — **cancel and return**: the full transfer quantity goes back to `production_area` by an audited transaction, and Production sends a new transfer with the correct count. The transfer decision itself never creates or removes a bag. If the recount finds a real shortage, that is fixed separately with an approved stock adjustment (P-19), before or after the resend. |
+
 ### Still open
 
 - [ ] Q29 before go-live

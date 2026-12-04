@@ -415,6 +415,224 @@ export type FgVarianceHold = {
   held_bags: number;
 };
 
+export type TransferStatus = "in_transit" | "confirmed" | "count_mismatch" | "cancelled";
+export type TransferCaseStatus = "open" | "resolved";
+export type PriceProposalStatus = "pending" | "approved" | "rejected";
+export type SaleStatus = "completed" | "void_requested" | "voided";
+export type SalePaymentType = "cash" | "partial" | "credit";
+export type PaymentMethod = "cash" | "bank_transfer";
+export type DriverPaidBy = "company" | "customer_direct";
+export type VoidRequestStatus = "pending" | "approved" | "rejected";
+export type ReturnCondition = "fit_for_resale" | "damaged";
+export type ReturnStatus = "pending_verification" | "verified";
+export type StockAdjustmentItemType = "raw_material" | "finished_goods";
+export type StockAdjustmentLocation = "production_area" | "seller_warehouse";
+export type StockAdjustmentStatus = "pending" | "approved" | "rejected";
+
+export type Transfer = {
+  id: string;
+  status: TransferStatus;
+  vehicle_plate: string | null;
+  dispatch_at: string;
+  note: string | null;
+  confirmed_by: string | null;
+  confirmed_at: string | null;
+  cancelled_by: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type TransferLine = {
+  id: string;
+  transfer_id: string;
+  product_id: string;
+  bags_sent: number;
+  created_at: string;
+};
+
+export type TransferCase = {
+  id: string;
+  transfer_id: string;
+  seller_note: string;
+  reported_by: string | null;
+  reported_at: string;
+  findings: string | null;
+  findings_by: string | null;
+  findings_at: string | null;
+  status: TransferCaseStatus;
+  decision_reason: string | null;
+  decided_by: string | null;
+  decided_at: string | null;
+  created_at: string;
+};
+
+export type PriceProposal = {
+  id: string;
+  customer_id: string | null;
+  product_id: string;
+  price_per_bag: number;
+  reason: string;
+  proposed_by: string | null;
+  status: PriceProposalStatus;
+  is_override: boolean;
+  override_reason: string | null;
+  decided_by: string | null;
+  decided_at: string | null;
+  decision_reason: string | null;
+  created_at: string;
+};
+
+export type ActivePrice = {
+  id: string;
+  customer_id: string | null;
+  product_id: string;
+  price_per_bag: number;
+  proposal_id: string;
+  effective_from: string;
+  superseded_at: string | null;
+  created_at: string;
+};
+
+export type Sale = {
+  id: string;
+  customer_id: string;
+  sale_date: string;
+  payment_type: SalePaymentType;
+  status: SaleStatus;
+  total_amount: number;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type SaleLine = {
+  id: string;
+  sale_id: string;
+  product_id: string;
+  bags: number;
+  price_per_bag: number;
+  line_total: number;
+  created_at: string;
+};
+
+export type SalePayment = {
+  id: string;
+  sale_id: string;
+  amount: number;
+  method: PaymentMethod;
+  reference: string | null;
+  note: string | null;
+  paid_at: string;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type Delivery = {
+  id: string;
+  sale_id: string;
+  destination: string | null;
+  vehicle_plate: string | null;
+  driver_name: string | null;
+  driver_phone: string | null;
+  delivery_date: string;
+  note: string | null;
+  driver_paid_by: DriverPaidBy | null;
+  direct_payment_note: string | null;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type TransportFee = {
+  id: string;
+  delivery_id: string;
+  amount: number;
+  method: PaymentMethod;
+  reference: string | null;
+  note: string | null;
+  paid_at: string;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type VoidRequest = {
+  id: string;
+  sale_id: string;
+  reason: string;
+  bags_handed_over: boolean;
+  status: VoidRequestStatus;
+  requested_by: string | null;
+  requested_at: string;
+  decided_by: string | null;
+  decided_at: string | null;
+  decision_reason: string | null;
+  is_override: boolean;
+  override_reason: string | null;
+  created_at: string;
+};
+
+export type Return = {
+  id: string;
+  void_request_id: string;
+  bags_returned: number;
+  condition: ReturnCondition;
+  recorded_by: string | null;
+  recorded_at: string;
+  status: ReturnStatus;
+  verified_by: string | null;
+  verified_at: string | null;
+  created_at: string;
+};
+
+export type Refund = {
+  id: string;
+  void_request_id: string;
+  amount: number;
+  method: PaymentMethod;
+  reference: string | null;
+  note: string | null;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type StockAdjustment = {
+  id: string;
+  item_type: StockAdjustmentItemType;
+  raw_material_id: string | null;
+  product_id: string | null;
+  location: StockAdjustmentLocation | null;
+  system_quantity_at_request: number;
+  counted_quantity: number;
+  reason: string;
+  count_note: string;
+  status: StockAdjustmentStatus;
+  requested_by: string | null;
+  requested_at: string;
+  decided_by: string | null;
+  decided_at: string | null;
+  decision_reason: string | null;
+  posted_delta: number | null;
+  created_at: string;
+};
+
+export type SaleBalance = {
+  sale_id: string;
+  customer_id: string;
+  sale_date: string;
+  status: SaleStatus;
+  total_amount: number;
+  paid_amount: number;
+  balance: number;
+  refund_due: number;
+  days_outstanding: number;
+};
+
+export type CustomerBalance = {
+  customer_id: string;
+  balance: number;
+  max_days_outstanding: number | null;
+  oldest_unpaid_sale_date: string | null;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -568,6 +786,90 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      transfers: {
+        Row: Transfer;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      transfer_lines: {
+        Row: TransferLine;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      transfer_cases: {
+        Row: TransferCase;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      price_proposals: {
+        Row: PriceProposal;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      active_prices: {
+        Row: ActivePrice;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      sales: {
+        Row: Sale;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      sale_lines: {
+        Row: SaleLine;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      sale_payments: {
+        Row: SalePayment;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      deliveries: {
+        Row: Delivery;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      transport_fees: {
+        Row: TransportFee;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      void_requests: {
+        Row: VoidRequest;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      returns: {
+        Row: Return;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      refunds: {
+        Row: Refund;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      stock_adjustments: {
+        Row: StockAdjustment;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: {
       audit_masked: {
@@ -596,6 +898,14 @@ export type Database = {
       };
       fg_variance_holds: {
         Row: FgVarianceHold;
+        Relationships: [];
+      };
+      sale_balances: {
+        Row: SaleBalance;
+        Relationships: [];
+      };
+      customer_balances: {
+        Row: CustomerBalance;
         Relationships: [];
       };
     };
@@ -745,6 +1055,120 @@ export type Database = {
       };
       approve_batch_variance: {
         Args: { p_batch_id: string; p_approved: boolean; p_comment: string };
+        Returns: undefined;
+      };
+      send_transfer: {
+        Args: {
+          p_lines: { product_id: string; bags_sent: number }[];
+          p_vehicle_plate?: string | null;
+          p_dispatch_at?: string | null;
+          p_note?: string | null;
+        };
+        Returns: string;
+      };
+      confirm_transfer_receipt: {
+        Args: { p_transfer_id: string; p_matches: boolean; p_mismatch_note?: string | null };
+        Returns: undefined;
+      };
+      add_transfer_findings: {
+        Args: { p_transfer_case_id: string; p_findings: string };
+        Returns: undefined;
+      };
+      decide_transfer_case: {
+        Args: { p_transfer_case_id: string; p_decision_reason: string };
+        Returns: undefined;
+      };
+      propose_price: {
+        Args: { p_product_id: string; p_price_per_bag: number; p_reason: string; p_customer_id?: string | null };
+        Returns: string;
+      };
+      decide_price_proposal: {
+        Args: {
+          p_proposal_id: string;
+          p_approved: boolean;
+          p_decision_reason?: string | null;
+          p_override_reason?: string | null;
+        };
+        Returns: undefined;
+      };
+      save_sale: {
+        Args: {
+          p_customer_id: string;
+          p_lines: { product_id: string; bags: number }[];
+          p_payment_type: SalePaymentType;
+          p_sale_date?: string | null;
+          p_amount_received?: number | null;
+          p_payment_method?: PaymentMethod | null;
+          p_payment_reference?: string | null;
+          p_delivery_destination?: string | null;
+          p_delivery_vehicle_plate?: string | null;
+          p_delivery_driver_name?: string | null;
+          p_delivery_driver_phone?: string | null;
+          p_delivery_date?: string | null;
+          p_delivery_note?: string | null;
+          p_driver_paid_by?: DriverPaidBy | null;
+          p_direct_payment_note?: string | null;
+          p_transport_fee_amount?: number | null;
+          p_transport_fee_method?: PaymentMethod | null;
+          p_transport_fee_reference?: string | null;
+        };
+        Returns: string;
+      };
+      receive_payment: {
+        Args: {
+          p_sale_id: string;
+          p_amount: number;
+          p_method: PaymentMethod;
+          p_reference?: string | null;
+          p_note?: string | null;
+        };
+        Returns: string;
+      };
+      request_void: {
+        Args: { p_sale_id: string; p_reason: string; p_bags_handed_over: boolean };
+        Returns: string;
+      };
+      decide_void: {
+        Args: {
+          p_void_request_id: string;
+          p_approved: boolean;
+          p_decision_reason: string;
+          p_override_reason?: string | null;
+        };
+        Returns: undefined;
+      };
+      record_physical_return: {
+        Args: { p_void_request_id: string; p_bags_returned: number; p_condition: ReturnCondition };
+        Returns: string;
+      };
+      verify_return: {
+        Args: { p_return_id: string };
+        Returns: undefined;
+      };
+      record_refund: {
+        Args: {
+          p_void_request_id: string;
+          p_amount: number;
+          p_method: PaymentMethod;
+          p_reference?: string | null;
+          p_note?: string | null;
+        };
+        Returns: string;
+      };
+      request_stock_adjustment: {
+        Args: {
+          p_item_type: StockAdjustmentItemType;
+          p_counted_quantity: number;
+          p_reason: string;
+          p_count_note: string;
+          p_raw_material_id?: string | null;
+          p_product_id?: string | null;
+          p_location?: StockAdjustmentLocation | null;
+        };
+        Returns: string;
+      };
+      approve_adjustment: {
+        Args: { p_adjustment_id: string; p_approved: boolean; p_decision_reason: string };
         Returns: undefined;
       };
     };

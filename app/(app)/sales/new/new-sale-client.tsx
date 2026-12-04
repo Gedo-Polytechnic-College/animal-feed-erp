@@ -1,0 +1,289 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { saveSale } from "@/lib/sales/actions";
+import type { Customer, Product, FgStockSummary } from "@/lib/supabase/types";
+
+type Line = { product_id: string; bags: string };
+
+/** S-02: multi-line sale. The price is resolved and copied server-side
+ * (Q6) -- it is never computed or sent from the client. Q7: the
+ * transport fee, if any, is recorded separately and never joins the
+ * sale total. Q8: a bank transfer needs a reference. */
+export function NewSaleClient({
+  customers,
+  products,
+  stock,
+}: {
+  customers: Customer[];
+  products: Product[];
+  stock: FgStockSummary[];
+}) {
+  const t = useTranslations();
+  const router = useRouter();
+  const { toast } = useToast();
+  const [isPending, startTransition] = useTransition();
+
+  const [customerId, setCustomerId] = useState(customers[0]?.id ?? "");
+  const [lines, setLines] = useState<Line[]>([{ product_id: products[0]?.id ?? "", bags: "" }]);
+  const [paymentType, setPaymentType] = useState<"cash" | "partial" | "credit">("cash");
+  const [amountReceived, setAmountReceived] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"cash" | "bank_transfer">("cash");
+  const [paymentReference, setPaymentReference] = useState("");
+
+  const [hasDelivery, setHasDelivery] = useState(false);
+  const [destination, setDestination] = useState("");
+  const [deliveryVehicle, setDeliveryVehicle] = useState("");
+  const [driverName, setDriverName] = useState("");
+  const [driverPhone, setDriverPhone] = useState("");
+  const [driverPaidBy, setDriverPaidBy] = useState<"company" | "customer_direct">("company");
+  const [directPaymentNote, setDirectPaymentNote] = useState("");
+  const [transportFeeAmount, setTransportFeeAmount] = useState("");
+  const [transportFeeMethod, setTransportFeeMethod] = useState<"cash" | "bank_transfer">("cash");
+  const [transportFeeReference, setTransportFeeReference] = useState("");
+
+  const [error, setError] = useState<string | null>(null);
+
+  const stockByProduct = new Map(stock.map((s) => [s.product_id, s.seller_warehouse_bags]));
+
+  function updateLine(i: number, patch: Partial<Line>) {
+    setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
+  }
+  function addLine() {
+    setLines((prev) => [...prev, { product_id: products[0]?.id ?? "", bags: "" }]);
+  }
+  function removeLine(i: number) {
+    setLines((prev) => prev.filter((_, idx) => idx !== i));
+  }
+
+  function handleSubmit() {
+    setError(null);
+    startTransition(async () => {
+      const result = await saveSale({
+        customer_id: customerId,
+        lines: lines.map((l) => ({ product_id: l.product_id, bags: Number(l.bags) })),
+        payment_type: paymentType,
+        amount_received: paymentType === "partial" ? Number(amountReceived) : null,
+        payment_method: paymentType === "credit" ? null : paymentMethod,
+        payment_reference: paymentType === "credit" ? null : paymentReference || null,
+        has_delivery: hasDelivery,
+        delivery_destination: destination || null,
+        delivery_vehicle_plate: deliveryVehicle || null,
+        delivery_driver_name: driverName || null,
+        delivery_driver_phone: driverPhone || null,
+        driver_paid_by: hasDelivery ? driverPaidBy : null,
+        direct_payment_note: driverPaidBy === "customer_direct" ? directPaymentNote || null : null,
+        transport_fee_amount: hasDelivery && driverPaidBy === "company" && transportFeeAmount ? Number(transportFeeAmount) : null,
+        transport_fee_method: hasDelivery && driverPaidBy === "company" && transportFeeAmount ? transportFeeMethod : null,
+        transport_fee_reference: hasDelivery && driverPaidBy === "company" && transportFeeAmount ? transportFeeReference || null : null,
+      });
+      if ("error" in result) {
+        setError(result.error);
+        return;
+      }
+      toast({ title: t("menuSeller.newSale") });
+      router.push(`/sales/${result.id}`);
+    });
+  }
+
+  const canSubmit =
+    customerId &&
+    lines.every((l) => l.product_id && Number(l.bags) > 0) &&
+    (paymentType === "credit" || !!paymentMethod) &&
+    (paymentMethod !== "bank_transfer" || paymentType === "credit" || !!paymentReference) &&
+    (paymentType !== "partial" || Number(amountReceived) > 0);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("menuSeller.newSale")}</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="sale-customer">{t("menuSeller.customers")} <span aria-hidden>*</span></Label>
+          <select
+            id="sale-customer"
+            value={customerId}
+            onChange={(e) => setCustomerId(e.target.value)}
+            className="h-10 rounded-md border border-border bg-surface px-3 text-sm"
+          >
+            {customers.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          {lines.map((line, i) => (
+            <div key={i} className="flex flex-wrap items-end gap-2">
+              <div className="flex flex-col gap-1.5">
+                <Label>{t("formLabels.product")}</Label>
+                <select
+                  value={line.product_id}
+                  onChange={(e) => updateLine(i, { product_id: e.target.value })}
+                  className="h-10 rounded-md border border-border bg-surface px-3 text-sm"
+                >
+                  {products.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>{t("formLabels.bags")} ({t("app.locationSellerWarehouse")}: {stockByProduct.get(line.product_id) ?? 0})</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={line.bags}
+                  onChange={(e) => updateLine(i, { bags: e.target.value })}
+                  className="w-28"
+                />
+              </div>
+              {lines.length > 1 && (
+                <Button variant="outline" size="sm" onClick={() => removeLine(i)}>
+                  {t("buttonsAndActions.remove")}
+                </Button>
+              )}
+            </div>
+          ))}
+          <Button variant="outline" size="sm" onClick={addLine} className="self-start">
+            {t("buttonsAndActions.add")}
+          </Button>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="sale-payment-type">{t("app.paymentTypeLabel")}</Label>
+            <select
+              id="sale-payment-type"
+              value={paymentType}
+              onChange={(e) => setPaymentType(e.target.value as "cash" | "partial" | "credit")}
+              className="h-10 rounded-md border border-border bg-surface px-3 text-sm"
+            >
+              <option value="cash">{t("app.paymentTypeCash")}</option>
+              <option value="partial">{t("app.paymentTypePartial")}</option>
+              <option value="credit">{t("app.paymentTypeCredit")}</option>
+            </select>
+          </div>
+          {paymentType === "partial" && (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="sale-amount-received">{t("app.amountReceivedLabel")} <span aria-hidden>*</span></Label>
+              <Input id="sale-amount-received" type="number" min="0" step="0.01" value={amountReceived} onChange={(e) => setAmountReceived(e.target.value)} />
+            </div>
+          )}
+          {paymentType !== "credit" && (
+            <>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="sale-payment-method">{t("formLabels.paymentMethod")}</Label>
+                <select
+                  id="sale-payment-method"
+                  value={paymentMethod}
+                  onChange={(e) => setPaymentMethod(e.target.value as "cash" | "bank_transfer")}
+                  className="h-10 rounded-md border border-border bg-surface px-3 text-sm"
+                >
+                  <option value="cash">{t("app.paymentMethodCash")}</option>
+                  <option value="bank_transfer">{t("app.paymentMethodBankTransfer")}</option>
+                </select>
+              </div>
+              {paymentMethod === "bank_transfer" && (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="sale-payment-reference">{t("formLabels.reference")} <span aria-hidden>*</span></Label>
+                  <Input id="sale-payment-reference" value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} />
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-3 border-t border-border pt-4">
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={hasDelivery} onChange={(e) => setHasDelivery(e.target.checked)} />
+            {t("app.hasDeliveryLabel")}
+          </label>
+
+          {hasDelivery && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="delivery-destination">{t("app.destinationLabel")}</Label>
+                <Input id="delivery-destination" value={destination} onChange={(e) => setDestination(e.target.value)} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="delivery-vehicle">{t("formLabels.vehiclePlateNumber")}</Label>
+                <Input id="delivery-vehicle" value={deliveryVehicle} onChange={(e) => setDeliveryVehicle(e.target.value)} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="delivery-driver-name">{t("app.driverNameLabel")}</Label>
+                <Input id="delivery-driver-name" value={driverName} onChange={(e) => setDriverName(e.target.value)} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="delivery-driver-phone">{t("app.driverPhoneLabel")}</Label>
+                <Input id="delivery-driver-phone" value={driverPhone} onChange={(e) => setDriverPhone(e.target.value)} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="driver-paid-by">{t("app.driverPaidByLabel")}</Label>
+                <select
+                  id="driver-paid-by"
+                  value={driverPaidBy}
+                  onChange={(e) => setDriverPaidBy(e.target.value as "company" | "customer_direct")}
+                  className="h-10 rounded-md border border-border bg-surface px-3 text-sm"
+                >
+                  <option value="company">{t("app.driverPaidByCompany")}</option>
+                  <option value="customer_direct">{t("app.driverPaidByCustomerDirect")}</option>
+                </select>
+              </div>
+
+              {driverPaidBy === "company" ? (
+                <>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="transport-fee-amount">{t("menuSeller.transportFee")}</Label>
+                    <Input id="transport-fee-amount" type="number" min="0" step="0.01" value={transportFeeAmount} onChange={(e) => setTransportFeeAmount(e.target.value)} />
+                  </div>
+                  {transportFeeAmount && (
+                    <>
+                      <div className="flex flex-col gap-1.5">
+                        <Label htmlFor="transport-fee-method">{t("formLabels.paymentMethod")}</Label>
+                        <select
+                          id="transport-fee-method"
+                          value={transportFeeMethod}
+                          onChange={(e) => setTransportFeeMethod(e.target.value as "cash" | "bank_transfer")}
+                          className="h-10 rounded-md border border-border bg-surface px-3 text-sm"
+                        >
+                          <option value="cash">{t("app.paymentMethodCash")}</option>
+                          <option value="bank_transfer">{t("app.paymentMethodBankTransfer")}</option>
+                        </select>
+                      </div>
+                      {transportFeeMethod === "bank_transfer" && (
+                        <div className="flex flex-col gap-1.5">
+                          <Label htmlFor="transport-fee-reference">{t("formLabels.reference")} <span aria-hidden>*</span></Label>
+                          <Input id="transport-fee-reference" value={transportFeeReference} onChange={(e) => setTransportFeeReference(e.target.value)} />
+                        </div>
+                      )}
+                    </>
+                  )}
+                </>
+              ) : (
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <Label htmlFor="direct-payment-note">{t("app.directPaymentNoteLabel")}</Label>
+                  <Input id="direct-payment-note" value={directPaymentNote} onChange={(e) => setDirectPaymentNote(e.target.value)} />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {error && <p className="text-sm text-status-error">{error}</p>}
+
+        <Button onClick={handleSubmit} disabled={isPending || !canSubmit} className="self-start">
+          {t("buttonsAndActions.submit")}
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}

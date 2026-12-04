@@ -1,15 +1,61 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { ComingSoon } from "@/components/states/coming-soon";
+import { createClient } from "@/lib/supabase/server";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { EmptyState } from "@/components/states/empty-state";
+import type { Customer, CustomerBalance } from "@/lib/supabase/types";
 
-/**
- * S-08 (Phase 4) isn't built yet. This literal route exists only so
- * Next.js doesn't match "/customers/debts" to the dynamic
- * "/customers/[id]" profile route added in Phase 1 -- a literal sibling
- * segment always wins over a dynamic one, so without this file the
- * profile page would render with id = "debts".
- */
-export default async function CustomerDebtsComingSoon() {
+/** S-08: every customer with an outstanding balance, oldest debt
+ * first. Q9: no credit limits or due dates -- balance and days
+ * outstanding only, with debts over 30 days highlighted. */
+export default async function CustomerDebtsPage() {
   const t = await getTranslations();
-  return <ComingSoon label={t("menuSeller.customerDebts")} />;
-}
+  const supabase = await createClient();
 
+  const [{ data: balances }, { data: customers }] = await Promise.all([
+    supabase.from("customer_balances").select("*").gt("balance", 0).order("max_days_outstanding", { ascending: false }),
+    supabase.from("customers").select("*"),
+  ]);
+
+  const balanceList = (balances ?? []) as CustomerBalance[];
+  const customerById = new Map(((customers ?? []) as Customer[]).map((c) => [c.id, c]));
+
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className="text-xl font-semibold">{t("menuSeller.customerDebts")}</h1>
+      {balanceList.length === 0 ? (
+        <EmptyState title={t("app.noOutstandingDebts")} />
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("menuSeller.customers")}</TableHead>
+              <TableHead>{t("dashboardAndReports.balance")}</TableHead>
+              <TableHead>{t("app.daysOutstandingLabel")}</TableHead>
+              <TableHead />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {balanceList.map((b) => (
+              <TableRow key={b.customer_id} className={b.max_days_outstanding !== null && b.max_days_outstanding > 30 ? "bg-status-error/5" : undefined}>
+                <TableCell className="font-medium">{customerById.get(b.customer_id)?.name ?? "—"}</TableCell>
+                <TableCell>{Number(b.balance).toLocaleString()}</TableCell>
+                <TableCell>
+                  <Badge status={b.max_days_outstanding !== null && b.max_days_outstanding > 30 ? "error" : "neutral"}>
+                    {b.max_days_outstanding ?? 0}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <Link href={`/customers/${b.customer_id}`} className="text-primary underline-offset-4 hover:underline">
+                    {t("buttonsAndActions.viewDetails")}
+                  </Link>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+    </div>
+  );
+}

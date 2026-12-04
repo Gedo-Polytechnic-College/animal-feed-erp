@@ -50,6 +50,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/customers", labelKey: "menuSeller.customers", icon: Users },
     { href: "/customers/debts", labelKey: "menuSeller.customerDebts", icon: Wallet },
     { href: "/transfers/incoming", labelKey: "menuSeller.incomingTransfers", icon: Truck },
+    { href: "/stock-adjustments", labelKey: "menuSeller.stockAdjustments", icon: SlidersHorizontal },
     { href: "/reports", labelKey: "navigationGeneral.reports", icon: BarChart3 },
     { href: "/messages", labelKey: "navigationGeneral.messages", icon: MessageSquare },
   ],

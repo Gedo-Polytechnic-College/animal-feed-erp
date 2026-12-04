@@ -1,0 +1,34 @@
+import { getTranslations } from "next-intl/server";
+import { createClient } from "@/lib/supabase/server";
+import { StockResolutionClient } from "./stock-resolution-client";
+import type { Transfer, TransferCase, StockAdjustment, Product, RawMaterial } from "@/lib/supabase/types";
+
+/** MM-29: Stock & Transfer Resolution -- open transfer cases and
+ * pending stock adjustments, both decided only by User 5. */
+export default async function StockResolutionPage() {
+  const t = await getTranslations();
+  const supabase = await createClient();
+
+  const [{ data: cases }, { data: transfers }, { data: adjustments }, { data: rawMaterials }, { data: products }] = await Promise.all([
+    supabase.from("transfer_cases").select("*").eq("status", "open").order("reported_at"),
+    supabase.from("transfers").select("*"),
+    supabase.from("stock_adjustments").select("*").eq("status", "pending").order("requested_at"),
+    supabase.from("raw_materials").select("*"),
+    supabase.from("products").select("*"),
+  ]);
+
+  const transfersById = new Map(((transfers ?? []) as Transfer[]).map((tr) => [tr.id, tr]));
+
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className="text-xl font-semibold">{t("menuMainManagement.stockTransferResolution")}</h1>
+      <StockResolutionClient
+        openCases={(cases ?? []) as TransferCase[]}
+        transfersById={transfersById}
+        pendingAdjustments={(adjustments ?? []) as StockAdjustment[]}
+        rawMaterials={(rawMaterials ?? []) as RawMaterial[]}
+        products={(products ?? []) as Product[]}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,41 @@
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { createClient } from "@/lib/supabase/server";
+import { Button } from "@/components/ui/button";
+import { PriceManagementClient } from "../../prices/price-management-client";
+import type { PriceProposal, ActivePrice, Product, Customer } from "@/lib/supabase/types";
+
+/** MM-06: User 5 decides every price proposal, including an Admin
+ * override on their own with a reason (Q6). */
+export default async function PriceControlPage() {
+  const t = await getTranslations();
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+
+  const [{ data: proposals }, { data: activePrices }, { data: products }, { data: customers }] = await Promise.all([
+    supabase.from("price_proposals").select("*").eq("status", "pending").order("created_at"),
+    supabase.from("active_prices").select("*").order("effective_from", { ascending: false }),
+    supabase.from("products").select("*").order("display_order"),
+    supabase.from("customers").select("*").eq("active", true).order("name"),
+  ]);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold">{t("menuMainManagement.sellingPriceControl")}</h1>
+        <Button asChild variant="outline">
+          <Link href="/prices/history">{t("menuManagement.priceHistory")}</Link>
+        </Button>
+      </div>
+      <PriceManagementClient
+        proposals={(proposals ?? []) as PriceProposal[]}
+        activePrices={(activePrices ?? []) as ActivePrice[]}
+        products={(products ?? []) as Product[]}
+        customers={(customers ?? []) as Customer[]}
+        currentUserId={auth.user?.id ?? ""}
+        canPropose
+        canDecide
+      />
+    </div>
+  );
+}
