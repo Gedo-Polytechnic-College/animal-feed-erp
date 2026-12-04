@@ -33,6 +33,7 @@ describe("mapSettingsRows", () => {
       { key: "fiscal_year.start_day", value: null },
       { key: "purchase.transport_cost_mode", value: null },
       { key: "wac_restricted_timing", value: null },
+      { key: "production.variance_limit_percent", value: 2 },
     ]);
 
     expect(settings).toEqual({
@@ -46,6 +47,7 @@ describe("mapSettingsRows", () => {
       fiscalYearStartDay: null,
       purchaseTransportCostMode: null,
       wacRestrictedTiming: null,
+      varianceLimitPercent: 2,
     });
   });
 
@@ -53,5 +55,10 @@ describe("mapSettingsRows", () => {
     const settings = mapSettingsRows([]);
     expect(settings.purchaseTransportCostMode).toBeNull();
     expect(settings.wacRestrictedTiming).toBeNull();
+  });
+
+  it("Q14 (Phase 3, decided): variance limit defaults to the approved 2% even when the row is missing", () => {
+    const settings = mapSettingsRows([]);
+    expect(settings.varianceLimitPercent).toBe(2);
   });
 });

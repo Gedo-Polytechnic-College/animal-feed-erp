@@ -41,6 +41,9 @@ export type ReceiptStatus = "not_received" | "partly_received" | "fully_received
 export type PaymentStatus = "unpaid" | "partly_paid" | "paid";
 export type OverpaidLabel = "advance" | "refund_due";
 
+export type FormulaVersionState = "draft" | "approved_latest" | "superseded";
+export type BatchVarianceStatus = "ok" | "variance_pending" | "variance_approved" | "variance_rejected";
+
 export type Profile = {
   id: string;
   user_no: number;
@@ -291,6 +294,127 @@ export type PurchasePayable = {
   overpaid_label: OverpaidLabel | null;
 };
 
+export type NutrientDefinition = {
+  code: string;
+  label_en: string;
+  label_om: string | null;
+  unit: string;
+  display_order: number;
+  active: boolean;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type IngredientNutrient = {
+  id: string;
+  raw_material_id: string;
+  nutrient_code: string;
+  value: number;
+  created_at: string;
+  created_by: string | null;
+  updated_at: string;
+  updated_by: string | null;
+};
+
+export type Formula = {
+  id: string;
+  product_id: string;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type FormulaVersion = {
+  id: string;
+  formula_id: string;
+  version_no: number;
+  state: FormulaVersionState;
+  approved_at: string | null;
+  approved_by: string | null;
+  approval_reason: string | null;
+  superseded_at: string | null;
+  superseded_by_version_id: string | null;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type FormulaLine = {
+  id: string;
+  formula_version_id: string;
+  raw_material_id: string;
+  inclusion_percent: number;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type CostSnapshot = {
+  id: string;
+  formula_version_id: string;
+  raw_material_id: string;
+  inclusion_percent: number;
+  wac_per_kg: number | null;
+  latest_price_per_kg: number | null;
+  created_at: string;
+};
+
+export type RawMaterialWac = {
+  raw_material_id: string;
+  wac_per_kg: number | null;
+  latest_price_per_kg: number | null;
+};
+
+export type ProductionWorkerName = {
+  id: string;
+  full_name: string;
+  active: boolean;
+};
+
+export type Batch = {
+  id: string;
+  product_id: string;
+  formula_version_id: string;
+  batch_date: string;
+  bags_planned: number;
+  bags_expected: number;
+  bags_produced: number;
+  bags_shortfall_reason: string | null;
+  variance_status: BatchVarianceStatus;
+  variance_decided_by: string | null;
+  variance_decided_at: string | null;
+  variance_comment: string | null;
+  kan_daaku_used: boolean;
+  kan_waliiti_maku_used: boolean;
+  machine_note: string | null;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type BatchLine = {
+  id: string;
+  batch_id: string;
+  raw_material_id: string;
+  expected_kg: number;
+  actual_kg: number;
+  variance_percent: number;
+  out_of_variance: boolean;
+  created_at: string;
+};
+
+export type BatchWorker = {
+  id: string;
+  batch_id: string;
+  worker_id: string;
+  created_at: string;
+};
+
+export type FgVarianceHold = {
+  batch_id: string;
+  product_id: string;
+  product_name: string;
+  batch_date: string;
+  variance_status: BatchVarianceStatus;
+  held_bags: number;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -390,6 +514,60 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      nutrient_definitions: {
+        Row: NutrientDefinition;
+        Insert: Partial<NutrientDefinition> & Pick<NutrientDefinition, "code" | "label_en" | "unit" | "display_order">;
+        Update: Partial<NutrientDefinition>;
+        Relationships: [];
+      };
+      ingredient_nutrients: {
+        Row: IngredientNutrient;
+        Insert: Partial<IngredientNutrient> & Pick<IngredientNutrient, "raw_material_id" | "nutrient_code" | "value">;
+        Update: Partial<IngredientNutrient>;
+        Relationships: [];
+      };
+      formulas: {
+        Row: Formula;
+        Insert: Partial<Formula> & Pick<Formula, "product_id">;
+        Update: never;
+        Relationships: [];
+      };
+      formula_versions: {
+        Row: FormulaVersion;
+        Insert: Partial<FormulaVersion> & Pick<FormulaVersion, "formula_id" | "version_no" | "state">;
+        Update: never;
+        Relationships: [];
+      };
+      formula_lines: {
+        Row: FormulaLine;
+        Insert: Partial<FormulaLine> & Pick<FormulaLine, "formula_version_id" | "raw_material_id" | "inclusion_percent">;
+        Update: Partial<FormulaLine>;
+        Relationships: [];
+      };
+      cost_snapshots: {
+        Row: CostSnapshot;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      batches: {
+        Row: Batch;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      batch_lines: {
+        Row: BatchLine;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      batch_workers: {
+        Row: BatchWorker;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: {
       audit_masked: {
@@ -406,6 +584,18 @@ export type Database = {
       };
       purchase_payables: {
         Row: PurchasePayable;
+        Relationships: [];
+      };
+      production_worker_names: {
+        Row: ProductionWorkerName;
+        Relationships: [];
+      };
+      raw_material_wac: {
+        Row: RawMaterialWac;
+        Relationships: [];
+      };
+      fg_variance_holds: {
+        Row: FgVarianceHold;
         Relationships: [];
       };
     };
@@ -533,6 +723,29 @@ export type Database = {
           p_note?: string | null;
         };
         Returns: string;
+      };
+      approve_version: {
+        Args: { p_formula_version_id: string; p_override_reason?: string | null };
+        Returns: undefined;
+      };
+      save_batch: {
+        Args: {
+          p_product_id: string;
+          p_batch_date: string | null;
+          p_bags_planned: number;
+          p_lines: { raw_material_id: string; actual_kg: number }[];
+          p_bags_produced: number;
+          p_worker_ids: string[];
+          p_kan_daaku_used?: boolean;
+          p_kan_waliiti_maku_used?: boolean;
+          p_machine_note?: string | null;
+          p_bags_shortfall_reason?: string | null;
+        };
+        Returns: string;
+      };
+      approve_batch_variance: {
+        Args: { p_batch_id: string; p_approved: boolean; p_comment: string };
+        Returns: undefined;
       };
     };
   };

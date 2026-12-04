@@ -81,6 +81,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/purchases", labelKey: "menuManagement.purchases", icon: ClipboardList },
     { href: "/purchases/mine", labelKey: "menuManagement.mySubmittedPurchases", icon: ScrollText },
     { href: "/suppliers", labelKey: "menuManagement.suppliers", icon: Building2 },
+    { href: "/formulas/cost-analysis", labelKey: "menuFormulaManager.costAnalysis", icon: Calculator },
     { href: "/prices", labelKey: "menuManagement.sellingPrices", icon: Tag },
     { href: "/prices/history", labelKey: "menuManagement.priceHistory", icon: History },
     { href: "/reports", labelKey: "navigationGeneral.reports", icon: BarChart3 },

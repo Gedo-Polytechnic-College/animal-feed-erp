@@ -8,11 +8,18 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/states/empty-state";
-import type { RawMaterial } from "@/lib/supabase/types";
+import type { RawMaterial, RawMaterialWac } from "@/lib/supabase/types";
 
-export function IngredientsListClient({ rawMaterials }: { rawMaterials: RawMaterial[] }) {
+function PriceCell({ value }: { value: number | null | undefined }) {
+  const t = useTranslations();
+  if (value === null || value === undefined) return <Badge status="pending">{t("app.pendingNoPurchasesYet")}</Badge>;
+  return <span>{value.toLocaleString()}</span>;
+}
+
+export function IngredientsListClient({ rawMaterials, wac }: { rawMaterials: RawMaterial[]; wac: RawMaterialWac[] }) {
   const t = useTranslations();
   const [search, setSearch] = useState("");
+  const wacById = new Map(wac.map((w) => [w.raw_material_id, w]));
 
   const filtered = useMemo(
     () =>
@@ -59,10 +66,10 @@ export function IngredientsListClient({ rawMaterials }: { rawMaterials: RawMater
                 <TableCell>{rm.name}</TableCell>
                 <TableCell>{rm.unit}</TableCell>
                 <TableCell>
-                  <Badge status="pending">{t("app.pendingNoPurchasesYet")}</Badge>
+                  <PriceCell value={wacById.get(rm.id)?.wac_per_kg} />
                 </TableCell>
                 <TableCell>
-                  <Badge status="pending">{t("app.pendingNoPurchasesYet")}</Badge>
+                  <PriceCell value={wacById.get(rm.id)?.latest_price_per_kg} />
                 </TableCell>
                 <TableCell>
                   <Badge status={rm.active ? "approved" : "neutral"}>

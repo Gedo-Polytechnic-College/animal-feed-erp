@@ -10,10 +10,28 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { createRawMaterial, updateRawMaterial } from "@/lib/raw-materials/actions";
-import type { RawMaterial } from "@/lib/supabase/types";
+import { saveIngredientNutrients } from "@/lib/formulas/actions";
+import type { RawMaterial, RawMaterialWac, NutrientDefinition, IngredientNutrient } from "@/lib/supabase/types";
 
-/** F-05: name and unit are editable; price/WAC are locked (Phase 2 adds purchases). */
-export function IngredientForm({ rawMaterial }: { rawMaterial?: RawMaterial }) {
+function PriceDisplay({ value }: { value: number | null | undefined }) {
+  const t = useTranslations();
+  if (value === null || value === undefined) return <Badge status="pending">{t("app.pendingNoPurchasesYet")}</Badge>;
+  return <span className="text-sm font-medium">{value.toLocaleString()}</span>;
+}
+
+/** F-05: name and unit are editable; WAC/latest price are real now (Phase 3),
+ * read-only here -- they come from approved purchases, never typed in. */
+export function IngredientForm({
+  rawMaterial,
+  wac,
+  definitions = [],
+  nutrients = [],
+}: {
+  rawMaterial?: RawMaterial;
+  wac?: RawMaterialWac | null;
+  definitions?: NutrientDefinition[];
+  nutrients?: IngredientNutrient[];
+}) {
   const t = useTranslations();
   const router = useRouter();
   const { toast } = useToast();
@@ -23,6 +41,11 @@ export function IngredientForm({ rawMaterial }: { rawMaterial?: RawMaterial }) {
   const [unit, setUnit] = useState(rawMaterial?.unit ?? "kg");
   const [notes, setNotes] = useState(rawMaterial?.notes ?? "");
   const [error, setError] = useState<string | null>(null);
+
+  const initialNutrients = new Map(nutrients.map((n) => [n.nutrient_code, n.value]));
+  const [nutrientInputs, setNutrientInputs] = useState<Record<string, string>>(
+    Object.fromEntries(definitions.map((d) => [d.code, String(initialNutrients.get(d.code) ?? "")])),
+  );
 
   function handleSave() {
     startTransition(async () => {
@@ -36,6 +59,24 @@ export function IngredientForm({ rawMaterial }: { rawMaterial?: RawMaterial }) {
       }
       toast({ title: t("messagesAndValidation.profileSaved") });
       router.push("/ingredients");
+    });
+  }
+
+  function handleSaveNutrients() {
+    if (!rawMaterial) return;
+    startTransition(async () => {
+      const result = await saveIngredientNutrients({
+        raw_material_id: rawMaterial.id,
+        values: definitions.map((d) => {
+          const raw = nutrientInputs[d.code] ?? "";
+          return { nutrient_code: d.code, value: raw === "" ? null : Number(raw) };
+        }),
+      });
+      if ("error" in result) {
+        setError(result.error);
+        return;
+      }
+      toast({ title: t("messagesAndValidation.profileSaved") });
     });
   }
 
@@ -83,14 +124,43 @@ export function IngredientForm({ rawMaterial }: { rawMaterial?: RawMaterial }) {
         <CardContent className="flex flex-col gap-3">
           <div>
             <p className="text-xs text-foreground/60">{t("app.wacLabel")}</p>
-            <Badge status="pending">{t("app.pendingNoPurchasesYet")}</Badge>
+            <PriceDisplay value={wac?.wac_per_kg} />
           </div>
           <div>
             <p className="text-xs text-foreground/60">{t("app.latestPriceLabel")}</p>
-            <Badge status="pending">{t("app.pendingNoPurchasesYet")}</Badge>
+            <PriceDisplay value={wac?.latest_price_per_kg} />
           </div>
         </CardContent>
       </Card>
+
+      {rawMaterial && definitions.length > 0 && (
+        <Card className="sm:col-span-3">
+          <CardHeader>
+            <CardTitle className="text-sm">{t("menuFormulaManager.nutrition")}</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-4">
+            {definitions.map((d) => (
+              <div key={d.code} className="flex flex-col gap-1.5">
+                <Label htmlFor={`ingredient-nutrient-${d.code}`}>
+                  {d.label_en} ({d.unit})
+                </Label>
+                <Input
+                  id={`ingredient-nutrient-${d.code}`}
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={nutrientInputs[d.code] ?? ""}
+                  onChange={(e) => setNutrientInputs((prev) => ({ ...prev, [d.code]: e.target.value }))}
+                  placeholder={t("app.leaveBlankUnknown")}
+                />
+              </div>
+            ))}
+            <Button variant="outline" onClick={handleSaveNutrients} disabled={isPending} className="w-fit sm:col-span-4">
+              {t("buttonsAndActions.save")}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

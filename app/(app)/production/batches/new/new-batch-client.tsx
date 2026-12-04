@@ -1,0 +1,246 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useToast } from "@/hooks/use-toast";
+import { saveBatch } from "@/lib/production/actions";
+import { expectedKg, variancePercent, isOutOfVariance, bagsExpectedFromActualKg } from "@/lib/production/calc";
+import type { Product, Formula, FormulaVersion, FormulaLine, RawMaterial, ProductionWorkerName } from "@/lib/supabase/types";
+
+export function NewBatchClient({
+  products,
+  formulas,
+  versions,
+  lines,
+  rawMaterials,
+  workers,
+  varianceLimitPercent,
+}: {
+  products: Product[];
+  formulas: Formula[];
+  versions: FormulaVersion[];
+  lines: FormulaLine[];
+  rawMaterials: RawMaterial[];
+  workers: ProductionWorkerName[];
+  varianceLimitPercent: number;
+}) {
+  const t = useTranslations();
+  const router = useRouter();
+  const { toast } = useToast();
+  const [isPending, startTransition] = useTransition();
+
+  const productsWithFormula = useMemo(
+    () => products.filter((p) => formulas.some((f) => f.product_id === p.id && versions.some((v) => v.formula_id === f.id))),
+    [products, formulas, versions],
+  );
+
+  const [productId, setProductId] = useState(productsWithFormula[0]?.id ?? "");
+  const [batchDate, setBatchDate] = useState(new Date().toISOString().slice(0, 10));
+  const [bagsPlanned, setBagsPlanned] = useState("10");
+  const [actualKg, setActualKg] = useState<Record<string, string>>({});
+  const [bagsProduced, setBagsProduced] = useState("");
+  const [shortfallReason, setShortfallReason] = useState("");
+  const [workerIds, setWorkerIds] = useState<string[]>([]);
+  const [kanDaaku, setKanDaaku] = useState(false);
+  const [kanWaliitiMaku, setKanWaliitiMaku] = useState(false);
+  const [machineNote, setMachineNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const rmById = useMemo(() => new Map(rawMaterials.map((m) => [m.id, m])), [rawMaterials]);
+
+  const version = useMemo(() => {
+    const formula = formulas.find((f) => f.product_id === productId);
+    if (!formula) return null;
+    return versions.find((v) => v.formula_id === formula.id) ?? null;
+  }, [formulas, versions, productId]);
+
+  const versionLines = useMemo(
+    () => (version ? lines.filter((l) => l.formula_version_id === version.id) : []),
+    [lines, version],
+  );
+
+  const bags = Number(bagsPlanned) || 0;
+  const rows = versionLines.map((line) => {
+    const expected = expectedKg(bags, Number(line.inclusion_percent));
+    const actual = Number(actualKg[line.raw_material_id]) || 0;
+    const pct = variancePercent(actual, expected);
+    const outOfVariance = isOutOfVariance(actual, expected, varianceLimitPercent);
+    return { line, expected, actual, pct, outOfVariance };
+  });
+  const totalActualKg = rows.reduce((sum, r) => sum + r.actual, 0);
+  const bagsExpected = bagsExpectedFromActualKg(totalActualKg);
+  const anyOutOfVariance = rows.some((r) => r.outOfVariance);
+  const producedNum = Number(bagsProduced) || 0;
+  const needsShortfallReason = bagsProduced !== "" && producedNum < bagsExpected;
+
+  function toggleWorker(id: string) {
+    setWorkerIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  function handleSave() {
+    setError(null);
+    startTransition(async () => {
+      const result = await saveBatch({
+        product_id: productId,
+        batch_date: batchDate,
+        bags_planned: bags,
+        lines: versionLines.map((l) => ({ raw_material_id: l.raw_material_id, actual_kg: Number(actualKg[l.raw_material_id]) || 0 })),
+        bags_produced: producedNum,
+        worker_ids: workerIds,
+        kan_daaku_used: kanDaaku,
+        kan_waliiti_maku_used: kanWaliitiMaku,
+        machine_note: machineNote || undefined,
+        bags_shortfall_reason: shortfallReason || undefined,
+      });
+      if ("error" in result) {
+        setError(result.error);
+        return;
+      }
+      toast({ title: t("menuProduction.newProductionBatch") });
+      router.push(`/production/batches/${result.id}`);
+    });
+  }
+
+  if (productsWithFormula.length === 0) {
+    return <p className="text-sm text-foreground/60">{t("app.noFormulaYet")}</p>;
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Card>
+        <CardContent className="grid gap-4 pt-6 sm:grid-cols-3">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="batch-product">{t("app.productLabel")}</Label>
+            <select
+              id="batch-product"
+              value={productId}
+              onChange={(e) => setProductId(e.target.value)}
+              className="h-10 rounded-md border border-border bg-surface px-3 text-sm"
+            >
+              {productsWithFormula.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="batch-date">{t("formLabels.date")}</Label>
+            <Input id="batch-date" type="date" value={batchDate} onChange={(e) => setBatchDate(e.target.value)} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="batch-bags-planned">{t("app.bagsPlannedLabel")}</Label>
+            <Input id="batch-bags-planned" type="number" min="0" step="1" value={bagsPlanned} onChange={(e) => setBagsPlanned(e.target.value)} />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm">{t("app.ingredientsUsedLabel")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("formLabels.rawMaterial")}</TableHead>
+                <TableHead>{t("app.expectedKgLabel")}</TableHead>
+                <TableHead>{t("app.actualKgLabel")}</TableHead>
+                <TableHead>{t("app.varianceLabel")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map(({ line, expected, pct, outOfVariance }) => (
+                <TableRow key={line.id}>
+                  <TableCell>{rmById.get(line.raw_material_id)?.name ?? "—"}</TableCell>
+                  <TableCell>{expected.toLocaleString()} kg</TableCell>
+                  <TableCell>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.001"
+                      value={actualKg[line.raw_material_id] ?? ""}
+                      onChange={(e) => setActualKg((prev) => ({ ...prev, [line.raw_material_id]: e.target.value }))}
+                      className="max-w-[140px]"
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <Badge status={outOfVariance ? "error" : "approved"}>{pct.toFixed(1)}%</Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {anyOutOfVariance && <p className="mt-2 text-sm text-status-error">{t("app.varianceOverLimitNote", { n: varianceLimitPercent })}</p>}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="grid gap-4 pt-6 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="batch-bags-produced">{t("app.bagsProducedLabel")}</Label>
+            <Input id="batch-bags-produced" type="number" min="0" step="1" value={bagsProduced} onChange={(e) => setBagsProduced(e.target.value)} />
+            <p className="text-xs text-foreground/60">{t("app.bagsExpectedLabel")}: {bagsExpected}</p>
+          </div>
+          {needsShortfallReason && (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="batch-shortfall-reason">{t("app.bagsShortfallReasonLabel")} <span aria-hidden>*</span></Label>
+              <Input id="batch-shortfall-reason" value={shortfallReason} onChange={(e) => setShortfallReason(e.target.value)} />
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm">{t("app.workersOnThisBatchLabel")}</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-3">
+          {workers.map((w) => (
+            <label key={w.id} className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={workerIds.includes(w.id)} onChange={() => toggleWorker(w.id)} />
+              {w.full_name}
+            </label>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm">{t("app.machinesUsedLabel")}</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3">
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={kanDaaku} onChange={(e) => setKanDaaku(e.target.checked)} />
+            {t("app.kanDaakuLabel")}
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={kanWaliitiMaku} onChange={(e) => setKanWaliitiMaku(e.target.checked)} />
+            {t("app.kanWaliitiMakuLabel")}
+          </label>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="batch-machine-note">{t("formLabels.notes")}</Label>
+            <Input id="batch-machine-note" value={machineNote} onChange={(e) => setMachineNote(e.target.value)} />
+          </div>
+        </CardContent>
+      </Card>
+
+      {error && <p className="text-sm text-status-error">{error}</p>}
+
+      <Button
+        onClick={handleSave}
+        disabled={isPending || !productId || workerIds.length === 0 || bagsProduced === "" || (needsShortfallReason && !shortfallReason)}
+        className="w-fit"
+      >
+        {t("buttonsAndActions.save")}
+      </Button>
+    </div>
+  );
+}
