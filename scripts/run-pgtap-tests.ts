@@ -139,6 +139,15 @@ async function runFile(filePath: string): Promise<FileResult> {
   const tapLines: string[] = [];
   await client.connect();
   try {
+    // Shared helper, session-local only (never a migration, never
+    // reaches production schema): every "find the real account for
+    // this role" lookup in supabase/tests/*.sql reads from this view
+    // instead of public.profiles directly, so it keeps returning
+    // exactly one row even with the e2e_* dev test accounts (which
+    // share role values with the 5 real accounts) also present.
+    await client.query(
+      "create temp view real_profiles as select * from public.profiles where username not like 'e2e_%'",
+    );
     for (const statement of statements) {
       const result = await client.query(statement);
       for (const row of result.rows ?? []) {

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDate } from "@/lib/i18n/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,6 +29,7 @@ export function StockResolutionClient({
   products: Product[];
 }) {
   const t = useTranslations();
+  const locale = useLocale();
   const [decision, setDecision] = useState<{ adjustment: StockAdjustment; approved: boolean } | null>(null);
   const rmById = new Map(rawMaterials.map((m) => [m.id, m]));
   const productById = new Map(products.map((p) => [p.id, p]));
@@ -49,7 +51,7 @@ export function StockResolutionClient({
               return (
                 <div key={c.id} className="flex flex-col gap-2">
                   <p className="text-sm text-foreground/60">
-                    {tr ? new Date(tr.dispatch_at).toLocaleDateString() : ""}
+                    {tr ? formatDate(tr.dispatch_at, locale) : ""}
                   </p>
                   <TransferDetailClient transferCase={c} canAddFindings canDecide />
                 </div>
@@ -82,7 +84,7 @@ export function StockResolutionClient({
                 <TableBody>
                   {pendingAdjustments.map((a) => (
                     <TableRow key={a.id}>
-                      <TableCell>{new Date(a.requested_at).toLocaleDateString()}</TableCell>
+                      <TableCell>{formatDate(a.requested_at, locale)}</TableCell>
                       <TableCell>
                         {a.item_type === "raw_material" ? rmById.get(a.raw_material_id ?? "")?.name : productById.get(a.product_id ?? "")?.name}
                         {a.location && <Badge status="neutral" className="ml-1">{t(`app.location.${a.location}`)}</Badge>}

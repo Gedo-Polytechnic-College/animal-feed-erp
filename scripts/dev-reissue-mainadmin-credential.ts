@@ -1,22 +1,39 @@
 /**
- * DEV-ONLY recovery: issues a new temporary credential for the
- * main_admin ("mainadmin") account when its original seed password was
- * lost before being written down. Refuses to run against anything but
- * the known development project. Never touches the other four
- * accounts -- issue those from inside the app (MM-25, User Management)
- * once signed in as main_admin.
+ * DEV-ONLY recovery: issues a new temporary credential for one of the
+ * five fixed accounts when its password was lost before being written
+ * down. Refuses to run against anything but the known development
+ * project. Once signed in as main_admin, issue credentials for the
+ * other four from inside the app instead (MM-25, User Management) --
+ * this script exists only for when main_admin itself (or, now, any
+ * other account before main_admin can reach it) is the one locked out.
  *
  * Mirrors lib/admin/actions.ts's issueTemporaryCredential (service-role
  * password update, must_change_password = true, audit entry without
  * the credential), but as a standalone script since there's no
  * authenticated admin session to call that server action from yet.
  *
- * Run: npx tsx scripts/dev-reissue-mainadmin-credential.ts
+ * Also clears any lockout (failed_attempts, locked_until) on the
+ * account, since a locked-out account reissuing its own credential
+ * should not stay locked out.
+ *
+ * Run: npx tsx scripts/dev-reissue-mainadmin-credential.ts [username]
+ *   username defaults to "mainadmin" if omitted. Must be one of the
+ *   five fixed usernames seeded by scripts/seed.ts: seller, production,
+ *   formula, management, mainadmin.
  */
 import { createClient } from "@supabase/supabase-js";
 import { generateTemporaryPassword } from "../lib/auth/generate-password";
 
 const DEV_PROJECT_REF = "ipycqsamyzfhtiwdcrfh";
+const KNOWN_USERNAMES = ["seller", "production", "formula", "management", "mainadmin"];
+
+const targetUsername = process.argv[2] ?? "mainadmin";
+if (!KNOWN_USERNAMES.includes(targetUsername)) {
+  console.error(
+    `Refusing to run: "${targetUsername}" is not one of the five fixed usernames (${KNOWN_USERNAMES.join(", ")}).`,
+  );
+  process.exit(1);
+}
 
 try {
   process.loadEnvFile(".env.local");
@@ -49,10 +66,10 @@ async function main() {
   const { data: profile, error: profileError } = await admin
     .from("profiles")
     .select("id, username")
-    .eq("role", "main_admin")
+    .eq("username", targetUsername)
     .single();
   if (profileError || !profile) {
-    throw profileError ?? new Error("No main_admin account found.");
+    throw profileError ?? new Error(`No account found with username "${targetUsername}".`);
   }
 
   const { data: settingsRows } = await admin
@@ -74,7 +91,7 @@ async function main() {
 
   const { error: flagError } = await admin
     .from("profiles")
-    .update({ must_change_password: true })
+    .update({ must_change_password: true, failed_attempts: 0, locked_until: null })
     .eq("id", profile.id);
   if (flagError) throw flagError;
 
@@ -84,7 +101,7 @@ async function main() {
     action: "temporary_credential_issued",
     record_type: "profile",
     record_id: profile.id,
-    reason: "Dev recovery: original seed password for mainadmin was lost before being recorded.",
+    reason: `Dev recovery: password for "${targetUsername}" was lost before being recorded.`,
     is_override: false,
     is_salary: false,
   });

@@ -12,9 +12,9 @@ select plan(23);
 insert into public.customers (name) values ('Void test fixture customer');
 select set_config('test.customer_id', (select id::text from public.customers where name = 'Void test fixture customer'), false);
 select set_config('test.product_id', (select id::text from public.products where name = 'Lukkuu Foonii'), false);
-select set_config('test.seller_id', (select id::text from public.profiles where role = 'seller'), false);
-select set_config('test.management_id', (select id::text from public.profiles where role = 'management'), false);
-select set_config('test.main_admin_id', (select id::text from public.profiles where role = 'main_admin'), false);
+select set_config('test.seller_id', (select id::text from pg_temp.real_profiles where role = 'seller'), false);
+select set_config('test.management_id', (select id::text from pg_temp.real_profiles where role = 'management'), false);
+select set_config('test.main_admin_id', (select id::text from pg_temp.real_profiles where role = 'main_admin'), false);
 
 set local role authenticated;
 

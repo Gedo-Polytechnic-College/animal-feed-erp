@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { formatDate } from "@/lib/i18n/format-date";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -17,6 +18,7 @@ const STATUS_BADGE = {
 /** P-08: every recorded batch, newest first, with its variance status. */
 export default async function ProductionBatchesPage() {
   const t = await getTranslations();
+  const locale = await getLocale();
   const supabase = await createClient();
   const [{ data: batches }, { data: products }] = await Promise.all([
     supabase.from("batches").select("*").order("created_at", { ascending: false }),
@@ -50,7 +52,7 @@ export default async function ProductionBatchesPage() {
           <TableBody>
             {list.map((b) => (
               <TableRow key={b.id}>
-                <TableCell>{new Date(b.batch_date).toLocaleDateString()}</TableCell>
+                <TableCell>{formatDate(b.batch_date, locale)}</TableCell>
                 <TableCell>{productById.get(b.product_id)?.name ?? "—"}</TableCell>
                 <TableCell>{b.bags_produced}</TableCell>
                 <TableCell>

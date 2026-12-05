@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { formatDate } from "@/lib/i18n/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -17,6 +18,7 @@ const STATUS_BADGE = {
 /** P-14: every transfer this compound has sent, newest first. */
 export default async function TransfersPage() {
   const t = await getTranslations();
+  const locale = await getLocale();
   const supabase = await createClient();
 
   const [{ data: transfers }, { data: lines }, { data: products }] = await Promise.all([
@@ -56,7 +58,7 @@ export default async function TransfersPage() {
               const trLines = lineList.filter((l) => l.transfer_id === tr.id);
               return (
                 <TableRow key={tr.id}>
-                  <TableCell>{new Date(tr.dispatch_at).toLocaleDateString()}</TableCell>
+                  <TableCell>{formatDate(tr.dispatch_at, locale)}</TableCell>
                   <TableCell>
                     {trLines.map((l) => productById.get(l.product_id)?.name ?? "—").join(", ")}
                   </TableCell>

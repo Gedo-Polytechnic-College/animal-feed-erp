@@ -10,13 +10,13 @@
 begin;
 select plan(10);
 
-select set_config('test.seller_id', (select id::text from public.profiles where role = 'seller'), false);
-select set_config('test.before_role', (select role from public.profiles where role = 'seller'), false);
-select set_config('test.before_username', (select username from public.profiles where role = 'seller'), false);
-select set_config('test.before_user_no', (select user_no::text from public.profiles where role = 'seller'), false);
-select set_config('test.before_active', (select active::text from public.profiles where role = 'seller'), false);
-select set_config('test.before_email_status', (select email_status from public.profiles where role = 'seller'), false);
-select set_config('test.before_must_change_password', (select must_change_password::text from public.profiles where role = 'seller'), false);
+select set_config('test.seller_id', (select id::text from pg_temp.real_profiles where role = 'seller'), false);
+select set_config('test.before_role', (select role from pg_temp.real_profiles where role = 'seller'), false);
+select set_config('test.before_username', (select username from pg_temp.real_profiles where role = 'seller'), false);
+select set_config('test.before_user_no', (select user_no::text from pg_temp.real_profiles where role = 'seller'), false);
+select set_config('test.before_active', (select active::text from pg_temp.real_profiles where role = 'seller'), false);
+select set_config('test.before_email_status', (select email_status from pg_temp.real_profiles where role = 'seller'), false);
+select set_config('test.before_must_change_password', (select must_change_password::text from pg_temp.real_profiles where role = 'seller'), false);
 
 -- (a) anon cannot read any profile row.
 set local role anon;

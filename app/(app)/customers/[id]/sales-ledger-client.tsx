@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDate } from "@/lib/i18n/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -16,6 +17,7 @@ const STATUS_BADGE = { completed: "approved", void_requested: "pending", voided:
  * "Receive payment" is recorded against the one sale chosen here. */
 export function SalesLedgerClient({ sales, balances }: { sales: Sale[]; balances: Map<string, SaleBalance> }) {
   const t = useTranslations();
+  const locale = useLocale();
   const [payingSale, setPayingSale] = useState<{ id: string; balance: number } | null>(null);
 
   if (sales.length === 0) {
@@ -42,7 +44,7 @@ export function SalesLedgerClient({ sales, balances }: { sales: Sale[]; balances
             const daysOutstanding = b?.days_outstanding ?? 0;
             return (
               <TableRow key={s.id}>
-                <TableCell>{new Date(s.sale_date).toLocaleDateString()}</TableCell>
+                <TableCell>{formatDate(s.sale_date, locale)}</TableCell>
                 <TableCell>{Number(s.total_amount).toLocaleString()}</TableCell>
                 <TableCell>{balance.toLocaleString()}</TableCell>
                 <TableCell>

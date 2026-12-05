@@ -8,7 +8,7 @@
 begin;
 select plan(5);
 
-select set_config('test.seller_id', (select id::text from public.profiles where role = 'seller'), false);
+select set_config('test.seller_id', (select id::text from pg_temp.real_profiles where role = 'seller'), false);
 
 select is(
   (select failed_attempts from public.profiles where id = current_setting('test.seller_id')::uuid), 0::smallint,

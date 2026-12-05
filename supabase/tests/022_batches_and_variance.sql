@@ -19,10 +19,10 @@ select set_config('test.rm_b', (select id::text from public.raw_materials where 
 select set_config('test.product_id', (select id::text from public.products where name = 'Hoolaa fi Re''ee'), false);
 select set_config('test.draft_only_product_id', (select id::text from public.products where name = 'Horii Aannii'), false);
 
-select set_config('test.main_admin_id', (select id::text from public.profiles where role = 'main_admin'), false);
-select set_config('test.formula_id_role', (select id::text from public.profiles where role = 'formula'), false);
-select set_config('test.production_id', (select id::text from public.profiles where role = 'production'), false);
-select set_config('test.management_id', (select id::text from public.profiles where role = 'management'), false);
+select set_config('test.main_admin_id', (select id::text from pg_temp.real_profiles where role = 'main_admin'), false);
+select set_config('test.formula_id_role', (select id::text from pg_temp.real_profiles where role = 'formula'), false);
+select set_config('test.production_id', (select id::text from pg_temp.real_profiles where role = 'production'), false);
+select set_config('test.management_id', (select id::text from pg_temp.real_profiles where role = 'management'), false);
 
 set local role authenticated;
 

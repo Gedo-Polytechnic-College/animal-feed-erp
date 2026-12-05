@@ -1,5 +1,6 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { formatDate } from "@/lib/i18n/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/states/empty-state";
@@ -8,6 +9,7 @@ import type { PriceProposal, Product, Customer } from "@/lib/supabase/types";
 /** M-10: every decided price proposal (approved and rejected), newest first. */
 export default async function PriceHistoryPage() {
   const t = await getTranslations();
+  const locale = await getLocale();
   const supabase = await createClient();
 
   const [{ data: decided }, { data: products }, { data: customers }] = await Promise.all([
@@ -40,7 +42,7 @@ export default async function PriceHistoryPage() {
           <TableBody>
             {list.map((p) => (
               <TableRow key={p.id}>
-                <TableCell>{p.decided_at ? new Date(p.decided_at).toLocaleDateString() : "—"}</TableCell>
+                <TableCell>{p.decided_at ? formatDate(p.decided_at, locale) : "—"}</TableCell>
                 <TableCell className="font-medium">{productById.get(p.product_id)?.name ?? "—"}</TableCell>
                 <TableCell>{p.customer_id ? customerById.get(p.customer_id)?.name ?? "—" : t("app.standardPriceOptionLabel")}</TableCell>
                 <TableCell>{Number(p.price_per_bag).toLocaleString()}</TableCell>

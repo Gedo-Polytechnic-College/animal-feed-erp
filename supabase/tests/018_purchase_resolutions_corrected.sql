@@ -14,9 +14,9 @@ select set_config('test.supplier_id', (select id::text from public.suppliers whe
 insert into public.suppliers (name) values ('Unrelated test fixture supplier');
 select set_config('test.unrelated_supplier_id', (select id::text from public.suppliers where name = 'Unrelated test fixture supplier'), false);
 
-select set_config('test.management_id', (select id::text from public.profiles where role = 'management'), false);
-select set_config('test.main_admin_id', (select id::text from public.profiles where role = 'main_admin'), false);
-select set_config('test.production_id', (select id::text from public.profiles where role = 'production'), false);
+select set_config('test.management_id', (select id::text from pg_temp.real_profiles where role = 'management'), false);
+select set_config('test.main_admin_id', (select id::text from pg_temp.real_profiles where role = 'main_admin'), false);
+select set_config('test.production_id', (select id::text from pg_temp.real_profiles where role = 'production'), false);
 
 set local role authenticated;
 

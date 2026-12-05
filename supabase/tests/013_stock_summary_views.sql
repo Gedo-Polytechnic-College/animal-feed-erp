@@ -20,8 +20,8 @@ values
   (current_setting('test.product_id')::uuid, 'production_area', 'opening_stock', 10),
   (current_setting('test.product_id')::uuid, 'seller_warehouse', 'opening_stock', 7);
 
-select set_config('test.main_admin_id', (select id::text from public.profiles where role = 'main_admin'), false);
-select set_config('test.seller_id', (select id::text from public.profiles where role = 'seller'), false);
+select set_config('test.main_admin_id', (select id::text from pg_temp.real_profiles where role = 'main_admin'), false);
+select set_config('test.seller_id', (select id::text from pg_temp.real_profiles where role = 'seller'), false);
 
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);

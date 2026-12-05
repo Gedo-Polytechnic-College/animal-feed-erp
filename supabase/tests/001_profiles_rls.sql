@@ -11,8 +11,8 @@
 begin;
 select plan(8);
 
-select set_config('test.seller_id', (select id::text from public.profiles where role = 'seller'), false);
-select set_config('test.main_admin_id', (select id::text from public.profiles where role = 'main_admin'), false);
+select set_config('test.seller_id', (select id::text from pg_temp.real_profiles where role = 'seller'), false);
+select set_config('test.main_admin_id', (select id::text from pg_temp.real_profiles where role = 'main_admin'), false);
 
 -- Act as User 1 (seller).
 set local role authenticated;
@@ -65,7 +65,7 @@ select set_config(
 );
 
 select is(
-  (select count(*) from public.profiles)::int, 5,
+  (select count(*) from public.profiles where username not like 'e2e_%')::int, 5,
   'main_admin sees every profile row (the 5 seeded accounts)'
 );
 

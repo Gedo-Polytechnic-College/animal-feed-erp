@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { formatDate } from "@/lib/i18n/format-date";
 import { ComingSoon } from "@/components/states/coming-soon";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -79,6 +80,7 @@ async function ProductionDashboard() {
 /** S-01: incoming transfers to confirm and top overdue debts. */
 async function SellerDashboard() {
   const t = await getTranslations();
+  const locale = await getLocale();
   const supabase = await createClient();
   const [{ data: incoming }, { data: debts }, { data: customers }] = await Promise.all([
     supabase.from("transfers").select("*").eq("status", "in_transit").order("dispatch_at"),
@@ -109,7 +111,7 @@ async function SellerDashboard() {
                 href="/transfers/incoming"
                 className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm hover:bg-background"
               >
-                <span>{new Date(tr.dispatch_at).toLocaleDateString()}</span>
+                <span>{formatDate(tr.dispatch_at, locale)}</span>
                 <Badge status="pending">{t("app.transferStatus.in_transit")}</Badge>
               </Link>
             ))

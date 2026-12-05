@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDate } from "@/lib/i18n/format-date";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -24,6 +25,7 @@ export function StockAdjustmentsListClient({
   products: Product[];
 }) {
   const t = useTranslations();
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const rmById = new Map(rawMaterials.map((m) => [m.id, m]));
   const productById = new Map(products.map((p) => [p.id, p]));
@@ -52,7 +54,7 @@ export function StockAdjustmentsListClient({
               <TableBody>
                 {adjustments.map((a) => (
                   <TableRow key={a.id}>
-                    <TableCell>{new Date(a.requested_at).toLocaleDateString()}</TableCell>
+                    <TableCell>{formatDate(a.requested_at, locale)}</TableCell>
                     <TableCell>
                       {a.item_type === "raw_material" ? rmById.get(a.raw_material_id ?? "")?.name : productById.get(a.product_id ?? "")?.name}
                     </TableCell>

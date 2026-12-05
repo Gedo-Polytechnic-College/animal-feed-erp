@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDate } from "@/lib/i18n/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -55,6 +56,7 @@ export function SaleDetailClient({
   role: string | undefined;
 }) {
   const t = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
   const { toast } = useToast();
   const productById = new Map(products.map((p) => [p.id, p]));
@@ -90,7 +92,7 @@ export function SaleDetailClient({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{new Date(sale.sale_date).toLocaleDateString()}</h1>
+        <h1 className="text-xl font-semibold">{formatDate(sale.sale_date, locale)}</h1>
         <Badge status={SALE_STATUS_BADGE[sale.status]}>{t(`app.saleStatus.${sale.status}`)}</Badge>
       </div>
 
@@ -154,7 +156,7 @@ export function SaleDetailClient({
               <TableBody>
                 {payments.map((p) => (
                   <TableRow key={p.id}>
-                    <TableCell>{new Date(p.paid_at).toLocaleDateString()}</TableCell>
+                    <TableCell>{formatDate(p.paid_at, locale)}</TableCell>
                     <TableCell>{t(`app.paymentMethod${p.method === "cash" ? "Cash" : "BankTransfer"}`)}</TableCell>
                     <TableCell>{Number(p.amount).toLocaleString()}</TableCell>
                     <TableCell>{p.reference ?? "—"}</TableCell>
@@ -234,7 +236,7 @@ export function SaleDetailClient({
                 <p>{t("app.amountRefundedLabel")}: {amountRefunded.toLocaleString()} / {amountReceived.toLocaleString()}</p>
                 {refunds.map((r) => (
                   <p key={r.id} className="text-foreground/60">
-                    {Number(r.amount).toLocaleString()} ({t(`app.paymentMethod${r.method === "cash" ? "Cash" : "BankTransfer"}`)}) — {new Date(r.created_at).toLocaleDateString()}
+                    {Number(r.amount).toLocaleString()} ({t(`app.paymentMethod${r.method === "cash" ? "Cash" : "BankTransfer"}`)}) — {formatDate(r.created_at, locale)}
                   </p>
                 ))}
                 {amountRefunded < amountReceived && isMainAdmin && (

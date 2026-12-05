@@ -10,9 +10,9 @@ begin;
 select plan(17);
 
 select set_config('test.product_id', (select id::text from public.products where name = 'Hoolaa fi Re''ee'), false);
-select set_config('test.main_admin_id', (select id::text from public.profiles where role = 'main_admin'), false);
-select set_config('test.production_id', (select id::text from public.profiles where role = 'production'), false);
-select set_config('test.seller_id', (select id::text from public.profiles where role = 'seller'), false);
+select set_config('test.main_admin_id', (select id::text from pg_temp.real_profiles where role = 'main_admin'), false);
+select set_config('test.production_id', (select id::text from pg_temp.real_profiles where role = 'production'), false);
+select set_config('test.seller_id', (select id::text from pg_temp.real_profiles where role = 'seller'), false);
 
 set local role authenticated;
 

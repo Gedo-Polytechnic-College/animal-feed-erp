@@ -12,9 +12,9 @@ select set_config('test.rm_id', (select id::text from public.raw_materials where
 insert into public.suppliers (name) values ('Payables test fixture supplier');
 select set_config('test.supplier_id', (select id::text from public.suppliers where name = 'Payables test fixture supplier'), false);
 
-select set_config('test.management_id', (select id::text from public.profiles where role = 'management'), false);
-select set_config('test.main_admin_id', (select id::text from public.profiles where role = 'main_admin'), false);
-select set_config('test.production_id', (select id::text from public.profiles where role = 'production'), false);
+select set_config('test.management_id', (select id::text from pg_temp.real_profiles where role = 'management'), false);
+select set_config('test.main_admin_id', (select id::text from pg_temp.real_profiles where role = 'main_admin'), false);
+select set_config('test.production_id', (select id::text from pg_temp.real_profiles where role = 'production'), false);
 
 set local role authenticated;
 

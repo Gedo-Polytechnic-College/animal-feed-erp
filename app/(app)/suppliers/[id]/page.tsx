@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { formatDate } from "@/lib/i18n/format-date";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -19,6 +20,7 @@ export default async function SupplierDetailPage({
 }) {
   const { id } = await params;
   const t = await getTranslations();
+  const locale = await getLocale();
   const supabase = await createClient();
   const { data: supplier } = await supabase
     .from("suppliers")
@@ -92,7 +94,7 @@ export default async function SupplierDetailPage({
                   const meta = PURCHASE_STATUS_META[p.status];
                   return (
                     <TableRow key={p.id}>
-                      <TableCell>{new Date(p.purchase_date).toLocaleDateString()}</TableCell>
+                      <TableCell>{formatDate(p.purchase_date, locale)}</TableCell>
                       <TableCell>{materialsList.find((m) => m.id === p.raw_material_id)?.name ?? "—"}</TableCell>
                       <TableCell>{p.quantity_kg} kg</TableCell>
                       <TableCell><Badge status={meta.badge as BadgeStatus}>{t(meta.key)}</Badge></TableCell>

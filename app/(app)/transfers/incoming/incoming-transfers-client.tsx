@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDate } from "@/lib/i18n/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -27,6 +28,7 @@ export function IncomingTransfersClient({
   products: Product[];
 }) {
   const t = useTranslations();
+  const locale = useLocale();
   const [confirming, setConfirming] = useState<string | null>(null);
   const productById = new Map(products.map((p) => [p.id, p]));
 
@@ -51,7 +53,7 @@ export function IncomingTransfersClient({
             const trLines = lines.filter((l) => l.transfer_id === tr.id);
             return (
               <TableRow key={tr.id}>
-                <TableCell>{new Date(tr.dispatch_at).toLocaleDateString()}</TableCell>
+                <TableCell>{formatDate(tr.dispatch_at, locale)}</TableCell>
                 <TableCell>{trLines.map((l) => productById.get(l.product_id)?.name ?? "—").join(", ")}</TableCell>
                 <TableCell>{trLines.reduce((sum, l) => sum + Number(l.bags_sent), 0)}</TableCell>
                 <TableCell>

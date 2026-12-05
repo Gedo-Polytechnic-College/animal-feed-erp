@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDate } from "@/lib/i18n/format-date";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,6 +33,7 @@ export function PriceManagementClient({
   canDecide: boolean;
 }) {
   const t = useTranslations();
+  const locale = useLocale();
   const [proposeOpen, setProposeOpen] = useState(false);
   const [decision, setDecision] = useState<{ proposal: PriceProposal; approved: boolean } | null>(null);
 
@@ -125,7 +127,7 @@ export function PriceManagementClient({
                       )}
                     </TableCell>
                     <TableCell>{Number(ap.price_per_bag).toLocaleString()}</TableCell>
-                    <TableCell>{new Date(ap.effective_from).toLocaleDateString()}</TableCell>
+                    <TableCell>{formatDate(ap.effective_from, locale)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

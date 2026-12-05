@@ -9,9 +9,9 @@
 begin;
 select plan(10);
 
-select set_config('test.seller_id', (select id::text from public.profiles where role = 'seller'), false);
-select set_config('test.management_id', (select id::text from public.profiles where role = 'management'), false);
-select set_config('test.main_admin_id', (select id::text from public.profiles where role = 'main_admin'), false);
+select set_config('test.seller_id', (select id::text from pg_temp.real_profiles where role = 'seller'), false);
+select set_config('test.management_id', (select id::text from pg_temp.real_profiles where role = 'management'), false);
+select set_config('test.main_admin_id', (select id::text from pg_temp.real_profiles where role = 'main_admin'), false);
 select set_config('test.baseline_count', (select count(*)::text from public.audit_log), false);
 
 -- Fixture rows, inserted as the superuser running the test (bypasses
@@ -19,8 +19,8 @@ select set_config('test.baseline_count', (select count(*)::text from public.audi
 -- can be set directly.
 insert into public.audit_log (user_id, action, record_type, record_id, is_salary)
 values
-  ((select id from public.profiles where role = 'seller'), 'sign_in', 'profile', 'fixture-1', false),
-  ((select id from public.profiles where role = 'main_admin'), 'pay_salary', 'salary_payment', 'sp-1', true);
+  ((select id from pg_temp.real_profiles where role = 'seller'), 'sign_in', 'profile', 'fixture-1', false),
+  ((select id from pg_temp.real_profiles where role = 'main_admin'), 'pay_salary', 'salary_payment', 'sp-1', true);
 
 set local role authenticated;
 select set_config(

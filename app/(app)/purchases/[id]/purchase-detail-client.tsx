@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDate } from "@/lib/i18n/format-date";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -77,6 +78,7 @@ export function PurchaseDetailClient({
   viewerId: string | null;
 }) {
   const t = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
@@ -475,7 +477,7 @@ export function PurchaseDetailClient({
               <div className="sm:col-span-3">
                 {payments.map((pay) => (
                   <p key={pay.id} className="text-sm text-foreground/60">
-                    {new Date(pay.paid_at).toLocaleDateString()} — {pay.amount.toLocaleString()} {pay.reference ? `(${pay.reference})` : ""}
+                    {formatDate(pay.paid_at, locale)} — {pay.amount.toLocaleString()} {pay.reference ? `(${pay.reference})` : ""}
                   </p>
                 ))}
               </div>

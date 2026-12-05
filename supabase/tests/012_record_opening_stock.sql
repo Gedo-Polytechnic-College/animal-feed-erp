@@ -8,8 +8,8 @@ insert into public.raw_materials (name) values ('Opening stock test fixture ingr
 select set_config('test.rm_id', (select id::text from public.raw_materials where name = 'Opening stock test fixture ingredient'), false);
 select set_config('test.product_id', (select id::text from public.products where name = 'Horii Foonii'), false);
 
-select set_config('test.main_admin_id', (select id::text from public.profiles where role = 'main_admin'), false);
-select set_config('test.seller_id', (select id::text from public.profiles where role = 'seller'), false);
+select set_config('test.main_admin_id', (select id::text from pg_temp.real_profiles where role = 'main_admin'), false);
+select set_config('test.seller_id', (select id::text from pg_temp.real_profiles where role = 'seller'), false);
 
 set local role authenticated;
 

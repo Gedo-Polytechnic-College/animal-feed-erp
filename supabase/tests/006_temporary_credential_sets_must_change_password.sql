@@ -13,7 +13,7 @@
 begin;
 select plan(3);
 
-select set_config('test.seller_id', (select id::text from public.profiles where role = 'seller'), false);
+select set_config('test.seller_id', (select id::text from pg_temp.real_profiles where role = 'seller'), false);
 
 -- Start from a known false state (the seed leaves it true).
 update public.profiles set must_change_password = false where id = (select current_setting('test.seller_id')::uuid);

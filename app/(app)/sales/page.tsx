@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { formatDate } from "@/lib/i18n/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -12,6 +13,7 @@ const STATUS_BADGE = { completed: "approved", void_requested: "pending", voided:
 /** S-03: sales history, newest first. */
 export default async function SalesHistoryPage() {
   const t = await getTranslations();
+  const locale = await getLocale();
   const supabase = await createClient();
 
   const [{ data: sales }, { data: balances }, { data: customers }] = await Promise.all([
@@ -50,7 +52,7 @@ export default async function SalesHistoryPage() {
           <TableBody>
             {saleList.map((s) => (
               <TableRow key={s.id}>
-                <TableCell>{new Date(s.sale_date).toLocaleDateString()}</TableCell>
+                <TableCell>{formatDate(s.sale_date, locale)}</TableCell>
                 <TableCell>{customerById.get(s.customer_id)?.name ?? "—"}</TableCell>
                 <TableCell>{Number(s.total_amount).toLocaleString()}</TableCell>
                 <TableCell>{Number(balanceBySale.get(s.id)?.balance ?? 0).toLocaleString()}</TableCell>

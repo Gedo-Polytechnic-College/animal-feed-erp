@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { formatDate } from "@/lib/i18n/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,6 +16,7 @@ import type { FgStockSummary, FgVarianceHold } from "@/lib/supabase/types";
  */
 export default async function FinishedGoodsPage() {
   const t = await getTranslations();
+  const locale = await getLocale();
   const supabase = await createClient();
   const [{ data: summary }, { data: holds }] = await Promise.all([
     supabase.from("fg_stock_summary").select("*").order("product_name"),
@@ -79,7 +81,7 @@ export default async function FinishedGoodsPage() {
               <TableBody>
                 {holdsList.map((h) => (
                   <TableRow key={h.batch_id}>
-                    <TableCell>{new Date(h.batch_date).toLocaleDateString()}</TableCell>
+                    <TableCell>{formatDate(h.batch_date, locale)}</TableCell>
                     <TableCell>{h.product_name}</TableCell>
                     <TableCell>{h.held_bags}</TableCell>
                     <TableCell>

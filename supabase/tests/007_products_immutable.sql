@@ -25,7 +25,7 @@ select throws_ok(
   'the trigger blocks insert even for the raw (privileged) connection'
 );
 
-select set_config('test.main_admin_id', (select id::text from public.profiles where role = 'main_admin'), false);
+select set_config('test.main_admin_id', (select id::text from pg_temp.real_profiles where role = 'main_admin'), false);
 set local role authenticated;
 select set_config(
   'request.jwt.claims',

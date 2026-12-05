@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { formatDate } from "@/lib/i18n/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +17,7 @@ export default async function FormulaDetailPage({
 }) {
   const { productId } = await params;
   const t = await getTranslations();
+  const locale = await getLocale();
   const supabase = await createClient();
 
   const { data: product } = await supabase.from("products").select("*").eq("id", productId).single();
@@ -108,7 +110,7 @@ export default async function FormulaDetailPage({
               <p>
                 {t("app.approvedByOnLabel", {
                   who: approver?.full_name ?? "—",
-                  when: latest.approved_at ? new Date(latest.approved_at).toLocaleDateString() : "—",
+                  when: latest.approved_at ? formatDate(latest.approved_at, locale) : "—",
                 })}
               </p>
               {latest.approval_reason && (

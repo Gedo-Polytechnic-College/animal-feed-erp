@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDate } from "@/lib/i18n/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -29,6 +30,7 @@ export function VersionsClient({
   profiles: Profile[];
 }) {
   const t = useTranslations();
+  const locale = useLocale();
   const productsWithFormula = useMemo(
     () => products.filter((p) => formulas.some((f) => f.product_id === p.id)),
     [products, formulas],
@@ -106,7 +108,7 @@ export function VersionsClient({
                 <Badge status={STATUS_BADGE[v.state]}>{t(`statusLabels.${v.state === "draft" ? "draft" : v.state === "approved_latest" ? "active" : "inactive"}`)}</Badge>
               </TableCell>
               <TableCell>
-                {v.approved_by ? `${profileById.get(v.approved_by)?.full_name ?? "—"} — ${new Date(v.approved_at ?? "").toLocaleDateString()}` : "—"}
+                {v.approved_by ? `${profileById.get(v.approved_by)?.full_name ?? "—"} — ${formatDate(v.approved_at ?? "", locale)}` : "—"}
               </TableCell>
             </TableRow>
           ))}

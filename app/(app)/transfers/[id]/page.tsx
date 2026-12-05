@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { formatDate } from "@/lib/i18n/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -19,6 +20,7 @@ const STATUS_BADGE = {
 export default async function TransferDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const t = await getTranslations();
+  const locale = await getLocale();
   const supabase = await createClient();
 
   const { data: auth } = await supabase.auth.getUser();
@@ -41,7 +43,7 @@ export default async function TransferDetailPage({ params }: { params: Promise<{
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{new Date(tr.dispatch_at).toLocaleDateString()}</h1>
+        <h1 className="text-xl font-semibold">{formatDate(tr.dispatch_at, locale)}</h1>
         <Badge status={STATUS_BADGE[tr.status]}>{t(`app.transferStatus.${tr.status}`)}</Badge>
       </div>
 

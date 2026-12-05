@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDate } from "@/lib/i18n/format-date";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -20,6 +21,7 @@ export function PurchasesListClient({
   suppliers: Supplier[];
 }) {
   const t = useTranslations();
+  const locale = useLocale();
   const [search, setSearch] = useState("");
 
   const materialName = (id: string) => materials.find((m) => m.id === id)?.name ?? id;
@@ -66,7 +68,7 @@ export function PurchasesListClient({
                 <TableCell>{materialName(p.raw_material_id)}</TableCell>
                 <TableCell>{supplierName(p.supplier_id)}</TableCell>
                 <TableCell>{p.quantity_kg.toLocaleString()} kg</TableCell>
-                <TableCell>{new Date(p.purchase_date).toLocaleDateString()}</TableCell>
+                <TableCell>{formatDate(p.purchase_date, locale)}</TableCell>
                 <TableCell>
                   <Badge status={meta.badge as "neutral" | "pending" | "approved" | "error" | "restricted"}>
                     {t(meta.key)}

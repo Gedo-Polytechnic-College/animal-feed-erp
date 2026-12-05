@@ -2,7 +2,8 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDate } from "@/lib/i18n/format-date";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,6 +38,7 @@ export function BatchDetailClient({
   canDecide: boolean;
 }) {
   const t = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
@@ -67,7 +69,7 @@ export function BatchDetailClient({
     <div className="flex flex-col gap-4">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-sm">{t("formLabels.date")}: {new Date(batch.batch_date).toLocaleDateString()}</CardTitle>
+          <CardTitle className="text-sm">{t("formLabels.date")}: {formatDate(batch.batch_date, locale)}</CardTitle>
           <Badge status={STATUS_BADGE[batch.variance_status]}>{t(`app.varianceStatus.${batch.variance_status}`)}</Badge>
         </CardHeader>
         <CardContent className="grid gap-2 text-sm sm:grid-cols-3">
