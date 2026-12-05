@@ -53,7 +53,8 @@
     "incomingTransfers": "Dabarsaalee Dhufan",
     "confirmFinishedGoodsReceipt": "Fudhannaa Oomisha Xumuramee Mirkaneessi",
     "messagesToMainManagement": "Ergaawwan gara Bulchiinsa Olaanaatti",
-    "stockAdjustments": "Sirreeffama Kuusaa"
+    "stockAdjustments": "Sirreeffama Kuusaa",
+    "stock": "Stock"
   },
   "menuProduction": {
     "productionInventoryDashboard": "Daashboordii Oomishaa fi Kuusaa",
@@ -142,7 +143,8 @@
     "userAccountDetails": "Bal'ina Herrega Fayyadamaa",
     "systemSettings": "Qindaa'inoota Sirnaa",
     "stockTransferResolution": "Furmaata Kuusaa fi Dabarsaa",
-    "transferDifferences": "Garaagarummaa Dabarsaa"
+    "transferDifferences": "Garaagarummaa Dabarsaa",
+    "openingStock": "Opening Stock"
   },
   "buttonsAndActions": {
     "save": "Olkaa'i",
@@ -282,7 +284,11 @@
     "paymentReference": "Lakkoofsa wabii kaffaltii",
     "approvalStatus": "Haala raggaasisaa",
     "role": "Gahee",
-    "bucket": "Gosa kuusaa"
+    "bucket": "Gosa kuusaa",
+    "saleNo": "Sale No.",
+    "purchaseNo": "Purchase No.",
+    "transferNo": "Transfer No.",
+    "location": "Location"
   },
   "statusLabels": {
     "draft": "Wixinee",
@@ -554,12 +560,19 @@
     "latestPriceAtApprovalLabel": "Gatii yeroo raggaasuu irratti jiru",
     "leaveBlankUnknown": "Yoo hin beekamne duwwaa dhiisi",
     "locationHeldNotAvailable": "Qabame (garaagarummaa)",
+    "locationInTransit": "In transit",
     "locationProductionArea": "Iddoo oomishaa",
     "locationSellerWarehouse": "Kuusaa Gurguraa",
+    "locationUnderInvestigation": "Under investigation",
     "noBatchesYet": "Hanga ammaatti tuutni oomishaa hin galmoofne",
     "noDraftsWaiting": "Wixineen eeggatu hin jiru",
     "noFinishedGoodsYet": "Hanga ammaatti oomishni xumurame hin jiru",
     "noFormulaYet": "Hanga ammaatti foormulaan hin jiru",
+    "openingStockReasonRequired": "A reason is required.",
+    "openingStockOnceOnlyNote": "Each material/bucket and each product/location can receive opening stock only once. To correct it afterward, use a stock adjustment.",
+    "openingStockRawMaterialTitle": "Raw material opening stock",
+    "openingStockFinishedGoodTitle": "Finished good opening stock",
+    "openingStockAlreadyRecorded": "Opening stock already recorded",
     "noVariancesPending": "Garaagarummaan furmaata eeggatu hin jiru",
     "nutrientCodeLabel": "Koodii",
     "nutrientLabelLabel": "Maqaa agarsiisaa",

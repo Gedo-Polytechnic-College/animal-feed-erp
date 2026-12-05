@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDate } from "@/lib/i18n/format-date";
+import { formatDocNumber } from "@/lib/shared/doc-number";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -214,7 +215,7 @@ export function PurchaseDetailClient({
     <div className="flex flex-col gap-4">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>{material.name} — {supplier.name}</CardTitle>
+          <CardTitle>{formatDocNumber("P", purchase.purchase_no)} — {material.name} — {supplier.name}</CardTitle>
           <Badge status={statusMeta.badge as BadgeStatus}>{t(statusMeta.key)}</Badge>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-3">

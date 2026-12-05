@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDate } from "@/lib/i18n/format-date";
+import { formatDocNumber } from "@/lib/shared/doc-number";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -92,7 +93,10 @@ export function SaleDetailClient({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{formatDate(sale.sale_date, locale)}</h1>
+        <div>
+          <h1 className="text-xl font-semibold">{formatDocNumber("S", sale.sale_no)}</h1>
+          <p className="text-sm text-foreground/60">{formatDate(sale.sale_date, locale)}</p>
+        </div>
         <Badge status={SALE_STATUS_BADGE[sale.status]}>{t(`app.saleStatus.${sale.status}`)}</Badge>
       </div>
 

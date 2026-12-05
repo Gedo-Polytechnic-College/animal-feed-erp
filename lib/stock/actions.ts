@@ -5,16 +5,18 @@ import type { FgLocation, RmBucket } from "@/lib/supabase/types";
 
 /**
  * Thin, role-checked wrappers around the record_opening_stock event
- * function (0018_opening_stock_function.sql). No screen calls these yet
- * -- Q21's real figures aren't known -- but they're ready for whenever
- * Main Management has them, and the role check matches the database's
- * own check inside the function.
+ * function (0018_opening_stock_function.sql, extended by
+ * 0064_opening_stock_once_and_formula_stock_read.sql). Called by
+ * app/(app)/main-management/opening-stock. The role check matches the
+ * database's own check inside the function; the reason is required at
+ * both layers, and the database also rejects a second call for the
+ * same material/bucket or product/location (one-time-only).
  */
 export async function recordRawMaterialOpeningStock(
   rawMaterialId: string,
   bucket: RmBucket,
   quantity: number,
-  note?: string,
+  note: string,
 ): Promise<{ error: string } | { ok: true; movementId: string }> {
   const { supabase } = await requireRole(["main_admin"]);
 
@@ -23,7 +25,7 @@ export async function recordRawMaterialOpeningStock(
     p_raw_material_id: rawMaterialId,
     p_bucket: bucket,
     p_quantity: quantity,
-    p_note: note ?? null,
+    p_note: note,
   });
   if (error) return { error: error.message };
 
@@ -34,7 +36,7 @@ export async function recordFinishedGoodOpeningStock(
   productId: string,
   location: FgLocation,
   quantity: number,
-  note?: string,
+  note: string,
 ): Promise<{ error: string } | { ok: true; movementId: string }> {
   const { supabase } = await requireRole(["main_admin"]);
 
@@ -43,7 +45,7 @@ export async function recordFinishedGoodOpeningStock(
     p_product_id: productId,
     p_location: location,
     p_quantity: quantity,
-    p_note: note ?? null,
+    p_note: note,
   });
   if (error) return { error: error.message };
 

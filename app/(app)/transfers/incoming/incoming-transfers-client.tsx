@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDate } from "@/lib/i18n/format-date";
+import { formatDocNumber } from "@/lib/shared/doc-number";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -41,6 +42,7 @@ export function IncomingTransfersClient({
       <Table>
         <TableHeader>
           <TableRow>
+            <TableHead>{t("formLabels.transferNo")}</TableHead>
             <TableHead>{t("formLabels.date")}</TableHead>
             <TableHead>{t("formLabels.product")}</TableHead>
             <TableHead>{t("formLabels.bags")}</TableHead>
@@ -53,6 +55,7 @@ export function IncomingTransfersClient({
             const trLines = lines.filter((l) => l.transfer_id === tr.id);
             return (
               <TableRow key={tr.id}>
+                <TableCell className="font-mono">{formatDocNumber("T", tr.transfer_no)}</TableCell>
                 <TableCell>{formatDate(tr.dispatch_at, locale)}</TableCell>
                 <TableCell>{trLines.map((l) => productById.get(l.product_id)?.name ?? "—").join(", ")}</TableCell>
                 <TableCell>{trLines.reduce((sum, l) => sum + Number(l.bags_sent), 0)}</TableCell>

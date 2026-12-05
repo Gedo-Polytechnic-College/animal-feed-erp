@@ -65,7 +65,15 @@ select set_config(
   false
 );
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
-select public.record_opening_stock('raw_material', current_setting('test.rm_id')::uuid, 'available', null, null, 100, 'unrelated receipt arriving before the decision');
+-- A plain raw insert, not record_opening_stock (Phase 4.1: one-time-only
+-- per material/bucket, already consumed by the fixture above) -- this
+-- is just simulating an unrelated receipt event bumping the balance.
+-- As the superuser running the test (bypasses RLS), same approach as
+-- 011_movements_append_only_and_role_reads.sql.
+reset role;
+insert into public.rm_movements (raw_material_id, bucket, movement_type, quantity_kg, note)
+values (current_setting('test.rm_id')::uuid, 'available', 'receipt_available', 100, 'unrelated receipt arriving before the decision');
+set local role authenticated;
 select lives_ok(
   format($fmt$ select public.approve_adjustment(%L::uuid, true, 'Confirmed by recount') $fmt$, current_setting('test.adj2')),
   'Main Management approves adjustment 2, after the live balance moved to 1100'

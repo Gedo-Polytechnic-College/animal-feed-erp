@@ -18,6 +18,13 @@ export default async function FinishedGoodsPage() {
   const t = await getTranslations();
   const locale = await getLocale();
   const supabase = await createClient();
+
+  const { data: auth } = await supabase.auth.getUser();
+  const { data: profile } = auth.user
+    ? await supabase.from("profiles").select("role").eq("id", auth.user.id).single()
+    : { data: null };
+  const canCreateTransfer = profile?.role === "production" || profile?.role === "main_admin";
+
   const [{ data: summary }, { data: holds }] = await Promise.all([
     supabase.from("fg_stock_summary").select("*").order("product_name"),
     supabase.from("fg_variance_holds").select("*").order("batch_date", { ascending: false }),
@@ -30,9 +37,11 @@ export default async function FinishedGoodsPage() {
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">{t("menuProduction.finishedGoodsInventory")}</h1>
-        <Button asChild variant="outline">
-          <Link href="/transfers">{t("menuProduction.createTransfer")}</Link>
-        </Button>
+        {canCreateTransfer && (
+          <Button asChild variant="outline">
+            <Link href="/transfers">{t("menuProduction.createTransfer")}</Link>
+          </Button>
+        )}
       </div>
 
       {summaryList.length === 0 ? (

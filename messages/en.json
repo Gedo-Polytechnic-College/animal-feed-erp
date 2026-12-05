@@ -53,7 +53,8 @@
     "incomingTransfers": "Incoming Transfers",
     "confirmFinishedGoodsReceipt": "Confirm Finished-Goods Receipt",
     "messagesToMainManagement": "Messages to Main Management",
-    "stockAdjustments": "Stock Adjustments"
+    "stockAdjustments": "Stock Adjustments",
+    "stock": "Stock"
   },
   "menuProduction": {
     "productionInventoryDashboard": "Production & Inventory Dashboard",
@@ -142,7 +143,8 @@
     "userAccountDetails": "User Account Details",
     "systemSettings": "System Settings",
     "stockTransferResolution": "Stock & Transfer Resolution",
-    "transferDifferences": "Transfer Differences"
+    "transferDifferences": "Transfer Differences",
+    "openingStock": "Opening Stock"
   },
   "buttonsAndActions": {
     "save": "Save",
@@ -282,7 +284,11 @@
     "paymentReference": "Payment reference",
     "approvalStatus": "Approval status",
     "role": "Role",
-    "bucket": "Bucket"
+    "bucket": "Bucket",
+    "saleNo": "Sale No.",
+    "purchaseNo": "Purchase No.",
+    "transferNo": "Transfer No.",
+    "location": "Location"
   },
   "statusLabels": {
     "draft": "Draft",
@@ -554,12 +560,19 @@
     "latestPriceAtApprovalLabel": "Latest price at approval",
     "leaveBlankUnknown": "Leave blank if unknown",
     "locationHeldNotAvailable": "Held (variance)",
+    "locationInTransit": "In transit",
     "locationProductionArea": "Production area",
     "locationSellerWarehouse": "Seller warehouse",
+    "locationUnderInvestigation": "Under investigation",
     "noBatchesYet": "No batches recorded yet",
     "noDraftsWaiting": "No drafts waiting",
     "noFinishedGoodsYet": "No finished goods yet",
     "noFormulaYet": "No formula yet",
+    "openingStockReasonRequired": "A reason is required.",
+    "openingStockOnceOnlyNote": "Each material/bucket and each product/location can receive opening stock only once. To correct it afterward, use a stock adjustment.",
+    "openingStockRawMaterialTitle": "Raw material opening stock",
+    "openingStockFinishedGoodTitle": "Finished good opening stock",
+    "openingStockAlreadyRecorded": "Opening stock already recorded",
     "noVariancesPending": "No variances pending",
     "nutrientCodeLabel": "Code",
     "nutrientLabelLabel": "Label",

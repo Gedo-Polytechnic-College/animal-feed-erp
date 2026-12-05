@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { formatDocNumber } from "@/lib/shared/doc-number";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -22,6 +23,7 @@ function PurchaseTable({ purchases, materials, suppliers, t }: {
     <Table>
       <TableHeader>
         <TableRow>
+          <TableHead>{t("formLabels.purchaseNo")}</TableHead>
           <TableHead>{t("formLabels.rawMaterial")}</TableHead>
           <TableHead>{t("formLabels.supplier")}</TableHead>
           <TableHead>{t("formLabels.quantity")}</TableHead>
@@ -34,6 +36,7 @@ function PurchaseTable({ purchases, materials, suppliers, t }: {
           const meta = PURCHASE_STATUS_META[p.status];
           return (
             <TableRow key={p.id}>
+              <TableCell className="font-mono">{formatDocNumber("P", p.purchase_no)}</TableCell>
               <TableCell>{materials.find((m) => m.id === p.raw_material_id)?.name ?? "—"}</TableCell>
               <TableCell>{suppliers.find((s) => s.id === p.supplier_id)?.name ?? "—"}</TableCell>
               <TableCell>{p.quantity_kg} kg</TableCell>

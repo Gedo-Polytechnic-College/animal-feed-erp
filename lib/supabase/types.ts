@@ -211,6 +211,7 @@ export type Purchase = {
   transport_fee_payee: string | null;
   note: string | null;
   status: PurchaseStatus;
+  purchase_no: number;
   corrected_from_purchase_id: string | null;
   delivery_close_proposed_at: string | null;
   delivery_close_proposed_by: string | null;
@@ -432,6 +433,7 @@ export type StockAdjustmentStatus = "pending" | "approved" | "rejected";
 export type Transfer = {
   id: string;
   status: TransferStatus;
+  transfer_no: number;
   vehicle_plate: string | null;
   dispatch_at: string;
   note: string | null;
@@ -500,6 +502,7 @@ export type Sale = {
   sale_date: string;
   payment_type: SalePaymentType;
   status: SaleStatus;
+  sale_no: number;
   total_amount: number;
   created_at: string;
   created_by: string | null;

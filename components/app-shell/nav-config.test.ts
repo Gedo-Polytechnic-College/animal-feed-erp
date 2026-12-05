@@ -46,9 +46,8 @@ describe("canAccessPath: Phase 2 screens", () => {
     }
   });
 
-  it("/raw-materials/stock and /raw-materials/receipts (P-02 to P-05) are production and main_admin only", () => {
+  it("/raw-materials/receipts (P-04/P-05) is production and main_admin only", () => {
     for (const role of ALL_ROLES) {
-      expect(canAccessPath(role, "/raw-materials/stock")).toBe(role === "production" || role === "main_admin");
       expect(canAccessPath(role, "/raw-materials/receipts/new")).toBe(role === "production" || role === "main_admin");
     }
   });
@@ -58,6 +57,39 @@ describe("canAccessPath: Phase 2 screens", () => {
       expect(canAccessPath(role, "/main-management/purchases")).toBe(role === "main_admin");
       expect(canAccessPath(role, "/main-management/purchases/joint-approval")).toBe(role === "main_admin");
       expect(canAccessPath(role, "/main-management/purchases/payables")).toBe(role === "main_admin");
+    }
+  });
+});
+
+describe("canAccessPath: Phase 4.1 stock-visibility screens", () => {
+  it("/stock (Seller's own seller-warehouse view) is seller and main_admin only", () => {
+    for (const role of ALL_ROLES) {
+      expect(canAccessPath(role, "/stock")).toBe(role === "seller" || role === "main_admin");
+    }
+  });
+
+  it("/raw-materials/stock is now production, formula and main_admin (Formula Manager added for raw-material kg)", () => {
+    for (const role of ALL_ROLES) {
+      expect(canAccessPath(role, "/raw-materials/stock")).toBe(
+        role === "production" || role === "formula" || role === "main_admin",
+      );
+      expect(canAccessPath(role, "/raw-materials/stock/some-id")).toBe(
+        role === "production" || role === "formula" || role === "main_admin",
+      );
+    }
+  });
+
+  it("/finished-goods is now production, management and main_admin (Management added for both locations)", () => {
+    for (const role of ALL_ROLES) {
+      expect(canAccessPath(role, "/finished-goods")).toBe(
+        role === "production" || role === "management" || role === "main_admin",
+      );
+    }
+  });
+
+  it("/main-management/opening-stock is main_admin only", () => {
+    for (const role of ALL_ROLES) {
+      expect(canAccessPath(role, "/main-management/opening-stock")).toBe(role === "main_admin");
     }
   });
 });

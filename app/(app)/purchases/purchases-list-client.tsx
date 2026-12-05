@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDate } from "@/lib/i18n/format-date";
+import { formatDocNumber } from "@/lib/shared/doc-number";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -33,7 +34,11 @@ export function PurchasesListClient({
     return purchases.filter((p) => {
       const material = materials.find((m) => m.id === p.raw_material_id)?.name ?? "";
       const supplier = suppliers.find((s) => s.id === p.supplier_id)?.name ?? "";
-      return material.toLowerCase().includes(q) || supplier.toLowerCase().includes(q);
+      return (
+        material.toLowerCase().includes(q) ||
+        supplier.toLowerCase().includes(q) ||
+        formatDocNumber("P", p.purchase_no).toLowerCase().includes(q)
+      );
     });
   }, [purchases, search, materials, suppliers]);
 
@@ -52,6 +57,7 @@ export function PurchasesListClient({
       <Table>
         <TableHeader>
           <TableRow>
+            <TableHead>{t("formLabels.purchaseNo")}</TableHead>
             <TableHead>{t("formLabels.rawMaterial")}</TableHead>
             <TableHead>{t("formLabels.supplier")}</TableHead>
             <TableHead>{t("formLabels.quantity")}</TableHead>
@@ -65,6 +71,7 @@ export function PurchasesListClient({
             const meta = PURCHASE_STATUS_META[p.status];
             return (
               <TableRow key={p.id}>
+                <TableCell className="font-mono">{formatDocNumber("P", p.purchase_no)}</TableCell>
                 <TableCell>{materialName(p.raw_material_id)}</TableCell>
                 <TableCell>{supplierName(p.supplier_id)}</TableCell>
                 <TableCell>{p.quantity_kg.toLocaleString()} kg</TableCell>

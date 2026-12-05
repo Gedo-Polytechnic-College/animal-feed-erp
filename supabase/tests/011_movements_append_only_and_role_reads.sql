@@ -2,9 +2,10 @@
 -- rm_movements/fg_movements directly, update, or delete a movement
 -- row; only the event functions write there. Also proves the
 -- per-role read rules (spec section 6): production/management/
--- main_admin read every location; seller reads seller-warehouse only.
+-- main_admin read every location; seller reads seller-warehouse only;
+-- formula reads rm_movements (kg, Phase 4.1) but no fg_movements at all.
 begin;
-select plan(12);
+select plan(14);
 
 insert into public.raw_materials (name) values ('Movement test fixture ingredient');
 select set_config('test.rm_id', (select id::text from public.raw_materials where name = 'Movement test fixture ingredient'), false);
@@ -39,6 +40,7 @@ values
 select set_config('test.main_admin_id', (select id::text from pg_temp.real_profiles where role = 'main_admin'), false);
 select set_config('test.production_id', (select id::text from pg_temp.real_profiles where role = 'production'), false);
 select set_config('test.seller_id', (select id::text from pg_temp.real_profiles where role = 'seller'), false);
+select set_config('test.formula_id', (select id::text from pg_temp.real_profiles where role = 'formula'), false);
 
 set local role authenticated;
 
@@ -93,6 +95,17 @@ select is(
   (select count(*)::int from public.fg_movements where location = 'production_area' and product_id = current_setting('test.product_id')::uuid),
   0,
   'seller does not see production_area fg_movements (spec section 6: seller-warehouse stock only)'
+);
+
+select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.formula_id'), 'role', 'authenticated')::text, true);
+select ok(
+  (select count(*) from public.rm_movements where raw_material_id = current_setting('test.rm_id')::uuid) = 1,
+  'formula now reads rm_movements too (Phase 4.1: raw-material stock in kg)'
+);
+select is(
+  (select count(*)::int from public.fg_movements),
+  0,
+  'formula still reads no fg_movements at all -- its new access is raw-material stock only'
 );
 
 select * from finish();

@@ -1,8 +1,11 @@
--- The first real event function (0018). Proves the role check, the
+-- The first real event function (0018, extended by 0064). Proves the
+-- role check, the required reason, the one-time-only rule per key
+-- (Phase 4.1: a correction after the first entry goes through a stock
+-- adjustment instead, never a second opening-stock call), the
 -- negative-balance guard ("stock can never go negative") for both
 -- ledgers, and that the audit row is written in the same transaction.
 begin;
-select plan(7);
+select plan(10);
 
 insert into public.raw_materials (name) values ('Opening stock test fixture ingredient');
 select set_config('test.rm_id', (select id::text from public.raw_materials where name = 'Opening stock test fixture ingredient'), false);
@@ -21,6 +24,16 @@ select throws_ok(
 
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
 
+select throws_ok(
+  $$ select public.record_opening_stock('raw_material', current_setting('test.rm_id')::uuid, 'available', null, null, 100, '') $$,
+  null, 'a reason is required -- a blank note is rejected'
+);
+
+select throws_ok(
+  $$ select public.record_opening_stock('raw_material', current_setting('test.rm_id')::uuid, 'available', null, null, 100, null) $$,
+  null, 'a reason is required -- a null note is rejected'
+);
+
 select lives_ok(
   $$ select public.record_opening_stock('raw_material', current_setting('test.rm_id')::uuid, 'available', null, null, 100, 'first entry') $$,
   'main_admin records raw-material opening stock'
@@ -32,11 +45,6 @@ select is(
   'the available balance reflects the recorded quantity'
 );
 
-select throws_ok(
-  $$ select public.record_opening_stock('raw_material', current_setting('test.rm_id')::uuid, 'available', null, null, -150, 'too much correction') $$,
-  null, 'stock can never go negative -- a correction larger than the balance is rejected'
-);
-
 select ok(
   exists(
     select 1 from public.audit_log
@@ -46,14 +54,26 @@ select ok(
   'the audit row is written in the same transaction as the movement'
 );
 
+select throws_ok(
+  $$ select public.record_opening_stock('raw_material', current_setting('test.rm_id')::uuid, 'available', null, null, 50, 'second entry') $$,
+  'Opening stock already recorded -- use a stock adjustment to correct it',
+  'one-time-only: a second opening-stock entry for the same material and bucket is blocked'
+);
+
 select lives_ok(
   $$ select public.record_opening_stock('finished_good', null, null, current_setting('test.product_id')::uuid, 'seller_warehouse', 20, 'first entry') $$,
   'main_admin records finished-goods opening stock'
 );
 
 select throws_ok(
-  $$ select public.record_opening_stock('finished_good', null, null, current_setting('test.product_id')::uuid, 'seller_warehouse', -50, 'too much correction') $$,
-  null, 'finished-goods stock can never go negative either'
+  $$ select public.record_opening_stock('finished_good', null, null, current_setting('test.product_id')::uuid, 'seller_warehouse', 5, 'second entry') $$,
+  'Opening stock already recorded -- use a stock adjustment to correct it',
+  'one-time-only applies per product and location too'
+);
+
+select throws_ok(
+  $$ select public.record_opening_stock('finished_good', null, null, current_setting('test.product_id')::uuid, 'production_area', -1, 'first entry, negative') $$,
+  null, 'stock can never go negative, even as the very first entry for a fresh key'
 );
 
 select * from finish();
