@@ -123,7 +123,7 @@ Every event function writes one audit_log row in the same transaction, so an act
 
 ## 10. Authentication and account security
 
-- **Five fixed accounts** created by a seed script; no sign-up page; MM-24 cannot add or delete accounts.
+- **Six fixed accounts (D8)** created by a seed script; no sign-up page; MM-24 cannot add or delete accounts. Five are the internal roles (Seller, Production, Formula, Management, Main Management); the sixth, User 6, is the external auditor — inactive by default, see section 17.
 - **Username or email:** a server function looks up the email for a username, then signs in with Supabase Auth. Accounts without a reachable email (Q29, open) get an internal placeholder address that receives nothing; their reset goes through MM-25.
 - **Lockout and sessions (approved, stored in settings):** 3 failed attempts lock the account for 30 minutes; idle session ends after 15 minutes; reset link valid 15 minutes.
 - **Password rule (approved):** at least 8 characters including a number.
@@ -250,6 +250,12 @@ Same shape: name the phase from section 12, list its screens and the spec sectio
 
 **Still pending, not decided in Phase 3:** Q19–Q23 (costing) stay open for the accountant. Phase 3 built the mechanism both ways support — WAC as the primary figure, latest purchase price shown only for comparison — but every cost screen keeps labelling it "Pending confirmation," and shows "No price yet" / "No price at approval" rather than a guessed figure when no purchase exists yet. Nothing here should be read as the accountant's answer.
 
+### Decisions recorded during Phase 4.1 planning (feature itself planned for Phase 6)
+
+| # | Decision | Answer |
+| --- | --- | --- |
+| 31 | A 6th fixed account for an external auditor | Role `auditor`, `user_no` 6 (updates D8 from 5 to 6). Inactive by default; see section 17 for the full design. |
+
 ### Decisions recorded during Phase 4
 
 | # | Decision | Answer |
@@ -272,3 +278,15 @@ Same shape: name the phase from section 12, list its screens and the spec sectio
 - [ ] Translate the extra AO sentences listed by the build script
 - [ ] Choose domain and email sender
 - [ ] e2e must never modify seed or real data; it needs its own isolated data or project
+
+## 17. User 6 — External Auditor (planned for Phase 6)
+
+Decided during Phase 4.1 planning (decision 31, section 16); not built yet — this section records the design so Phase 6 builds it without re-deciding it.
+
+- **Account:** a 6th fixed account, role `auditor`, `user_no` 6 — updates D8 (fixed accounts) from 5 to 6. Created the same way as the other five (seed script, no sign-up page).
+- **Inactive by default:** only Main Management can activate it, and only with an end date. The default length is a new setting, `auditor.access_days` (value 30), which Main Management can override per activation. The account deactivates itself automatically once the end date passes; Main Management can also close it early.
+- **Access — read-only, everything:** purchases, sales, stock (raw material and finished goods), costs/WAC, payments, debts, salaries, expenses, cash & bank, reports, and the full, unmasked audit log. Unlike User 4 (section 6, C7/C38), the auditor's salary view is not masked — this role sees per-worker figures, because the decision above says "everything."
+- **No writes, ever:** the auditor can never create, edit, approve, void, delete, or change a setting. Every event function (section 5 and the write rules in section 6) must check for and reject this role, the same way each already checks for its own permitted roles — proven by a pgTAP test per function, not just the ones touched when this is built.
+- **Exports:** can export reports as Excel/PDF, reusing the Phase 6 export feature (section 11) — no separate export mechanism for this role.
+- **Audit trail on the auditor itself:** every auditor sign-in, every page view of sensitive data, and every export is itself written to the audit log (section 8) — the auditor is watched at least as closely as everyone else.
+- **Translation:** the role name and every screen this role sees needs an AO translation, following the normal i18n workflow (section 9) when built.
