@@ -54,7 +54,7 @@
     "confirmFinishedGoodsReceipt": "Fudhannaa Oomisha Xumuramee Mirkaneessi",
     "messagesToMainManagement": "Ergaawwan gara Bulchiinsa Olaanaatti",
     "stockAdjustments": "Sirreeffama Kuusaa",
-    "stock": "Stock"
+    "stock": "Kuusaa"
   },
   "menuProduction": {
     "productionInventoryDashboard": "Daashboordii Oomishaa fi Kuusaa",
@@ -144,7 +144,7 @@
     "systemSettings": "Qindaa'inoota Sirnaa",
     "stockTransferResolution": "Furmaata Kuusaa fi Dabarsaa",
     "transferDifferences": "Garaagarummaa Dabarsaa",
-    "openingStock": "Opening Stock"
+    "openingStock": "Kuusaa Jalqabaa"
   },
   "buttonsAndActions": {
     "save": "Olkaa'i",
@@ -285,10 +285,10 @@
     "approvalStatus": "Haala raggaasisaa",
     "role": "Gahee",
     "bucket": "Gosa kuusaa",
-    "saleNo": "Sale No.",
-    "purchaseNo": "Purchase No.",
-    "transferNo": "Transfer No.",
-    "location": "Location"
+    "saleNo": "Lakk. Gurgurtaa",
+    "purchaseNo": "Lakk. Bittaa",
+    "transferNo": "Lakk. Dabarsaa",
+    "location": "Iddoo"
   },
   "statusLabels": {
     "draft": "Wixinee",
@@ -560,19 +560,19 @@
     "latestPriceAtApprovalLabel": "Gatii yeroo raggaasuu irratti jiru",
     "leaveBlankUnknown": "Yoo hin beekamne duwwaa dhiisi",
     "locationHeldNotAvailable": "Qabame (garaagarummaa)",
-    "locationInTransit": "In transit",
+    "locationInTransit": "Karaa Irratti Jira",
     "locationProductionArea": "Iddoo oomishaa",
     "locationSellerWarehouse": "Kuusaa Gurguraa",
-    "locationUnderInvestigation": "Under investigation",
+    "locationUnderInvestigation": "Qorannoo Jala Jira",
     "noBatchesYet": "Hanga ammaatti tuutni oomishaa hin galmoofne",
     "noDraftsWaiting": "Wixineen eeggatu hin jiru",
     "noFinishedGoodsYet": "Hanga ammaatti oomishni xumurame hin jiru",
     "noFormulaYet": "Hanga ammaatti foormulaan hin jiru",
-    "openingStockReasonRequired": "A reason is required.",
-    "openingStockOnceOnlyNote": "Each material/bucket and each product/location can receive opening stock only once. To correct it afterward, use a stock adjustment.",
-    "openingStockRawMaterialTitle": "Raw material opening stock",
-    "openingStockFinishedGoodTitle": "Finished good opening stock",
-    "openingStockAlreadyRecorded": "Opening stock already recorded",
+    "openingStockReasonRequired": "Sababni barbaachisaadha.",
+    "openingStockOnceOnlyNote": "Meeshaan dheedhii fi gosa kuusaa tokkoon tokkoon isaa, akkasumas oomishni fi iddoon tokkoon tokkoon isaa kuusaa jalqabaa al tokko qofa fudhachuu danda'a. Booda sirreessuuf sirreeffama kuusaa fayyadami.",
+    "openingStockRawMaterialTitle": "Kuusaa Jalqabaa Meeshaalee Dheedhii",
+    "openingStockFinishedGoodTitle": "Kuusaa Jalqabaa Oomisha Xumurame",
+    "openingStockAlreadyRecorded": "Kuusaan jalqabaa duraan galmaa'eera",
     "noVariancesPending": "Garaagarummaan furmaata eeggatu hin jiru",
     "nutrientCodeLabel": "Koodii",
     "nutrientLabelLabel": "Maqaa agarsiisaa",

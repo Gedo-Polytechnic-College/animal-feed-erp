@@ -259,7 +259,14 @@
     "voidDecisionDialogBody": "Gaaffii haqamuu kana irratti murtii kee galmeessi.",
     "voidDecisionRecorded": "Murtiin haqamuu galmaa'eera",
     "voidRequestSubmitted": "Gaaffiin haqamuu ergameera",
-    "voidRequestTitle": "Gaaffii Haqamuu"
+    "voidRequestTitle": "Gaaffii Haqamuu",
+    "locationInTransit": "Karaa Irratti Jira",
+    "locationUnderInvestigation": "Qorannoo Jala Jira",
+    "openingStockAlreadyRecorded": "Kuusaan jalqabaa duraan galmaa'eera",
+    "openingStockFinishedGoodTitle": "Kuusaa Jalqabaa Oomisha Xumurame",
+    "openingStockOnceOnlyNote": "Meeshaan dheedhii fi gosa kuusaa tokkoon tokkoon isaa, akkasumas oomishni fi iddoon tokkoon tokkoon isaa kuusaa jalqabaa al tokko qofa fudhachuu danda'a. Booda sirreessuuf sirreeffama kuusaa fayyadami.",
+    "openingStockRawMaterialTitle": "Kuusaa Jalqabaa Meeshaalee Dheedhii",
+    "openingStockReasonRequired": "Sababni barbaachisaadha."
   },
   "buttonsAndActions": {
     "closeDelivery": "Geessuu cufi",
@@ -288,7 +295,11 @@
     "proposedQuantity": "Hamma dhiyaate (kg)",
     "receivedQuantity": "Hamma fudhatame (kg)",
     "resolutionType": "Gosa furmaataa",
-    "role": "Gahee"
+    "role": "Gahee",
+    "location": "Iddoo",
+    "purchaseNo": "Lakk. Bittaa",
+    "saleNo": "Lakk. Gurgurtaa",
+    "transferNo": "Lakk. Dabarsaa"
   },
   "statusLabels": {
     "advance": "Kaffaltii duraa dhiyeessaa",
@@ -302,6 +313,10 @@
     "proposePrice": "Gatii dhiyeessi"
   },
   "menuSeller": {
-    "stockAdjustments": "Sirreeffama Kuusaa"
+    "stockAdjustments": "Sirreeffama Kuusaa",
+    "stock": "Kuusaa"
+  },
+  "menuMainManagement": {
+    "openingStock": "Kuusaa Jalqabaa"
   }
 }
