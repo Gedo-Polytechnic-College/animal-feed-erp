@@ -271,3 +271,4 @@ Same shape: name the phase from section 12, list its screens and the spec sectio
 - [ ] Salary answers before Phase 5: Q27
 - [ ] Translate the extra AO sentences listed by the build script
 - [ ] Choose domain and email sender
+- [ ] e2e must never modify seed or real data; it needs its own isolated data or project
