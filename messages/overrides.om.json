@@ -266,7 +266,39 @@
     "openingStockFinishedGoodTitle": "Kuusaa Jalqabaa Oomisha Xumurame",
     "openingStockOnceOnlyNote": "Meeshaan dheedhii fi gosa kuusaa tokkoon tokkoon isaa, akkasumas oomishni fi iddoon tokkoon tokkoon isaa kuusaa jalqabaa al tokko qofa fudhachuu danda'a. Booda sirreessuuf sirreeffama kuusaa fayyadami.",
     "openingStockRawMaterialTitle": "Kuusaa Jalqabaa Meeshaalee Dheedhii",
-    "openingStockReasonRequired": "Sababni barbaachisaadha."
+    "openingStockReasonRequired": "Sababni barbaachisaadha.",
+    "attendanceOnceDailyNote": "Namoota har'a argaman hunda filadhu. Irra deebitee yoo olkaa'te, tarreen har'aa guutuun ni jijjiirama.",
+    "cancelOrderTitle": "Ajaja haqi",
+    "fulfillOrderPromptBody": "Gurgurtaan kun ajaja banaa maamila fi oomisha kanaa raawwachuu danda'a. Walitti hidhuu barbaaddaa?",
+    "fulfillOrderPromptTitle": "Gurgurtaa kana ajajatti hidhuu?",
+    "mainAdminAutoApprovedNote": "Bittaan kun battaluma sanatti siin uumamee raggaasifama — tarkaanfiin raggaasisaa addaa hin jiru.",
+    "minimumBagsLabel": "Xiqqaa (kiishaalee)",
+    "minimumKgLabel": "Xiqqaa (kg)",
+    "newPurchaseLabel": "Bittaa haaraa",
+    "noAttendanceRecordedTodayNote": "Hanga ammaatti argamni hojjettootaa har'aa hin galmoofne.",
+    "noCustomerOrdersYet": "Hanga ammaatti ajajni maamiltootaa hin jiru",
+    "noLowStockWarnings": "Wanti xiqqaachaa jiru hin jiru",
+    "nothingWaitingTitle": "Wanti murtii kee eeggatu hin jiru",
+    "openOrdersCount": "Ajaja banaa {n}",
+    "orderCancelledTitle": "Ajajni haqameera",
+    "orderStatus": {
+      "cancelled": "Haqameera",
+      "fulfilled": "Raawwatame",
+      "open": "Banaa"
+    },
+    "runningLowTitle": "Xiqqaachaa Jira",
+    "todaysSalesSummary": "Gurgurtaa {n}, waliigala {total}",
+    "todaysSalesTitle": "Gurgurtaa Har'aa",
+    "todaysWorkersCount": "Hojjettoota {n} har'a argaman",
+    "waitingCategory": {
+      "held_batch": "Tuuta qabame (garaagarummaa)",
+      "price_proposal": "Gatii dhiyaate",
+      "purchase": "Raggaasisa bittaa",
+      "return_to_verify": "Deebii mirkanaa'uu qabu",
+      "stock_adjustment": "Sirreeffama Kuusaa",
+      "void_request": "Gaaffii Haqamuu"
+    },
+    "workersFromAttendanceNote": "Hojjettoonni galmee argama har'aa irraa fudhatamu; tuuta tokkoon tokkoon isaatiif hin filataman."
   },
   "buttonsAndActions": {
     "closeDelivery": "Geessuu cufi",
@@ -281,7 +313,9 @@
     "saveDraft": "Wixinee olkaa'i",
     "submitAndApprove": "Galchi fi Raggaasi",
     "remove": "Haqii",
-    "delete": "Ballesi"
+    "delete": "Ballesi",
+    "no": "Lakki",
+    "yes": "Eeyyee"
   },
   "formLabels": {
     "acceptedQuantity": "Hamma ragga'e (kg)",
@@ -299,7 +333,9 @@
     "location": "Iddoo",
     "purchaseNo": "Lakk. Bittaa",
     "saleNo": "Lakk. Gurgurtaa",
-    "transferNo": "Lakk. Dabarsaa"
+    "transferNo": "Lakk. Dabarsaa",
+    "govReceiptNo": "Lakkoofsa Nagahee Mootummaa",
+    "neededByDate": "Hanga guyyaa kanaatti barbaachisa"
   },
   "statusLabels": {
     "advance": "Kaffaltii duraa dhiyeessaa",
@@ -314,9 +350,20 @@
   },
   "menuSeller": {
     "stockAdjustments": "Sirreeffama Kuusaa",
-    "stock": "Kuusaa"
+    "stock": "Kuusaa",
+    "customerOrders": "Ajajawwan Maamiltootaa",
+    "newOrder": "Ajaja Haaraa"
   },
   "menuMainManagement": {
-    "openingStock": "Kuusaa Jalqabaa"
+    "openingStock": "Kuusaa Jalqabaa",
+    "minimumStockLevels": "Sadarkaa Kuusaa Xiqqaa",
+    "waitingForMe": "Kan Na Eeggatan"
+  },
+  "menuFormulaManager": {
+    "newVersion": "Fooyya'iinsa Haaraa"
+  },
+  "menuProduction": {
+    "sendToSeller": "Gurguraatti Ergi",
+    "todaysWorkers": "Hojjettoota Har'aa"
   }
 }

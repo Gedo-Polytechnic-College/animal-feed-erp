@@ -55,8 +55,8 @@
     "messagesToMainManagement": "Ergaawwan gara Bulchiinsa Olaanaatti",
     "stockAdjustments": "Sirreeffama Kuusaa",
     "stock": "Kuusaa",
-    "customerOrders": "Customer Orders",
-    "newOrder": "New Order"
+    "customerOrders": "Ajajawwan Maamiltootaa",
+    "newOrder": "Ajaja Haaraa"
   },
   "menuProduction": {
     "productionInventoryDashboard": "Daashboordii Oomishaa fi Kuusaa",
@@ -79,8 +79,8 @@
     "stockAndProductionReports": "Gabaasa Kuusaa fi Oomishaa",
     "stockAdjustments": "Sirreeffama Kuusaa",
     "stockAdjustmentRequest": "Gaaffii Sirreeffama Kuusaa",
-    "todaysWorkers": "Today's Workers",
-    "sendToSeller": "Send to Seller"
+    "todaysWorkers": "Hojjettoota Har'aa",
+    "sendToSeller": "Gurguraatti Ergi"
   },
   "menuFormulaManager": {
     "formulas": "Foormulaawwan",
@@ -100,7 +100,7 @@
     "versionHistory": "Seenaa Fooyya'iinsaa",
     "compareVersions": "Fooyya'iinsaalee Walbira Qabi",
     "approvedFormula": "Foormulaa Ragga'e",
-    "newVersion": "New Version"
+    "newVersion": "Fooyya'iinsa Haaraa"
   },
   "menuManagement": {
     "purchases": "Bittaa",
@@ -150,8 +150,8 @@
     "stockTransferResolution": "Furmaata Kuusaa fi Dabarsaa",
     "transferDifferences": "Garaagarummaa Dabarsaa",
     "openingStock": "Kuusaa Jalqabaa",
-    "minimumStockLevels": "Minimum Stock Levels",
-    "waitingForMe": "Waiting for Me"
+    "minimumStockLevels": "Sadarkaa Kuusaa Xiqqaa",
+    "waitingForMe": "Kan Na Eeggatan"
   },
   "buttonsAndActions": {
     "save": "Olkaa'i",
@@ -209,8 +209,8 @@
     "recordReturn": "Deebii galmeessi",
     "closeDelivery": "Geessuu cufi",
     "proposeCloseDelivery": "Geessuu cufuu dhiyeessi",
-    "yes": "Yes",
-    "no": "No"
+    "yes": "Eeyyee",
+    "no": "Lakki"
   },
   "formLabels": {
     "usernameOrEmail": "Maqaa Fayyadamaa ykn Imeelii",
@@ -298,8 +298,8 @@
     "purchaseNo": "Lakk. Bittaa",
     "transferNo": "Lakk. Dabarsaa",
     "location": "Iddoo",
-    "govReceiptNo": "Government receipt number",
-    "neededByDate": "Needed by"
+    "govReceiptNo": "Lakkoofsa Nagahee Mootummaa",
+    "neededByDate": "Hanga guyyaa kanaatti barbaachisa"
   },
   "statusLabels": {
     "draft": "Wixinee",
@@ -539,7 +539,7 @@
     "myPurchasesWaitingTab": "Fayyadamaa 5 Eegaa Jira",
     "myPurchasesRejectedTab": "Kufame",
     "adminOverrideNote": "Bittaa kana ati uumte — ofii keetiin xumuruun akka Murtii Bulchaa Sirnaatti galmaa'a.",
-    "mainAdminAutoApprovedNote": "This purchase is created and approved by you immediately — no separate approval step.",
+    "mainAdminAutoApprovedNote": "Bittaan kun battaluma sanatti siin uumamee raggaasifama — tarkaanfiin raggaasisaa addaa hin jiru.",
     "selfApprovalBlockedNote": "Namni kamiyyuu bittaa ofii isaa raggaasuu hin danda'u.",
     "correctedCopyOfLabel": "Garagalcha sirreeffame kan",
     "receiptTab": "Fudhannaa",
@@ -718,36 +718,36 @@
     "voidDecisionRecorded": "Murtiin haqamuu galmaa'eera",
     "voidRequestSubmitted": "Gaaffiin haqamuu ergameera",
     "voidRequestTitle": "Gaaffii Haqamuu",
-    "minimumKgLabel": "Minimum (kg)",
-    "minimumBagsLabel": "Minimum (bags)",
-    "runningLowTitle": "Running low",
-    "noLowStockWarnings": "Nothing is running low",
+    "minimumKgLabel": "Xiqqaa (kg)",
+    "minimumBagsLabel": "Xiqqaa (kiishaalee)",
+    "runningLowTitle": "Xiqqaachaa Jira",
+    "noLowStockWarnings": "Wanti xiqqaachaa jiru hin jiru",
     "orderStatus": {
-      "open": "Open",
-      "fulfilled": "Fulfilled",
-      "cancelled": "Cancelled"
+      "open": "Banaa",
+      "fulfilled": "Raawwatame",
+      "cancelled": "Haqameera"
     },
-    "noCustomerOrdersYet": "No customer orders yet",
-    "cancelOrderTitle": "Cancel order",
-    "orderCancelledTitle": "Order cancelled",
-    "openOrdersCount": "{n} open order(s)",
-    "fulfillOrderPromptTitle": "Link this sale to an order?",
-    "fulfillOrderPromptBody": "This sale may fulfill an open order for this customer and product. Link it?",
-    "noAttendanceRecordedTodayNote": "No attendance recorded for today yet.",
-    "workersFromAttendanceNote": "Workers come from today's attendance, not picked per batch.",
-    "attendanceOnceDailyNote": "Pick everyone present today. Saving again replaces today's whole list.",
-    "nothingWaitingTitle": "Nothing is waiting for your decision",
+    "noCustomerOrdersYet": "Hanga ammaatti ajajni maamiltootaa hin jiru",
+    "cancelOrderTitle": "Ajaja haqi",
+    "orderCancelledTitle": "Ajajni haqameera",
+    "openOrdersCount": "Ajaja banaa {n}",
+    "fulfillOrderPromptTitle": "Gurgurtaa kana ajajatti hidhuu?",
+    "fulfillOrderPromptBody": "Gurgurtaan kun ajaja banaa maamila fi oomisha kanaa raawwachuu danda'a. Walitti hidhuu barbaaddaa?",
+    "noAttendanceRecordedTodayNote": "Hanga ammaatti argamni hojjettootaa har'aa hin galmoofne.",
+    "workersFromAttendanceNote": "Hojjettoonni galmee argama har'aa irraa fudhatamu; tuuta tokkoon tokkoon isaatiif hin filataman.",
+    "attendanceOnceDailyNote": "Namoota har'a argaman hunda filadhu. Irra deebitee yoo olkaa'te, tarreen har'aa guutuun ni jijjiirama.",
+    "nothingWaitingTitle": "Wanti murtii kee eeggatu hin jiru",
     "waitingCategory": {
-      "purchase": "Purchase approval",
-      "price_proposal": "Price proposal",
-      "void_request": "Void request",
-      "stock_adjustment": "Stock adjustment",
-      "held_batch": "Held batch (variance)",
-      "return_to_verify": "Return to verify"
+      "purchase": "Raggaasisa bittaa",
+      "price_proposal": "Gatii dhiyaate",
+      "void_request": "Gaaffii Haqamuu",
+      "stock_adjustment": "Sirreeffama Kuusaa",
+      "held_batch": "Tuuta qabame (garaagarummaa)",
+      "return_to_verify": "Deebii mirkanaa'uu qabu"
     },
-    "newPurchaseLabel": "New purchase",
-    "todaysSalesTitle": "Today's sales",
-    "todaysSalesSummary": "{n} sale(s), {total} total",
-    "todaysWorkersCount": "{n} worker(s) present today"
+    "newPurchaseLabel": "Bittaa haaraa",
+    "todaysSalesTitle": "Gurgurtaa Har'aa",
+    "todaysSalesSummary": "Gurgurtaa {n}, waliigala {total}",
+    "todaysWorkersCount": "Hojjettoota {n} har'a argaman"
   }
 }
