@@ -72,12 +72,12 @@ select public.decide_price_proposal(current_setting('test.proposal1')::uuid, tru
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.seller_id'), 'role', 'authenticated')::text, true);
 select set_config(
   'test.sale1',
-  (select public.save_sale(current_setting('test.customer_id')::uuid, jsonb_build_array(jsonb_build_object('product_id', current_setting('test.product_id')::uuid, 'bags', 1)), 'cash', p_payment_method => 'cash')::text),
+  (select public.save_sale(current_setting('test.customer_id')::uuid, jsonb_build_array(jsonb_build_object('product_id', current_setting('test.product_id')::uuid, 'bags', 1)), 'cash', p_payment_method => 'cash', p_gov_receipt_no => 'GRN-029-1')::text),
   false
 );
 select set_config(
   'test.sale2',
-  (select public.save_sale(current_setting('test.customer_id')::uuid, jsonb_build_array(jsonb_build_object('product_id', current_setting('test.product_id')::uuid, 'bags', 1)), 'cash', p_payment_method => 'cash')::text),
+  (select public.save_sale(current_setting('test.customer_id')::uuid, jsonb_build_array(jsonb_build_object('product_id', current_setting('test.product_id')::uuid, 'bags', 1)), 'cash', p_payment_method => 'cash', p_gov_receipt_no => 'GRN-029-2')::text),
   false
 );
 select ok(

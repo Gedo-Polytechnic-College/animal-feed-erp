@@ -20,7 +20,6 @@ export async function saveBatch(input: SaveBatchFormValues): Promise<ActionResul
     p_bags_planned: v.bags_planned,
     p_lines: v.lines,
     p_bags_produced: v.bags_produced,
-    p_worker_ids: v.worker_ids,
     p_kan_daaku_used: v.kan_daaku_used,
     p_kan_waliiti_maku_used: v.kan_waliiti_maku_used,
     p_machine_note: v.machine_note ?? null,

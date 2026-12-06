@@ -47,6 +47,7 @@ export async function saveSale(input: SaveSaleFormValues): Promise<ActionResult<
     p_transport_fee_amount: v.has_delivery ? v.transport_fee_amount ?? null : null,
     p_transport_fee_method: v.has_delivery ? v.transport_fee_method ?? null : null,
     p_transport_fee_reference: v.has_delivery ? v.transport_fee_reference ?? null : null,
+    p_gov_receipt_no: v.gov_receipt_no,
   });
   if (error) return { error: error.message };
   return { ok: true, id: data as string };

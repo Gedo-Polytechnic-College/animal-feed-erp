@@ -5,9 +5,11 @@
 -- setting holds the batch's bags (approved plan item 4: every hold/release
 -- movement carries the batch id, and fg_variance_holds labels it); only User 5
 -- decides a variance, and a comment is required; fewer bags than expected
--- needs a reason; only active workers can be selected.
+-- needs a reason. Phase 4.2 item 4: workers are no longer picked per batch --
+-- save_batch derives them from that day's worker_attendance (C36's "only
+-- active workers" is now enforced there, by set_daily_attendance).
 begin;
-select plan(31);
+select plan(32);
 
 insert into public.raw_materials (name) values
   ('Batch test fixture ingredient A'), ('Batch test fixture ingredient B');
@@ -38,6 +40,10 @@ select set_config('test.worker_id', (select id::text from public.workers where f
 insert into public.workers (full_name, active) values ('Batch test fixture worker (inactive)', false);
 select set_config('test.inactive_worker_id', (select id::text from public.workers where full_name = 'Batch test fixture worker (inactive)'), false);
 
+-- Phase 4.2 item 4: today's attendance is set once, here -- every
+-- save_batch call below for current_date picks it up automatically.
+select public.set_daily_attendance(current_date, array[current_setting('test.worker_id')::uuid]);
+
 -- Formula Manager builds and approves a 70/30 formula for the fixture product.
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.formula_id_role'), 'role', 'authenticated')::text, true);
 insert into public.formulas (product_id) values (current_setting('test.product_id')::uuid);
@@ -58,9 +64,9 @@ select throws_ok(
        p_product_id => (select id from public.products where name = 'Horii Foonii'),
        p_batch_date => current_date, p_bags_planned => 1,
        p_lines => jsonb_build_array(jsonb_build_object('raw_material_id', %L, 'actual_kg', 1)),
-       p_bags_produced => 1, p_worker_ids => array[%L::uuid]
+       p_bags_produced => 1
      ) $fmt$,
-    current_setting('test.rm_a'), current_setting('test.worker_id')
+    current_setting('test.rm_a')
   ),
   null, 'a product with no approved formula version refuses save_batch'
 );
@@ -69,9 +75,9 @@ select throws_ok(
     $fmt$ select public.save_batch(
        p_product_id => %L::uuid, p_batch_date => current_date, p_bags_planned => 1,
        p_lines => jsonb_build_array(jsonb_build_object('raw_material_id', %L, 'actual_kg', 1)),
-       p_bags_produced => 1, p_worker_ids => array[%L::uuid]
+       p_bags_produced => 1
      ) $fmt$,
-    current_setting('test.draft_only_product_id'), current_setting('test.rm_a'), current_setting('test.worker_id')
+    current_setting('test.draft_only_product_id'), current_setting('test.rm_a')
   ),
   null, 'a product whose only formula version is a draft also refuses save_batch (C28)'
 );
@@ -88,8 +94,7 @@ select set_config(
       jsonb_build_object('raw_material_id', current_setting('test.rm_a'), 'actual_kg', 350),
       jsonb_build_object('raw_material_id', current_setting('test.rm_b'), 'actual_kg', 150)
     ),
-    p_bags_produced => 10,
-    p_worker_ids => array[current_setting('test.worker_id')::uuid]
+    p_bags_produced => 10
   ))::text,
   false
 );
@@ -117,8 +122,7 @@ select set_config(
       jsonb_build_object('raw_material_id', current_setting('test.rm_a'), 'actual_kg', 360.5),
       jsonb_build_object('raw_material_id', current_setting('test.rm_b'), 'actual_kg', 150)
     ),
-    p_bags_produced => 11,
-    p_worker_ids => array[current_setting('test.worker_id')::uuid]
+    p_bags_produced => 11
   ))::text,
   false
 );
@@ -160,9 +164,9 @@ select throws_ok(
         jsonb_build_object('raw_material_id', %L, 'actual_kg', 5000),
         jsonb_build_object('raw_material_id', %L, 'actual_kg', 15)
       ),
-      p_bags_produced => 1, p_worker_ids => array[%L::uuid]
+      p_bags_produced => 1
     ) $fmt$,
-    current_setting('test.product_id'), current_setting('test.rm_a'), current_setting('test.rm_b'), current_setting('test.worker_id')
+    current_setting('test.product_id'), current_setting('test.rm_a'), current_setting('test.rm_b')
   ),
   null, 'actual kg far beyond any stock refuses save_batch'
 );
@@ -174,41 +178,36 @@ select throws_ok(
         jsonb_build_object('raw_material_id', %L, 'actual_kg', 300),
         jsonb_build_object('raw_material_id', %L, 'actual_kg', 15)
       ),
-      p_bags_produced => 1, p_worker_ids => array[%L::uuid]
+      p_bags_produced => 1
     ) $fmt$,
-    current_setting('test.product_id'), current_setting('test.rm_a'), current_setting('test.rm_b'), current_setting('test.worker_id')
+    current_setting('test.product_id'), current_setting('test.rm_a'), current_setting('test.rm_b')
   ),
   null, '300 kg is within Available+Restricted (289.5 + 500) but over Available alone (289.5) -- still refused: Restricted is never usable'
 );
 
--- Workers: only active workers from the list.
+-- Workers: C36 ("only active workers") is now enforced where attendance
+-- is set, not per batch.
 select throws_ok(
-  format(
-    $fmt$ select public.save_batch(
-      p_product_id => %L::uuid, p_batch_date => current_date, p_bags_planned => 1,
-      p_lines => jsonb_build_array(
-        jsonb_build_object('raw_material_id', %L, 'actual_kg', 35),
-        jsonb_build_object('raw_material_id', %L, 'actual_kg', 15)
-      ),
-      p_bags_produced => 1, p_worker_ids => array[%L::uuid]
-    ) $fmt$,
-    current_setting('test.product_id'), current_setting('test.rm_a'), current_setting('test.rm_b'), current_setting('test.inactive_worker_id')
-  ),
-  null, 'an inactive worker cannot be selected (C36)'
+  format($fmt$ select public.set_daily_attendance(current_date, array[%L::uuid]) $fmt$, current_setting('test.inactive_worker_id')),
+  null, 'an inactive worker cannot be marked present (C36)'
+);
+select throws_ok(
+  format($fmt$ select public.set_daily_attendance(current_date, array[%L::uuid]) $fmt$, gen_random_uuid()),
+  null, 'a worker id that does not exist cannot be marked present'
 );
 select throws_ok(
   format(
     $fmt$ select public.save_batch(
-      p_product_id => %L::uuid, p_batch_date => current_date, p_bags_planned => 1,
+      p_product_id => %L::uuid, p_batch_date => current_date + 1, p_bags_planned => 1,
       p_lines => jsonb_build_array(
         jsonb_build_object('raw_material_id', %L, 'actual_kg', 35),
         jsonb_build_object('raw_material_id', %L, 'actual_kg', 15)
       ),
-      p_bags_produced => 1, p_worker_ids => array[%L::uuid]
+      p_bags_produced => 1
     ) $fmt$,
-    current_setting('test.product_id'), current_setting('test.rm_a'), current_setting('test.rm_b'), gen_random_uuid()
+    current_setting('test.product_id'), current_setting('test.rm_a'), current_setting('test.rm_b')
   ),
-  null, 'a worker id that does not exist cannot be selected'
+  null, 'a batch cannot be saved for a date with no recorded attendance at all'
 );
 
 -- Q15: fewer bags produced than expected needs a reason.
@@ -220,9 +219,9 @@ select throws_ok(
         jsonb_build_object('raw_material_id', %L, 'actual_kg', 35),
         jsonb_build_object('raw_material_id', %L, 'actual_kg', 15)
       ),
-      p_bags_produced => 0.5, p_worker_ids => array[%L::uuid]
+      p_bags_produced => 0.5
     ) $fmt$,
-    current_setting('test.product_id'), current_setting('test.rm_a'), current_setting('test.rm_b'), current_setting('test.worker_id')
+    current_setting('test.product_id'), current_setting('test.rm_a'), current_setting('test.rm_b')
   ),
   null, 'bags produced below bags expected (1.0) refuses save_batch without a reason'
 );
@@ -237,7 +236,6 @@ select set_config(
       jsonb_build_object('raw_material_id', current_setting('test.rm_b'), 'actual_kg', 22.5)
     ),
     p_bags_produced => 1,
-    p_worker_ids => array[current_setting('test.worker_id')::uuid],
     p_bags_shortfall_reason => 'Machine jam, some mix spilled'
   ))::text,
   false

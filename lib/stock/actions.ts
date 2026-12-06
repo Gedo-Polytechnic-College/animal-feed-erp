@@ -51,3 +51,21 @@ export async function recordFinishedGoodOpeningStock(
 
   return { ok: true, movementId: data as string };
 }
+
+/** Phase 4.2 item 2: set_minimum_stock_level (0066). Main Admin only. */
+export async function setMinimumStockLevel(
+  entityType: "raw_material" | "product",
+  entityId: string,
+  minimum: number | null,
+): Promise<{ error: string } | { ok: true }> {
+  const { supabase } = await requireRole(["main_admin"]);
+
+  const { error } = await supabase.rpc("set_minimum_stock_level", {
+    p_entity_type: entityType,
+    p_entity_id: entityId,
+    p_minimum: minimum,
+  });
+  if (error) return { error: error.message };
+
+  return { ok: true };
+}

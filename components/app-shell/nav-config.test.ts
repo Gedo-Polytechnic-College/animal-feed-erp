@@ -10,9 +10,9 @@ const ALL_ROLES: UserRole[] = ["seller", "production", "formula", "management", 
  * main_admin can always reach everything (section 6, "Work as").
  */
 describe("canAccessPath: Phase 1 screens", () => {
-  it("/main-management/workers (MM-09) is main_admin only", () => {
+  it("/main-management/workers (MM-09) is main_admin and management (Phase 4.2 item 6, read-only)", () => {
     for (const role of ALL_ROLES) {
-      expect(canAccessPath(role, "/main-management/workers")).toBe(role === "main_admin");
+      expect(canAccessPath(role, "/main-management/workers")).toBe(role === "main_admin" || role === "management");
     }
   });
 

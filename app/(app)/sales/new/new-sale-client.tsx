@@ -7,8 +7,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { saveSale } from "@/lib/sales/actions";
+import { findMatchingOpenOrder, fulfillCustomerOrder } from "@/lib/customer-orders/actions";
 import type { Customer, Product, FgStockSummary } from "@/lib/supabase/types";
 
 type Line = { product_id: string; bags: string };
@@ -32,6 +41,7 @@ export function NewSaleClient({
   const [isPending, startTransition] = useTransition();
 
   const [customerId, setCustomerId] = useState(customers[0]?.id ?? "");
+  const [govReceiptNo, setGovReceiptNo] = useState("");
   const [lines, setLines] = useState<Line[]>([{ product_id: products[0]?.id ?? "", bags: "" }]);
   const [paymentType, setPaymentType] = useState<"cash" | "partial" | "credit">("cash");
   const [amountReceived, setAmountReceived] = useState("");
@@ -50,6 +60,7 @@ export function NewSaleClient({
   const [transportFeeReference, setTransportFeeReference] = useState("");
 
   const [error, setError] = useState<string | null>(null);
+  const [matchedOrder, setMatchedOrder] = useState<{ id: string; saleId: string } | null>(null);
 
   const stockByProduct = new Map(stock.map((s) => [s.product_id, s.seller_warehouse_bags]));
 
@@ -68,6 +79,7 @@ export function NewSaleClient({
     startTransition(async () => {
       const result = await saveSale({
         customer_id: customerId,
+        gov_receipt_no: govReceiptNo,
         lines: lines.map((l) => ({ product_id: l.product_id, bags: Number(l.bags) })),
         payment_type: paymentType,
         amount_received: paymentType === "partial" ? Number(amountReceived) : null,
@@ -89,12 +101,32 @@ export function NewSaleClient({
         return;
       }
       toast({ title: t("menuSeller.newSale") });
-      router.push(`/sales/${result.id}`);
+
+      // Phase 4.2 item 3, option C: never link automatically -- ask.
+      const match = await findMatchingOpenOrder(customerId, lines.map((l) => l.product_id));
+      if (match) {
+        setMatchedOrder({ id: match.id, saleId: result.id });
+      } else {
+        router.push(`/sales/${result.id}`);
+      }
+    });
+  }
+
+  function handleFulfillDecision(link: boolean) {
+    if (!matchedOrder) return;
+    startTransition(async () => {
+      if (link) {
+        await fulfillCustomerOrder(matchedOrder.id, matchedOrder.saleId);
+      }
+      const saleId = matchedOrder.saleId;
+      setMatchedOrder(null);
+      router.push(`/sales/${saleId}`);
     });
   }
 
   const canSubmit =
     customerId &&
+    !!govReceiptNo.trim() &&
     lines.every((l) => l.product_id && Number(l.bags) > 0) &&
     (paymentType === "credit" || !!paymentMethod) &&
     (paymentMethod !== "bank_transfer" || paymentType === "credit" || !!paymentReference) &&
@@ -118,6 +150,11 @@ export function NewSaleClient({
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
           </select>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="sale-gov-receipt">{t("formLabels.govReceiptNo")} <span aria-hidden>*</span></Label>
+          <Input id="sale-gov-receipt" value={govReceiptNo} onChange={(e) => setGovReceiptNo(e.target.value)} />
         </div>
 
         <div className="flex flex-col gap-3">
@@ -284,6 +321,23 @@ export function NewSaleClient({
           {t("buttonsAndActions.submit")}
         </Button>
       </CardContent>
+
+      <Dialog open={matchedOrder !== null} onOpenChange={(open) => { if (!open) handleFulfillDecision(false); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("app.fulfillOrderPromptTitle")}</DialogTitle>
+            <DialogDescription>{t("app.fulfillOrderPromptBody")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => handleFulfillDecision(false)} disabled={isPending}>
+              {t("buttonsAndActions.no")}
+            </Button>
+            <Button onClick={() => handleFulfillDecision(true)} disabled={isPending}>
+              {t("buttonsAndActions.yes")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

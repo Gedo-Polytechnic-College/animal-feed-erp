@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ export function NewBatchClient({
   versions,
   lines,
   rawMaterials,
-  workers,
+  todaysWorkers,
   varianceLimitPercent,
 }: {
   products: Product[];
@@ -28,7 +29,7 @@ export function NewBatchClient({
   versions: FormulaVersion[];
   lines: FormulaLine[];
   rawMaterials: RawMaterial[];
-  workers: ProductionWorkerName[];
+  todaysWorkers: ProductionWorkerName[];
   varianceLimitPercent: number;
 }) {
   const t = useTranslations();
@@ -47,7 +48,6 @@ export function NewBatchClient({
   const [actualKg, setActualKg] = useState<Record<string, string>>({});
   const [bagsProduced, setBagsProduced] = useState("");
   const [shortfallReason, setShortfallReason] = useState("");
-  const [workerIds, setWorkerIds] = useState<string[]>([]);
   const [kanDaaku, setKanDaaku] = useState(false);
   const [kanWaliitiMaku, setKanWaliitiMaku] = useState(false);
   const [machineNote, setMachineNote] = useState("");
@@ -80,10 +80,6 @@ export function NewBatchClient({
   const producedNum = Number(bagsProduced) || 0;
   const needsShortfallReason = bagsProduced !== "" && producedNum < bagsExpected;
 
-  function toggleWorker(id: string) {
-    setWorkerIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  }
-
   function handleSave() {
     setError(null);
     startTransition(async () => {
@@ -93,7 +89,6 @@ export function NewBatchClient({
         bags_planned: bags,
         lines: versionLines.map((l) => ({ raw_material_id: l.raw_material_id, actual_kg: Number(actualKg[l.raw_material_id]) || 0 })),
         bags_produced: producedNum,
-        worker_ids: workerIds,
         kan_daaku_used: kanDaaku,
         kan_waliiti_maku_used: kanWaliitiMaku,
         machine_note: machineNote || undefined,
@@ -202,13 +197,22 @@ export function NewBatchClient({
         <CardHeader>
           <CardTitle className="text-sm">{t("app.workersOnThisBatchLabel")}</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-3">
-          {workers.map((w) => (
-            <label key={w.id} className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={workerIds.includes(w.id)} onChange={() => toggleWorker(w.id)} />
-              {w.full_name}
-            </label>
-          ))}
+        <CardContent className="flex flex-col gap-2">
+          {todaysWorkers.length === 0 ? (
+            <p className="text-sm text-status-error">
+              {t("app.noAttendanceRecordedTodayNote")}{" "}
+              <Link href="/production/attendance" className="underline underline-offset-4">
+                {t("menuProduction.todaysWorkers")}
+              </Link>
+            </p>
+          ) : (
+            <p className="flex flex-wrap gap-2 text-sm text-foreground/80">
+              {todaysWorkers.map((w) => (
+                <Badge key={w.id} status="neutral">{w.full_name}</Badge>
+              ))}
+            </p>
+          )}
+          <p className="text-xs text-foreground/60">{t("app.workersFromAttendanceNote")}</p>
         </CardContent>
       </Card>
 
@@ -236,7 +240,7 @@ export function NewBatchClient({
 
       <Button
         onClick={handleSave}
-        disabled={isPending || !productId || workerIds.length === 0 || bagsProduced === "" || (needsShortfallReason && !shortfallReason)}
+        disabled={isPending || !productId || todaysWorkers.length === 0 || bagsProduced === "" || (needsShortfallReason && !shortfallReason)}
         className="w-fit"
       >
         {t("buttonsAndActions.save")}

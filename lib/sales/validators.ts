@@ -15,6 +15,7 @@ const driverPaidBySchema = z.enum(["company", "customer_direct"]);
 export const saveSaleSchema = z
   .object({
     customer_id: z.string().uuid("Choose a customer."),
+    gov_receipt_no: z.string().trim().min(1, "A government receipt number is required."),
     lines: z.array(saleLineInputSchema).min(1, "At least one product line is required."),
     payment_type: z.enum(["cash", "partial", "credit"]),
     sale_date: z.string().optional().nullable(),

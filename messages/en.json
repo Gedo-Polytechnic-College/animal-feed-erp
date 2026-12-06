@@ -54,7 +54,9 @@
     "confirmFinishedGoodsReceipt": "Confirm Finished-Goods Receipt",
     "messagesToMainManagement": "Messages to Main Management",
     "stockAdjustments": "Stock Adjustments",
-    "stock": "Stock"
+    "stock": "Stock",
+    "customerOrders": "Customer Orders",
+    "newOrder": "New Order"
   },
   "menuProduction": {
     "productionInventoryDashboard": "Production & Inventory Dashboard",
@@ -76,7 +78,9 @@
     "transferHistory": "Transfer History",
     "stockAndProductionReports": "Stock and Production Reports",
     "stockAdjustments": "Stock Adjustments",
-    "stockAdjustmentRequest": "Stock Adjustment Request"
+    "stockAdjustmentRequest": "Stock Adjustment Request",
+    "todaysWorkers": "Today's Workers",
+    "sendToSeller": "Send to Seller"
   },
   "menuFormulaManager": {
     "formulas": "Formulas",
@@ -95,7 +99,8 @@
     "historicalVsCurrentCost": "Historical vs Current Cost",
     "versionHistory": "Version History",
     "compareVersions": "Compare Versions",
-    "approvedFormula": "Approved Formula"
+    "approvedFormula": "Approved Formula",
+    "newVersion": "New Version"
   },
   "menuManagement": {
     "purchases": "Purchases",
@@ -144,7 +149,9 @@
     "systemSettings": "System Settings",
     "stockTransferResolution": "Stock & Transfer Resolution",
     "transferDifferences": "Transfer Differences",
-    "openingStock": "Opening Stock"
+    "openingStock": "Opening Stock",
+    "minimumStockLevels": "Minimum Stock Levels",
+    "waitingForMe": "Waiting for Me"
   },
   "buttonsAndActions": {
     "save": "Save",
@@ -201,7 +208,9 @@
     "recordReceipt": "Record receipt",
     "recordReturn": "Record return",
     "closeDelivery": "Close delivery",
-    "proposeCloseDelivery": "Propose closing delivery"
+    "proposeCloseDelivery": "Propose closing delivery",
+    "yes": "Yes",
+    "no": "No"
   },
   "formLabels": {
     "usernameOrEmail": "Username or email",
@@ -288,7 +297,9 @@
     "saleNo": "Sale No.",
     "purchaseNo": "Purchase No.",
     "transferNo": "Transfer No.",
-    "location": "Location"
+    "location": "Location",
+    "govReceiptNo": "Government receipt number",
+    "neededByDate": "Needed by"
   },
   "statusLabels": {
     "draft": "Draft",
@@ -528,6 +539,7 @@
     "myPurchasesWaitingTab": "Waiting for User 5",
     "myPurchasesRejectedTab": "Rejected",
     "adminOverrideNote": "You created this purchase — completing it yourself is recorded as an Admin override.",
+    "mainAdminAutoApprovedNote": "This purchase is created and approved by you immediately — no separate approval step.",
     "selfApprovalBlockedNote": "Nobody may approve their own purchase.",
     "correctedCopyOfLabel": "Corrected copy of",
     "receiptTab": "Receipt",
@@ -705,6 +717,37 @@
     "voidDecisionDialogBody": "Record this decision on the void request.",
     "voidDecisionRecorded": "Void decision recorded",
     "voidRequestSubmitted": "Void request submitted",
-    "voidRequestTitle": "Void request"
+    "voidRequestTitle": "Void request",
+    "minimumKgLabel": "Minimum (kg)",
+    "minimumBagsLabel": "Minimum (bags)",
+    "runningLowTitle": "Running low",
+    "noLowStockWarnings": "Nothing is running low",
+    "orderStatus": {
+      "open": "Open",
+      "fulfilled": "Fulfilled",
+      "cancelled": "Cancelled"
+    },
+    "noCustomerOrdersYet": "No customer orders yet",
+    "cancelOrderTitle": "Cancel order",
+    "orderCancelledTitle": "Order cancelled",
+    "openOrdersCount": "{n} open order(s)",
+    "fulfillOrderPromptTitle": "Link this sale to an order?",
+    "fulfillOrderPromptBody": "This sale may fulfill an open order for this customer and product. Link it?",
+    "noAttendanceRecordedTodayNote": "No attendance recorded for today yet.",
+    "workersFromAttendanceNote": "Workers come from today's attendance, not picked per batch.",
+    "attendanceOnceDailyNote": "Pick everyone present today. Saving again replaces today's whole list.",
+    "nothingWaitingTitle": "Nothing is waiting for your decision",
+    "waitingCategory": {
+      "purchase": "Purchase approval",
+      "price_proposal": "Price proposal",
+      "void_request": "Void request",
+      "stock_adjustment": "Stock adjustment",
+      "held_batch": "Held batch (variance)",
+      "return_to_verify": "Return to verify"
+    },
+    "newPurchaseLabel": "New purchase",
+    "todaysSalesTitle": "Today's sales",
+    "todaysSalesSummary": "{n} sale(s), {total} total",
+    "todaysWorkersCount": "{n} worker(s) present today"
   }
 }

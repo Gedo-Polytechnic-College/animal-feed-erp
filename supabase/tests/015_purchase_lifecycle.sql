@@ -1,7 +1,8 @@
 -- Phase 2: purchase draft/submit/approve/reject lifecycle (C13, C23, C25, C40, C46, C47).
 -- Proves: nobody approves their own purchase; a purchase is Fully approved only with
--- both approvals; User 5 may complete their own purchase only as an Admin override,
--- audited; a rejection with no goods received closes the purchase (status 'rejected').
+-- both approvals; a rejection with no goods received closes the purchase (status
+-- 'rejected'). Phase 4.2 item 1 changed what happens when Main Admin is the creator --
+-- see below and 030_purchase_auto_approval.sql for the fuller coverage of that change.
 begin;
 select plan(14);
 
@@ -67,8 +68,9 @@ select is(
   2, 'exactly two approval rows exist: the creator''s submit and User 5''s approve'
 );
 
--- User 5 creates their own purchase; it waits for User 4; User 5 cannot complete it
--- without an override reason, but can with one (Admin override, audited).
+-- Phase 4.2 item 1: Main Admin creates and submits their own purchase --
+-- it is fully approved automatically now, not waiting_u4 and not an
+-- Admin override (that old path no longer applies here at all).
 select set_config(
   'test.purchase_b',
   (select public.save_purchase_draft(
@@ -80,22 +82,19 @@ select set_config(
 select public.submit_purchase(current_setting('test.purchase_b')::uuid);
 select is(
   (select status from public.purchases where id = current_setting('test.purchase_b')::uuid),
-  'waiting_u4', 'a main_admin-created purchase waits for User 4'
+  'fully_approved', 'a purchase created and submitted by Main Admin is approved automatically (Phase 4.2 item 1)'
 );
-select throws_ok(
-  $$ select public.approve_purchase(current_setting('test.purchase_b')::uuid) $$,
-  null, 'User 5 cannot complete their own purchase without an override reason'
+select is(
+  (select count(*)::int from public.purchase_approvals where purchase_id = current_setting('test.purchase_b')::uuid),
+  1, 'exactly one approval row exists -- the auto-approval itself'
 );
-select lives_ok(
-  $$ select public.approve_purchase(current_setting('test.purchase_b')::uuid, 'No second manager available today') $$,
-  'User 5 completes their own purchase as an audited Admin override'
+select is(
+  (select action from public.purchase_approvals where purchase_id = current_setting('test.purchase_b')::uuid),
+  'approve', 'that one row''s action is "approve", not "submit"'
 );
-select ok(
-  exists(
-    select 1 from public.purchase_approvals
-    where purchase_id = current_setting('test.purchase_b')::uuid and action = 'approve' and is_override
-  ),
-  'the Admin override is recorded with is_override = true'
+select is(
+  (select is_override from public.purchase_approvals where purchase_id = current_setting('test.purchase_b')::uuid),
+  false, 'the auto-approval is the normal path now, not an Admin override'
 );
 
 -- A rejection with no goods received closes the purchase outright.

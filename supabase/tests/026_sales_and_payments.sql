@@ -32,7 +32,7 @@ select set_config('request.jwt.claims', json_build_object('sub', current_setting
 -- C31/D6: cannot exceed seller-warehouse stock (50).
 select throws_ok(
   format(
-    $fmt$ select public.save_sale(%L::uuid, jsonb_build_array(jsonb_build_object('product_id', %L, 'bags', 60)), 'cash') $fmt$,
+    $fmt$ select public.save_sale(%L::uuid, jsonb_build_array(jsonb_build_object('product_id', %L, 'bags', 60)), 'cash', p_gov_receipt_no => 'GRN-026-1') $fmt$,
     current_setting('test.customer_id'), current_setting('test.product_id')
   ),
   null, 'a sale of 60 bags exceeds the seller-warehouse stock of 50'
@@ -41,7 +41,7 @@ select throws_ok(
 -- Happy path: cash sale of 10 bags at 500.
 select set_config(
   'test.sale1',
-  (select public.save_sale(current_setting('test.customer_id')::uuid, jsonb_build_array(jsonb_build_object('product_id', current_setting('test.product_id')::uuid, 'bags', 10)), 'cash', p_payment_method => 'cash')::text),
+  (select public.save_sale(current_setting('test.customer_id')::uuid, jsonb_build_array(jsonb_build_object('product_id', current_setting('test.product_id')::uuid, 'bags', 10)), 'cash', p_payment_method => 'cash', p_gov_receipt_no => 'GRN-026-2')::text),
   false
 );
 select is((select total_amount from public.sales where id = current_setting('test.sale1')::uuid), 5000::numeric, 'sale 1 totals 10 x 500 = 5000');
@@ -70,7 +70,7 @@ select set_config('request.jwt.claims', json_build_object('sub', current_setting
 -- Q8: a cash sale cannot be paid by "bank_transfer" with no reference.
 select throws_ok(
   format(
-    $fmt$ select public.save_sale(%L::uuid, jsonb_build_array(jsonb_build_object('product_id', %L, 'bags', 2)), 'cash', null, null, 'bank_transfer') $fmt$,
+    $fmt$ select public.save_sale(%L::uuid, jsonb_build_array(jsonb_build_object('product_id', %L, 'bags', 2)), 'cash', null, null, 'bank_transfer', null, null, null, null, null, null, null, null, null, null, null, null, 'GRN-026-3') $fmt$,
     current_setting('test.customer_id'), current_setting('test.product_id')
   ),
   null, 'a bank-transfer payment at sale time needs a reference (Q8)'
@@ -81,7 +81,7 @@ select throws_ok(
 select throws_ok(
   format(
     $fmt$ select public.save_sale(%L::uuid, jsonb_build_array(jsonb_build_object('product_id', %L, 'bags', 5)), 'credit',
-      null, 0, null, null, 'Town X', 'AA-123', 'Driver One', '0911000000', null, null, 'company', null, 500, 'bank_transfer', null) $fmt$,
+      null, 0, null, null, 'Town X', 'AA-123', 'Driver One', '0911000000', null, null, 'company', null, 500, 'bank_transfer', null, 'GRN-026-4') $fmt$,
     current_setting('test.customer_id'), current_setting('test.product_id')
   ),
   null, 'a company-paid transport fee by bank transfer also needs a reference (Q8)'
@@ -96,7 +96,7 @@ select set_config(
   (select public.save_sale(
     current_setting('test.customer_id')::uuid,
     jsonb_build_array(jsonb_build_object('product_id', current_setting('test.product_id')::uuid, 'bags', 5)),
-    'credit', null, 0, null, null, 'Town X', 'AA-123', 'Driver One', '0911000000', null, null, 'company', null, 500, 'cash', null
+    'credit', null, 0, null, null, 'Town X', 'AA-123', 'Driver One', '0911000000', null, null, 'company', null, 500, 'cash', null, 'GRN-026-5'
   )::text),
   false
 );
@@ -129,7 +129,7 @@ select is(
 -- is the sum of sale balances, and that a repayment targets one sale only.
 select set_config(
   'test.sale3',
-  (select public.save_sale(current_setting('test.customer_id')::uuid, jsonb_build_array(jsonb_build_object('product_id', current_setting('test.product_id')::uuid, 'bags', 3)), 'credit')::text),
+  (select public.save_sale(current_setting('test.customer_id')::uuid, jsonb_build_array(jsonb_build_object('product_id', current_setting('test.product_id')::uuid, 'bags', 3)), 'credit', p_gov_receipt_no => 'GRN-026-6')::text),
   false
 );
 select is((select total_amount from public.sales where id = current_setting('test.sale3')::uuid), 1800::numeric, 'sale 3 totals 3 x 600 = 1800, fully on credit');

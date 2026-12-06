@@ -96,12 +96,23 @@ export type Product = {
   created_by: string | null;
 };
 
+/** Phase 4.2 item 2, bugfix (0071): products itself can never be
+ * written to (0010's trigger blocks every write, for every role), so
+ * this one setting lives in its own small table instead. */
+export type ProductStockSetting = {
+  product_id: string;
+  min_stock_bags: number | null;
+  updated_by: string | null;
+  updated_at: string;
+};
+
 export type RawMaterial = {
   id: string;
   name: string;
   unit: string;
   active: boolean;
   notes: string | null;
+  min_stock_kg: number | null;
   created_at: string;
   created_by: string | null;
 };
@@ -503,9 +514,36 @@ export type Sale = {
   payment_type: SalePaymentType;
   status: SaleStatus;
   sale_no: number;
+  gov_receipt_no: string;
   total_amount: number;
   created_at: string;
   created_by: string | null;
+};
+
+export type CustomerOrderStatus = "open" | "fulfilled" | "cancelled";
+
+export type CustomerOrder = {
+  id: string;
+  customer_id: string;
+  product_id: string;
+  bags: number;
+  needed_by_date: string | null;
+  note: string | null;
+  status: CustomerOrderStatus;
+  sale_id: string | null;
+  cancel_reason: string | null;
+  created_by: string | null;
+  created_at: string;
+  decided_by: string | null;
+  decided_at: string | null;
+};
+
+export type WorkerAttendance = {
+  id: string;
+  attendance_date: string;
+  worker_id: string;
+  recorded_by: string | null;
+  recorded_at: string;
 };
 
 export type SaleLine = {
@@ -691,6 +729,24 @@ export type Database = {
         Row: WorkerPay;
         Insert: Partial<WorkerPay> & Pick<WorkerPay, "worker_id">;
         Update: Partial<WorkerPay>;
+        Relationships: [];
+      };
+      worker_attendance: {
+        Row: WorkerAttendance;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      customer_orders: {
+        Row: CustomerOrder;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      product_stock_settings: {
+        Row: ProductStockSetting;
+        Insert: never;
+        Update: never;
         Relationships: [];
       };
       rm_movements: {
@@ -1048,13 +1104,16 @@ export type Database = {
           p_bags_planned: number;
           p_lines: { raw_material_id: string; actual_kg: number }[];
           p_bags_produced: number;
-          p_worker_ids: string[];
           p_kan_daaku_used?: boolean;
           p_kan_waliiti_maku_used?: boolean;
           p_machine_note?: string | null;
           p_bags_shortfall_reason?: string | null;
         };
         Returns: string;
+      };
+      set_daily_attendance: {
+        Args: { p_date: string; p_worker_ids: string[] | null };
+        Returns: undefined;
       };
       approve_batch_variance: {
         Args: { p_batch_id: string; p_approved: boolean; p_comment: string };
@@ -1114,6 +1173,7 @@ export type Database = {
           p_transport_fee_amount?: number | null;
           p_transport_fee_method?: PaymentMethod | null;
           p_transport_fee_reference?: string | null;
+          p_gov_receipt_no?: string | null;
         };
         Returns: string;
       };
@@ -1172,6 +1232,28 @@ export type Database = {
       };
       approve_adjustment: {
         Args: { p_adjustment_id: string; p_approved: boolean; p_decision_reason: string };
+        Returns: undefined;
+      };
+      set_minimum_stock_level: {
+        Args: { p_entity_type: "raw_material" | "product"; p_entity_id: string; p_minimum: number | null };
+        Returns: undefined;
+      };
+      create_customer_order: {
+        Args: {
+          p_customer_id: string;
+          p_product_id: string;
+          p_bags: number;
+          p_needed_by_date?: string | null;
+          p_note?: string | null;
+        };
+        Returns: string;
+      };
+      cancel_customer_order: {
+        Args: { p_order_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      fulfill_customer_order: {
+        Args: { p_order_id: string; p_sale_id: string };
         Returns: undefined;
       };
     };

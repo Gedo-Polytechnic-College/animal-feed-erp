@@ -34,7 +34,11 @@ export function SalesHistoryClient({
     if (!q) return sales;
     return sales.filter((s) => {
       const customerName = customers.find((c) => c.id === s.customer_id)?.name ?? "";
-      return customerName.toLowerCase().includes(q) || formatDocNumber("S", s.sale_no).toLowerCase().includes(q);
+      return (
+        customerName.toLowerCase().includes(q) ||
+        formatDocNumber("S", s.sale_no).toLowerCase().includes(q) ||
+        s.gov_receipt_no.toLowerCase().includes(q)
+      );
     });
   }, [sales, search, customers]);
 
@@ -54,6 +58,7 @@ export function SalesHistoryClient({
         <TableHeader>
           <TableRow>
             <TableHead>{t("formLabels.saleNo")}</TableHead>
+            <TableHead>{t("formLabels.govReceiptNo")}</TableHead>
             <TableHead>{t("formLabels.date")}</TableHead>
             <TableHead>{t("menuSeller.customers")}</TableHead>
             <TableHead>{t("formLabels.total")}</TableHead>
@@ -66,6 +71,7 @@ export function SalesHistoryClient({
           {filtered.map((s) => (
             <TableRow key={s.id}>
               <TableCell className="font-mono">{formatDocNumber("S", s.sale_no)}</TableCell>
+              <TableCell className="font-mono">{s.gov_receipt_no}</TableCell>
               <TableCell>{formatDate(s.sale_date, locale)}</TableCell>
               <TableCell>{customerById.get(s.customer_id)?.name ?? "—"}</TableCell>
               <TableCell>{Number(s.total_amount).toLocaleString()}</TableCell>

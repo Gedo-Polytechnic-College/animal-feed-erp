@@ -10,21 +10,26 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmationDialog } from "@/components/states/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { saveDraftPurchase, submitPurchase } from "@/lib/purchases/actions";
-import type { Purchase, RawMaterial, Supplier } from "@/lib/supabase/types";
+import type { Purchase, RawMaterial, Supplier, UserRole } from "@/lib/supabase/types";
 
-/** M-03: all purchase fields; Save draft, or Submit and approve (M-06 confirmation). */
+/** M-03: all purchase fields; Save draft, or Submit and approve (M-06 confirmation).
+ * Phase 4.2 item 1: a Main Admin's own purchase is now approved
+ * automatically on submit -- the confirmation no longer claims nobody
+ * may approve their own purchase when the viewer is Main Admin. */
 export function PurchaseForm({
   materials,
   suppliers,
   purchase,
   correctedFromPurchaseId,
   correctedFromLabel,
+  viewerRole,
 }: {
   materials: RawMaterial[];
   suppliers: Supplier[];
   purchase?: Purchase;
   correctedFromPurchaseId?: string;
   correctedFromLabel?: string | null;
+  viewerRole: UserRole;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -194,7 +199,7 @@ export function PurchaseForm({
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title={t("menuManagement.submitAndApprovePurchase")}
-        description={t("app.selfApprovalBlockedNote")}
+        description={viewerRole === "main_admin" ? t("app.mainAdminAutoApprovedNote") : t("app.selfApprovalBlockedNote")}
         confirmLabel={t("buttonsAndActions.submitAndApprove")}
         cancelLabel={t("buttonsAndActions.cancel")}
         onConfirm={handleConfirmSubmit}

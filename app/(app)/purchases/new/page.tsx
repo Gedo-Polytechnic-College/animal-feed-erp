@@ -14,6 +14,11 @@ export default async function NewPurchasePage({
   const t = await getTranslations();
   const supabase = await createClient();
 
+  const { data: auth } = await supabase.auth.getUser();
+  const { data: profile } = auth.user
+    ? await supabase.from("profiles").select("role").eq("id", auth.user.id).single()
+    : { data: null };
+
   const [{ data: materials }, { data: suppliers }] = await Promise.all([
     supabase.from("raw_materials").select("*").eq("active", true).order("name"),
     supabase.from("suppliers").select("*").eq("active", true).order("name"),
@@ -37,6 +42,7 @@ export default async function NewPurchasePage({
         suppliers={(suppliers as Supplier[] | null) ?? []}
         correctedFromPurchaseId={correctedFrom}
         correctedFromLabel={correctedFromLabel}
+        viewerRole={profile?.role ?? "management"}
       />
     </div>
   );

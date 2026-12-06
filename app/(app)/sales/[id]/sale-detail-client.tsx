@@ -95,7 +95,9 @@ export function SaleDetailClient({
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold">{formatDocNumber("S", sale.sale_no)}</h1>
-          <p className="text-sm text-foreground/60">{formatDate(sale.sale_date, locale)}</p>
+          <p className="text-sm text-foreground/60">
+            {formatDate(sale.sale_date, locale)} · {t("formLabels.govReceiptNo")}: {sale.gov_receipt_no}
+          </p>
         </div>
         <Badge status={SALE_STATUS_BADGE[sale.status]}>{t(`app.saleStatus.${sale.status}`)}</Badge>
       </div>

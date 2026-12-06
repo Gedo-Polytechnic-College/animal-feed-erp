@@ -21,7 +21,15 @@ import { useToast } from "@/hooks/use-toast";
 import { createWorker, setWorkerActive, updateWorker } from "@/lib/workers/actions";
 import type { Worker } from "@/lib/supabase/types";
 
-export function WorkersClient({ workers }: { workers: Worker[] }) {
+export function WorkersClient({
+  workers,
+  canWrite,
+  presentIds,
+}: {
+  workers: Worker[];
+  canWrite: boolean;
+  presentIds: string[];
+}) {
   const t = useTranslations();
   const router = useRouter();
   const { toast } = useToast();
@@ -111,13 +119,15 @@ export function WorkersClient({ workers }: { workers: Worker[] }) {
           <option value="active">{t("statusLabels.active")}</option>
           <option value="inactive">{t("statusLabels.inactive")}</option>
         </select>
-        <Button className="ml-auto" onClick={openAdd}>
-          {t("app.addWorker")}
-        </Button>
+        {canWrite && (
+          <Button className="ml-auto" onClick={openAdd}>
+            {t("app.addWorker")}
+          </Button>
+        )}
       </div>
 
       {filtered.length === 0 ? (
-        <EmptyState title={t("app.noWorkersYet")} actionLabel={t("app.addWorker")} onAction={openAdd} />
+        <EmptyState title={t("app.noWorkersYet")} actionLabel={canWrite ? t("app.addWorker") : undefined} onAction={canWrite ? openAdd : undefined} />
       ) : (
         <Table>
           <TableHeader>
@@ -125,7 +135,8 @@ export function WorkersClient({ workers }: { workers: Worker[] }) {
               <TableHead>{t("formLabels.fullName")}</TableHead>
               <TableHead>{t("formLabels.phone")}</TableHead>
               <TableHead>{t("statusLabels.active")}</TableHead>
-              <TableHead />
+              <TableHead>{t("menuProduction.todaysWorkers")}</TableHead>
+              {canWrite && <TableHead />}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -139,15 +150,20 @@ export function WorkersClient({ workers }: { workers: Worker[] }) {
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  <div className="flex justify-end gap-2">
-                    <Button variant="outline" size="sm" onClick={() => openEdit(worker)}>
-                      {t("buttonsAndActions.edit")}
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={() => setToggleTarget(worker)}>
-                      {worker.active ? t("app.deactivateAccount") : t("app.activateAccount")}
-                    </Button>
-                  </div>
+                  {presentIds.includes(worker.id) && <Badge status="approved">{t("statusLabels.active")}</Badge>}
                 </TableCell>
+                {canWrite && (
+                  <TableCell>
+                    <div className="flex justify-end gap-2">
+                      <Button variant="outline" size="sm" onClick={() => openEdit(worker)}>
+                        {t("buttonsAndActions.edit")}
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={() => setToggleTarget(worker)}>
+                        {worker.active ? t("app.deactivateAccount") : t("app.activateAccount")}
+                      </Button>
+                    </div>
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>

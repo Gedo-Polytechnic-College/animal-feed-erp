@@ -54,7 +54,9 @@
     "confirmFinishedGoodsReceipt": "Fudhannaa Oomisha Xumuramee Mirkaneessi",
     "messagesToMainManagement": "Ergaawwan gara Bulchiinsa Olaanaatti",
     "stockAdjustments": "Sirreeffama Kuusaa",
-    "stock": "Kuusaa"
+    "stock": "Kuusaa",
+    "customerOrders": "Customer Orders",
+    "newOrder": "New Order"
   },
   "menuProduction": {
     "productionInventoryDashboard": "Daashboordii Oomishaa fi Kuusaa",
@@ -76,7 +78,9 @@
     "transferHistory": "Seenaa Dabarsaa",
     "stockAndProductionReports": "Gabaasa Kuusaa fi Oomishaa",
     "stockAdjustments": "Sirreeffama Kuusaa",
-    "stockAdjustmentRequest": "Gaaffii Sirreeffama Kuusaa"
+    "stockAdjustmentRequest": "Gaaffii Sirreeffama Kuusaa",
+    "todaysWorkers": "Today's Workers",
+    "sendToSeller": "Send to Seller"
   },
   "menuFormulaManager": {
     "formulas": "Foormulaawwan",
@@ -95,7 +99,8 @@
     "historicalVsCurrentCost": "Baasii Durii fi Baasii Amma Jiru",
     "versionHistory": "Seenaa Fooyya'iinsaa",
     "compareVersions": "Fooyya'iinsaalee Walbira Qabi",
-    "approvedFormula": "Foormulaa Ragga'e"
+    "approvedFormula": "Foormulaa Ragga'e",
+    "newVersion": "New Version"
   },
   "menuManagement": {
     "purchases": "Bittaa",
@@ -144,7 +149,9 @@
     "systemSettings": "Qindaa'inoota Sirnaa",
     "stockTransferResolution": "Furmaata Kuusaa fi Dabarsaa",
     "transferDifferences": "Garaagarummaa Dabarsaa",
-    "openingStock": "Kuusaa Jalqabaa"
+    "openingStock": "Kuusaa Jalqabaa",
+    "minimumStockLevels": "Minimum Stock Levels",
+    "waitingForMe": "Waiting for Me"
   },
   "buttonsAndActions": {
     "save": "Olkaa'i",
@@ -201,7 +208,9 @@
     "recordReceipt": "Fudhannaa galmeessi",
     "recordReturn": "Deebii galmeessi",
     "closeDelivery": "Geessuu cufi",
-    "proposeCloseDelivery": "Geessuu cufuu dhiyeessi"
+    "proposeCloseDelivery": "Geessuu cufuu dhiyeessi",
+    "yes": "Yes",
+    "no": "No"
   },
   "formLabels": {
     "usernameOrEmail": "Maqaa Fayyadamaa ykn Imeelii",
@@ -288,7 +297,9 @@
     "saleNo": "Lakk. Gurgurtaa",
     "purchaseNo": "Lakk. Bittaa",
     "transferNo": "Lakk. Dabarsaa",
-    "location": "Iddoo"
+    "location": "Iddoo",
+    "govReceiptNo": "Government receipt number",
+    "neededByDate": "Needed by"
   },
   "statusLabels": {
     "draft": "Wixinee",
@@ -528,6 +539,7 @@
     "myPurchasesWaitingTab": "Fayyadamaa 5 Eegaa Jira",
     "myPurchasesRejectedTab": "Kufame",
     "adminOverrideNote": "Bittaa kana ati uumte — ofii keetiin xumuruun akka Murtii Bulchaa Sirnaatti galmaa'a.",
+    "mainAdminAutoApprovedNote": "This purchase is created and approved by you immediately — no separate approval step.",
     "selfApprovalBlockedNote": "Namni kamiyyuu bittaa ofii isaa raggaasuu hin danda'u.",
     "correctedCopyOfLabel": "Garagalcha sirreeffame kan",
     "receiptTab": "Fudhannaa",
@@ -705,6 +717,37 @@
     "voidDecisionDialogBody": "Gaaffii haqamuu kana irratti murtii kee galmeessi.",
     "voidDecisionRecorded": "Murtiin haqamuu galmaa'eera",
     "voidRequestSubmitted": "Gaaffiin haqamuu ergameera",
-    "voidRequestTitle": "Gaaffii Haqamuu"
+    "voidRequestTitle": "Gaaffii Haqamuu",
+    "minimumKgLabel": "Minimum (kg)",
+    "minimumBagsLabel": "Minimum (bags)",
+    "runningLowTitle": "Running low",
+    "noLowStockWarnings": "Nothing is running low",
+    "orderStatus": {
+      "open": "Open",
+      "fulfilled": "Fulfilled",
+      "cancelled": "Cancelled"
+    },
+    "noCustomerOrdersYet": "No customer orders yet",
+    "cancelOrderTitle": "Cancel order",
+    "orderCancelledTitle": "Order cancelled",
+    "openOrdersCount": "{n} open order(s)",
+    "fulfillOrderPromptTitle": "Link this sale to an order?",
+    "fulfillOrderPromptBody": "This sale may fulfill an open order for this customer and product. Link it?",
+    "noAttendanceRecordedTodayNote": "No attendance recorded for today yet.",
+    "workersFromAttendanceNote": "Workers come from today's attendance, not picked per batch.",
+    "attendanceOnceDailyNote": "Pick everyone present today. Saving again replaces today's whole list.",
+    "nothingWaitingTitle": "Nothing is waiting for your decision",
+    "waitingCategory": {
+      "purchase": "Purchase approval",
+      "price_proposal": "Price proposal",
+      "void_request": "Void request",
+      "stock_adjustment": "Stock adjustment",
+      "held_batch": "Held batch (variance)",
+      "return_to_verify": "Return to verify"
+    },
+    "newPurchaseLabel": "New purchase",
+    "todaysSalesTitle": "Today's sales",
+    "todaysSalesSummary": "{n} sale(s), {total} total",
+    "todaysWorkersCount": "{n} worker(s) present today"
   }
 }

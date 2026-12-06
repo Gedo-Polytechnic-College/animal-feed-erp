@@ -30,7 +30,7 @@ select set_config('request.jwt.claims', json_build_object('sub', current_setting
 -- Sale 1: not yet handed over when the void is requested.
 select set_config(
   'test.sale1',
-  (select public.save_sale(current_setting('test.customer_id')::uuid, jsonb_build_array(jsonb_build_object('product_id', current_setting('test.product_id')::uuid, 'bags', 10)), 'cash', p_payment_method => 'cash')::text),
+  (select public.save_sale(current_setting('test.customer_id')::uuid, jsonb_build_array(jsonb_build_object('product_id', current_setting('test.product_id')::uuid, 'bags', 10)), 'cash', p_payment_method => 'cash', p_gov_receipt_no => 'GRN-027-1')::text),
   false
 );
 select set_config(
@@ -96,7 +96,7 @@ select throws_ok(
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.seller_id'), 'role', 'authenticated')::text, true);
 select set_config(
   'test.sale2',
-  (select public.save_sale(current_setting('test.customer_id')::uuid, jsonb_build_array(jsonb_build_object('product_id', current_setting('test.product_id')::uuid, 'bags', 8)), 'cash', p_payment_method => 'cash')::text),
+  (select public.save_sale(current_setting('test.customer_id')::uuid, jsonb_build_array(jsonb_build_object('product_id', current_setting('test.product_id')::uuid, 'bags', 8)), 'cash', p_payment_method => 'cash', p_gov_receipt_no => 'GRN-027-2')::text),
   false
 );
 select set_config(
