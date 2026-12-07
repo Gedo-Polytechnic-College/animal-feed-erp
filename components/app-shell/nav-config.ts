@@ -70,7 +70,6 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/finished-goods", labelKey: "menuProduction.finishedGoods", icon: Boxes },
     { href: "/orders", labelKey: "menuSeller.customerOrders", icon: ClipboardCheck },
     { href: "/stock-adjustments", labelKey: "menuProduction.stockAdjustments", icon: SlidersHorizontal },
-    { href: "/reports", labelKey: "navigationGeneral.reports", icon: BarChart3 },
     { href: "/messages", labelKey: "navigationGeneral.messages", icon: MessageSquare },
   ],
   formula: [
@@ -83,7 +82,6 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/formulas/nutrition", labelKey: "menuFormulaManager.nutrition", icon: Leaf },
     { href: "/formulas/versions", labelKey: "menuFormulaManager.versionHistory", icon: History },
     { href: "/raw-materials/stock", labelKey: "menuProduction.rawMaterialStock", icon: Boxes },
-    { href: "/reports", labelKey: "navigationGeneral.reports", icon: BarChart3 },
     { href: "/messages", labelKey: "navigationGeneral.messages", icon: MessageSquare },
   ],
   management: [
@@ -97,7 +95,6 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/prices/history", labelKey: "menuManagement.priceHistory", icon: History },
     { href: "/main-management/workers", labelKey: "menuMainManagement.workers", icon: Users },
     { href: "/orders", labelKey: "menuSeller.customerOrders", icon: ClipboardCheck },
-    { href: "/reports", labelKey: "navigationGeneral.reports", icon: BarChart3 },
     { href: "/audit-log", labelKey: "menuManagement.auditLog", icon: ShieldCheck },
     { href: "/messages", labelKey: "navigationGeneral.messages", icon: MessageSquare },
   ],

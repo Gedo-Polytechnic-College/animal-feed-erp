@@ -12,10 +12,14 @@
  *    submit_purchase (0028_purchase_core_functions.sql) both require role in
  *    ('management', 'main_admin'); submitting counts as the creator's own
  *    approval, so it lands "Waiting for User 5" (main_admin), never self-approved.
- *  - /reports and /audit-log: no page has been built for management yet in
- *    this phase (no app/(app)/reports gate for management, no app/(app)/audit-log
- *    directory at all) -- both fall through to the catch-all "Not built yet"
- *    (ComingSoon) stub. Asserted as such rather than asserting real content.
+ *  - /reports: hidden from management's own menu (nav-config.ts) until Phase 6
+ *    builds its report; canAccessPath now returns false for this role/path, so
+ *    route-guard.ts sends a direct hit to /access-denied rather than the page's
+ *    own ComingSoon stub.
+ *  - /audit-log: no page has been built for management yet in this phase (no
+ *    app/(app)/audit-log directory at all) -- falls through to the catch-all
+ *    "Not built yet" (ComingSoon) stub. Asserted as such rather than asserting
+ *    real content.
  *
  * Tests run serially in one worker (not fullyParallel's default) so the
  * `currentPassword` captured in the first test can be reused by the rest.
@@ -87,16 +91,15 @@ test.describe("Management", () => {
     await expect(page.getByRole("heading", { name: "Price History" })).toBeVisible();
   });
 
-  test("can open the reports page (not yet built for this role)", async ({ page }) => {
+  test("reports page is hidden from this role until Phase 6", async ({ page }) => {
     await signIn(page);
     await page.goto("/reports");
-    // app/(app)/reports/page.tsx only renders real report data for seller
-    // and main_admin; every other role (management included) gets the
-    // "Not built yet" stub -- asserted here rather than fabricated report
-    // content. (Not matching on the "Reports" label text itself: it also
-    // appears, identically, on the always-visible sidebar nav link.)
-    await expect(page.getByText("Not built yet")).toBeVisible();
-    await expect(page.getByText("This screen is part of a later phase.")).toBeVisible();
+    // /reports was removed from management's menu (nav-config.ts) in Phase
+    // 4.2, so canAccessPath now returns false for this role/path and
+    // route-guard.ts redirects a direct hit to /access-denied, instead of
+    // rendering the page's own ComingSoon stub as it used to.
+    await expect(page).toHaveURL(/\/access-denied$/);
+    await expect(page.getByText("Access denied")).toBeVisible();
   });
 
   test("can open the audit log page (not yet built for this role)", async ({ page }) => {

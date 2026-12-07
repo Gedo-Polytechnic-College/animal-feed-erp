@@ -93,3 +93,11 @@ describe("canAccessPath: Phase 4.1 stock-visibility screens", () => {
     }
   });
 });
+
+describe("canAccessPath: Phase 4.2 reports visibility", () => {
+  it("/reports is seller and main_admin only (hidden for production/formula/management until Phase 6)", () => {
+    for (const role of ALL_ROLES) {
+      expect(canAccessPath(role, "/reports")).toBe(role === "seller" || role === "main_admin");
+    }
+  });
+});

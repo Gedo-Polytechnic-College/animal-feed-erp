@@ -203,7 +203,7 @@ async function SellerDashboard() {
       <h1 className="text-xl font-semibold">{t("navigationGeneral.dashboard")}</h1>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <HomeActionButton href="/sales/new" label={t("menuSeller.newSale")} icon={ShoppingCart} />
-        <HomeActionButton href="/sales" label={t("app.receivePaymentTitle")} icon={Wallet} />
+        <HomeActionButton href="/customers/debts" label={t("app.receivePaymentTitle")} icon={Wallet} />
         <HomeActionButton href="/transfers/incoming" label={t("menuSeller.incomingTransfers")} icon={Truck} badge={incomingList.length} />
         <HomeActionButton href="/orders/new" label={t("menuSeller.newOrder")} icon={ClipboardCheck} />
       </div>
@@ -279,7 +279,6 @@ async function ManagementDashboard({ profileId }: { profileId: string }) {
       <h1 className="text-xl font-semibold">{t("navigationGeneral.dashboard")}</h1>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <HomeActionButton href="/prices" label={t("menuManagement.proposePrice")} icon={Tag} />
-        <HomeActionButton href="/reports" label={t("navigationGeneral.reports")} icon={BarChart3} />
         <HomeActionButton href="/main-management/workers" label={t("menuMainManagement.workers")} icon={Users} />
       </div>
       <LowStockCard />
