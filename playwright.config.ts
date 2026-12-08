@@ -66,8 +66,13 @@ export default defineConfig({
       use: { browserName: "chromium" },
     },
     {
+      // reports/dashboard/messages span multiple roles rather than
+      // following one role end to end, and auditor.spec.ts activates
+      // its account via a cross-role (Main Admin) UI flow first -- same
+      // shared-state shape as cross-cutting.spec.ts, so they run
+      // through the same race-safe sign-in helpers in the same project.
       name: "cross-cutting",
-      testMatch: /e2e\/cross-cutting\.spec\.ts/,
+      testMatch: /e2e\/(cross-cutting|reports|dashboard|auditor|messages)\.spec\.ts/,
       use: { browserName: "chromium" },
     },
     // Run alone (npm run e2e:idle), never together with the rest: it

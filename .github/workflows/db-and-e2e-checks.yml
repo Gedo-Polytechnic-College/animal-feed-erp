@@ -1,0 +1,117 @@
+name: DB and E2E checks
+
+# Manual only (saves free CI minutes). Both jobs run against a fresh,
+# disposable local Supabase stack started inside the runner -- never the
+# dev project, never production, and no secrets for either are referenced
+# anywhere in this file.
+on:
+  workflow_dispatch:
+
+jobs:
+  migration-replay:
+    name: Migration replay + full pgTAP suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      # `supabase start` applies supabase/migrations/*.sql to a brand-new
+      # local Postgres as part of bringing the stack up; `db reset` repeats
+      # that explicitly so a migration failure shows up as its own failed
+      # step rather than being buried inside `start`'s own output. Proves
+      # every file in supabase/migrations/ (0000_extensions.sql through
+      # the current highest-numbered migration) applies cleanly, in
+      # order, to a genuinely empty database -- not the long-lived dev
+      # project.
+      - name: Start local Supabase stack and apply all migrations
+        run: |
+          supabase start
+          supabase db reset
+
+      # Runs supabase/tests/*.sql, including test 038 (the PUBLIC/anon
+      # EXECUTE-grant sweep added by the security-hardening pass) -- so the
+      # safety net is proven on a fresh database too, not only the dev
+      # project it has run against so far. `supabase test db` needs
+      # Docker, which is already running here (unlike scripts/run-pgtap-
+      # tests.ts, which exists specifically to avoid Docker for local dev
+      # on a low-RAM machine).
+      - name: Run full pgTAP suite
+        run: supabase test db
+
+      - name: Stop local stack
+        if: always()
+        run: supabase stop
+
+  e2e:
+    name: E2E suite
+    runs-on: ubuntu-latest
+    # Independent job -- its own fresh runner, so it starts its own stack
+    # rather than sharing migration-replay's containers (GitHub Actions
+    # jobs don't share runner state). Still gated behind migration-replay
+    # so a broken migration fails fast before e2e spends CI minutes on it.
+    needs: migration-replay
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm ci
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start local Supabase stack and apply all migrations
+        run: |
+          supabase start
+          supabase db reset
+
+      # Exports the local stack's own generated URL/keys as env vars
+      # (API_URL, ANON_KEY, SERVICE_ROLE_KEY, ...). These are per-run,
+      # disposable credentials for a throwaway container -- not secrets in
+      # any meaningful sense, and never the dev/production project's
+      # credentials. Verify the exact var names against this command's
+      # output on first run (CLI versions have changed this casing before).
+      - name: Export local stack connection details
+        run: supabase status -o env >> "$GITHUB_ENV"
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      # e2e/global-setup.ts and scripts/e2e-seed-accounts.ts both refuse to
+      # run against the dev or production project refs (see those files);
+      # the local stack's http://127.0.0.1:<port> URL matches neither, so
+      # this is allowed. SUPABASE_DB_URL lets the seed script widen
+      # profiles.user_no's CHECK constraint (1-6 live) to 1-12 on this
+      # disposable stack only -- see that script's header comment.
+      - name: Seed e2e test accounts (user_no 7-12) against the local stack
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+          SUPABASE_DB_URL: ${{ env.DB_URL }}
+        run: npx tsx scripts/e2e-seed-accounts.ts
+
+      - name: Build and start the app against the local stack
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.ANON_KEY }}
+          NEXT_PUBLIC_SITE_URL: http://localhost:3100
+        run: |
+          npm run build
+          npm run start -- -p 3100 &
+          npx wait-on http://localhost:3100
+
+      - name: Run e2e suite
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+        run: npm run e2e:main
+
+      - name: Stop local stack
+        if: always()
+        run: supabase stop

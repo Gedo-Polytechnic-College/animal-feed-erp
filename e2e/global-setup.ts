@@ -1,13 +1,17 @@
 /**
  * Runs once before the e2e suite. Resets each e2e_* test account to a
  * known, repeatable state (its password from .env.e2e.local,
- * must_change_password = true, lockout cleared) so `npm run e2e` is
- * idempotent across repeated runs, regardless of what a previous run
- * left behind. Dev project only -- refuses anything else.
+ * must_change_password = true, lockout cleared; e2e_auditor additionally
+ * reset to inactive with access_until cleared, since auditor.spec.ts
+ * activates it via the UI) so `npm run e2e` is idempotent across
+ * repeated runs, regardless of what a previous run left behind.
+ * Allowlist guard (lib/shared/local-only-guard.ts): runs only when
+ * NEXT_PUBLIC_SUPABASE_URL's host is localhost/127.0.0.1 -- the
+ * disposable local/CI Supabase stack. Everything else is refused,
+ * including the dev project and any other *.supabase.co project.
  */
 import { createClient } from "@supabase/supabase-js";
-
-const DEV_PROJECT_REF = "ipycqsamyzfhtiwdcrfh";
+import { isLocalOnlyUrl } from "../lib/shared/local-only-guard";
 
 const ACCOUNTS = [
   { username: "e2e_seller", envVar: "E2E_SELLER_PASSWORD" },
@@ -16,6 +20,7 @@ const ACCOUNTS = [
   { username: "e2e_management", envVar: "E2E_MANAGEMENT_PASSWORD" },
   { username: "e2e_mainadmin", envVar: "E2E_MAINADMIN_PASSWORD" },
   { username: "e2e_lockout_throwaway", envVar: "E2E_LOCKOUT_PASSWORD" },
+  { username: "e2e_auditor", envVar: "E2E_AUDITOR_PASSWORD" },
 ];
 
 export default async function globalSetup() {
@@ -48,9 +53,11 @@ export default async function globalSetup() {
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
     throw new Error("Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local first.");
   }
-  const projectRef = new URL(SUPABASE_URL).hostname.split(".")[0];
-  if (projectRef !== DEV_PROJECT_REF) {
-    throw new Error(`Refusing to run: this project (${projectRef}) is not the dev project (${DEV_PROJECT_REF}).`);
+  if (!isLocalOnlyUrl(SUPABASE_URL)) {
+    throw new Error(
+      `Refusing to run: NEXT_PUBLIC_SUPABASE_URL (${SUPABASE_URL}) is not a localhost/127.0.0.1 ` +
+        "stack. This suite only ever runs against the disposable local/CI Supabase stack.",
+    );
   }
 
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
@@ -75,10 +82,20 @@ export default async function globalSetup() {
     const { error: pwError } = await admin.auth.admin.updateUserById(profile.id, { password });
     if (pwError) throw pwError;
 
-    const { error: profileError } = await admin
-      .from("profiles")
-      .update({ must_change_password: true, failed_attempts: 0, locked_until: null })
-      .eq("id", profile.id);
+    const resetFields: Record<string, unknown> = {
+      must_change_password: true,
+      failed_attempts: 0,
+      locked_until: null,
+    };
+    // auditor.spec.ts activates this account via the UI; reset it back
+    // to inactive/no-end-date at the start of every run so that test
+    // starts from the same state it asserts on, every time.
+    if (account.username === "e2e_auditor") {
+      resetFields.active = false;
+      resetFields.access_until = null;
+    }
+
+    const { error: profileError } = await admin.from("profiles").update(resetFields).eq("id", profile.id);
     if (profileError) throw profileError;
   }
 

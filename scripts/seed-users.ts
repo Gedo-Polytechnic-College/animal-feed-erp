@@ -35,6 +35,27 @@ if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
   process.exit(1);
 }
 
+/**
+ * Dev seeding stays unguarded (safe -- idempotent, skips existing users).
+ * Seeding production is opt-in: set PRODUCTION_PROJECT_REF to the
+ * production project's ref and this refuses to run unless
+ * NEXT_PUBLIC_SUPABASE_URL's project matches it exactly -- catches the
+ * "forgot to switch .env.local off dev" mistake before it creates real
+ * accounts in the wrong place.
+ */
+const PRODUCTION_PROJECT_REF = process.env.PRODUCTION_PROJECT_REF;
+if (PRODUCTION_PROJECT_REF) {
+  const match = SUPABASE_URL.match(/^https:\/\/([a-z0-9]+)\.supabase\.co/);
+  const projectRef = match?.[1];
+  if (projectRef !== PRODUCTION_PROJECT_REF) {
+    console.error(
+      `Refusing to seed: NEXT_PUBLIC_SUPABASE_URL's project (${projectRef ?? "unparseable"}) does not match ` +
+        `PRODUCTION_PROJECT_REF (${PRODUCTION_PROJECT_REF}).`,
+    );
+    process.exit(1);
+  }
+}
+
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
 });

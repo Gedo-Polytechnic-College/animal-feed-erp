@@ -10,7 +10,7 @@ Next.js (App Router) + TypeScript + Tailwind + Supabase. See `docs/Technical_Spe
 
 ## Setup
 
-1. Create a Supabase project (development and production are separate projects — never run `seed` or the pgTAP tests against production).
+1. Create a Supabase project (development and production are separate projects — never run `seed` or pgTAP against production casually — the only exception is the supervised first-day steps in `docs/DEPLOYMENT.md`).
 2. `npx supabase login`, then `npx supabase link --project-ref <your-project-ref>`.
 3. Copy `.env.example` to `.env.local` and fill in the three Supabase values (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) from **Settings → API Keys**.
    - **If any value contains a `#`:** wrap it in double quotes (`SUPABASE_SERVICE_ROLE_KEY="abc#def"`), e.g. `KEY="value"` not `KEY=value`. `.env.local` is parsed like a shell/dotenv file, where an unquoted `#` starts a comment and silently truncates everything after it — this cost real debugging time once already. The same rule applies to any other env var you add here, including `SUPABASE_DB_PASSWORD` below.

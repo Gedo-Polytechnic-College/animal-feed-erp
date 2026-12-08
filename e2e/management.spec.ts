@@ -12,10 +12,9 @@
  *    submit_purchase (0028_purchase_core_functions.sql) both require role in
  *    ('management', 'main_admin'); submitting counts as the creator's own
  *    approval, so it lands "Waiting for User 5" (main_admin), never self-approved.
- *  - /reports: hidden from management's own menu (nav-config.ts) until Phase 6
- *    builds its report; canAccessPath now returns false for this role/path, so
- *    route-guard.ts sends a direct hit to /access-denied rather than the page's
- *    own ComingSoon stub.
+ *  - /reports: reachable by every role since Phase 6 item 1 -- see
+ *    e2e/reports.spec.ts for management's actual report content and the
+ *    period filter, covered there once for all 6 roles rather than here.
  *  - /audit-log: no page has been built for management yet in this phase (no
  *    app/(app)/audit-log directory at all) -- falls through to the catch-all
  *    "Not built yet" (ComingSoon) stub. Asserted as such rather than asserting
@@ -89,17 +88,6 @@ test.describe("Management", () => {
     await signIn(page);
     await page.goto("/prices/history");
     await expect(page.getByRole("heading", { name: "Price History" })).toBeVisible();
-  });
-
-  test("reports page is hidden from this role until Phase 6", async ({ page }) => {
-    await signIn(page);
-    await page.goto("/reports");
-    // /reports was removed from management's menu (nav-config.ts) in Phase
-    // 4.2, so canAccessPath now returns false for this role/path and
-    // route-guard.ts redirects a direct hit to /access-denied, instead of
-    // rendering the page's own ComingSoon stub as it used to.
-    await expect(page).toHaveURL(/\/access-denied$/);
-    await expect(page.getByText("Access denied")).toBeVisible();
   });
 
   test("can open the audit log page (not yet built for this role)", async ({ page }) => {
