@@ -91,6 +91,12 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/purchases/mine", labelKey: "menuManagement.mySubmittedPurchases", icon: ScrollText },
     { href: "/suppliers", labelKey: "menuManagement.suppliers", icon: Building2 },
     { href: "/finished-goods", labelKey: "menuProduction.finishedGoods", icon: Boxes },
+    // Phase 6B: low-stock notifications go to Production, Management and
+    // Main Admin (spec bullet), so Management needs somewhere to land on
+    // one -- the same read-only screen Production/Formula/Auditor already
+    // use. Pending confirmation: not itself named in spec section 3's menu
+    // list for Management.
+    { href: "/raw-materials/stock", labelKey: "menuProduction.rawMaterialStock", icon: Boxes },
     { href: "/formulas/cost-analysis", labelKey: "menuFormulaManager.costAnalysis", icon: Calculator },
     { href: "/prices", labelKey: "menuManagement.sellingPrices", icon: Tag },
     { href: "/prices/history", labelKey: "menuManagement.priceHistory", icon: History },
@@ -141,7 +147,10 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/formulas", labelKey: "menuFormulaManager.formulas", icon: FlaskConical },
     { href: "/formulas/cost-analysis", labelKey: "menuFormulaManager.costAnalysis", icon: Calculator },
     { href: "/prices/history", labelKey: "menuManagement.priceHistory", icon: History },
-    { href: "/messages", labelKey: "navigationGeneral.messages", icon: MessageSquare },
+    // Phase 6B: Messages (C9) names Users 1-4 and Main Admin only -- the
+    // auditor is never a sender or a recipient, and the spec is silent
+    // on this role for messaging, so it defaults to no access (pending
+    // confirmation) rather than a guess either way.
   ],
 };
 

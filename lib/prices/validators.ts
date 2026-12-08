@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { overrideReasonSchema } from "@/lib/shared/override-reason";
 
 /** M-09. Q6: a standard price (customer_id omitted) or a special
  * customer price (customer_id given) go through the same proposal. */
@@ -18,7 +19,7 @@ export const decidePriceProposalSchema = z
     proposal_id: z.string().uuid(),
     approved: z.boolean(),
     decision_reason: z.string().trim().max(2000).optional().nullable(),
-    override_reason: z.string().trim().max(2000).optional().nullable(),
+    override_reason: overrideReasonSchema,
   })
   .refine((v) => v.approved || (v.decision_reason && v.decision_reason.length > 0), {
     message: "A reason is required to reject a proposal.",

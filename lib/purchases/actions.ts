@@ -1,6 +1,7 @@
 "use server";
 
 import { requireRole } from "@/lib/auth/require-role";
+import { overrideReasonSchema } from "@/lib/shared/override-reason";
 import {
   purchaseDraftSchema,
   rejectPurchaseSchema,
@@ -58,10 +59,14 @@ export async function submitPurchase(purchaseId: string): Promise<ActionResult> 
 
 /** MM-04/M-04: approve; overrideReason is only honoured for an Admin override (own purchase). */
 export async function approvePurchase(purchaseId: string, overrideReason?: string): Promise<ActionResult> {
+  const parsed = overrideReasonSchema.safeParse(overrideReason ?? null);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid input." };
+  }
   const { supabase } = await requireRole(["management", "main_admin"]);
   const { error } = await supabase.rpc("approve_purchase", {
     p_purchase_id: purchaseId,
-    p_override_reason: overrideReason ?? null,
+    p_override_reason: parsed.data ?? null,
   });
   if (error) return { error: error.message };
   return { ok: true };

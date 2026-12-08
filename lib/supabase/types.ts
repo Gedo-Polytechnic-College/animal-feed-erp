@@ -676,6 +676,33 @@ export type CustomerBalance = {
   oldest_unpaid_sale_date: string | null;
 };
 
+export type Message = {
+  id: string;
+  sender_id: string;
+  parent_message_id: string | null;
+  body: string;
+  created_at: string;
+};
+
+export type MessageRecipient = {
+  id: string;
+  message_id: string;
+  recipient_id: string;
+  read_at: string | null;
+};
+
+export type NotificationType = "message" | "waiting_for_me" | "low_stock";
+
+export type Notification = {
+  id: string;
+  recipient_id: string;
+  type: NotificationType;
+  reference_type: string;
+  reference_id: string;
+  read_at: string | null;
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -927,6 +954,24 @@ export type Database = {
       };
       stock_adjustments: {
         Row: StockAdjustment;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      messages: {
+        Row: Message;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      message_recipients: {
+        Row: MessageRecipient;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      notifications: {
+        Row: Notification;
         Insert: never;
         Update: never;
         Relationships: [];
@@ -1289,6 +1334,22 @@ export type Database = {
       fulfill_customer_order: {
         Args: { p_order_id: string; p_sale_id: string };
         Returns: undefined;
+      };
+      send_message: {
+        Args: { p_body: string; p_recipient_ids: string[]; p_parent_message_id?: string | null };
+        Returns: string;
+      };
+      mark_message_read: {
+        Args: { p_message_id: string };
+        Returns: undefined;
+      };
+      mark_notification_read: {
+        Args: { p_notification_id: string };
+        Returns: undefined;
+      };
+      get_main_admin_id: {
+        Args: Record<string, never>;
+        Returns: string | null;
       };
     };
   };

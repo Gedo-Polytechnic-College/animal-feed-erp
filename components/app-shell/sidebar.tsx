@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 /** Phase 4.2 item 8, your answer 3: desktop shows the same primary
  * items as mobile, plus "More" -- nothing removed, just moved. */
-export function Sidebar({ role }: { role: UserRole }) {
+export function Sidebar({ role, unreadMessageCount }: { role: UserRole; unreadMessageCount?: number }) {
   const pathname = usePathname();
   const t = useTranslations();
   const items = ROLE_NAV_ITEMS[role];
@@ -40,6 +40,11 @@ export function Sidebar({ role }: { role: UserRole }) {
             >
               <Icon className="h-4 w-4 shrink-0" />
               <span className="truncate">{t(item.labelKey)}</span>
+              {item.href === "/messages" && !!unreadMessageCount && (
+                <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-status-error px-1 text-xs font-semibold text-white">
+                  {unreadMessageCount}
+                </span>
+              )}
             </Link>
           );
         })}

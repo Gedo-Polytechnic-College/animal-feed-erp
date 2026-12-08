@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { OverrideReasonField } from "@/components/shared/override-reason-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -195,12 +196,10 @@ export function FormulaBuilderClient({
       {role === "main_admin" && (
         <Card>
           <CardContent className="flex flex-col gap-1.5 pt-6">
-            <Label htmlFor="override-reason">{t("app.overrideReason")}</Label>
-            <Input
-              id="override-reason"
+            <OverrideReasonField
               value={overrideReason}
-              onChange={(e) => setOverrideReason(e.target.value)}
-              placeholder={t("app.adminOverrideApprovalNote")}
+              onChange={setOverrideReason}
+              note={t("app.adminOverrideApprovalNote")}
             />
           </CardContent>
         </Card>

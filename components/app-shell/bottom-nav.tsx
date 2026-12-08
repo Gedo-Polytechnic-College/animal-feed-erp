@@ -8,7 +8,7 @@ import type { UserRole } from "@/lib/supabase/types";
 import { MOBILE_PRIMARY_COUNT, ROLE_NAV_ITEMS } from "./nav-config";
 import { cn } from "@/lib/utils";
 
-export function BottomNav({ role }: { role: UserRole }) {
+export function BottomNav({ role, unreadMessageCount }: { role: UserRole; unreadMessageCount?: number }) {
   const pathname = usePathname();
   const t = useTranslations();
   const items = ROLE_NAV_ITEMS[role];
@@ -25,10 +25,15 @@ export function BottomNav({ role }: { role: UserRole }) {
             key={item.href}
             href={item.href}
             className={cn(
-              "flex flex-1 flex-col items-center gap-1 py-2 text-xs",
+              "relative flex flex-1 flex-col items-center gap-1 py-2 text-xs",
               active ? "text-primary" : "text-foreground/60",
             )}
           >
+            {item.href === "/messages" && !!unreadMessageCount && (
+              <span className="absolute right-3 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-[10px] font-semibold text-white">
+                {unreadMessageCount}
+              </span>
+            )}
             <Icon className="h-5 w-5" />
             <span className="truncate px-1">{t(item.labelKey)}</span>
           </Link>

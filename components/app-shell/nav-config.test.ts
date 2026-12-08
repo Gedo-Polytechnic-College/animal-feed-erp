@@ -73,9 +73,10 @@ describe("canAccessPath: Phase 4.1 stock-visibility screens", () => {
     }
   });
 
-  it("/raw-materials/stock is production, formula, main_admin and the auditor (read-only)", () => {
+  it("/raw-materials/stock is production, formula, management, main_admin and the auditor (read-only)", () => {
     for (const role of ALL_ROLES) {
-      const expected = role === "production" || role === "formula" || role === "main_admin" || role === "auditor";
+      const expected =
+        role === "production" || role === "formula" || role === "management" || role === "main_admin" || role === "auditor";
       expect(canAccessPath(role, "/raw-materials/stock")).toBe(expected);
       expect(canAccessPath(role, "/raw-materials/stock/some-id")).toBe(expected);
     }

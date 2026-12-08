@@ -43,6 +43,7 @@ export function SaleDetailClient({
   returns,
   refunds,
   role,
+  viewerId,
 }: {
   sale: Sale;
   balance: number;
@@ -55,6 +56,7 @@ export function SaleDetailClient({
   returns: Return[];
   refunds: Refund[];
   role: string | undefined;
+  viewerId: string | undefined;
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -262,6 +264,7 @@ export function SaleDetailClient({
           <DecideVoidDialog
             voidRequestId={voidRequest.id}
             approved={voidDecision ?? true}
+            isOwnRequest={voidRequest.requested_by === viewerId}
             open={voidDecision !== null}
             onOpenChange={(open) => !open && setVoidDecision(null)}
           />

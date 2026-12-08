@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDate } from "@/lib/i18n/format-date";
 import { formatDocNumber } from "@/lib/shared/doc-number";
+import { OverrideReasonField } from "@/components/shared/override-reason-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -251,11 +252,11 @@ export function PurchaseDetailClient({
         <Card>
           <CardContent className="flex flex-col gap-3 pt-6">
             {canOverride && (
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="override-reason">{t("app.overrideReason")}</Label>
-                <p className="text-xs text-foreground/60">{t("app.adminOverrideNote")}</p>
-                <Input id="override-reason" value={overrideReason} onChange={(e) => setOverrideReason(e.target.value)} />
-              </div>
+              <OverrideReasonField
+                value={overrideReason}
+                onChange={setOverrideReason}
+                note={t("app.adminOverrideNote")}
+              />
             )}
             <div className="flex gap-2">
               <Button

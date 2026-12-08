@@ -1,6 +1,7 @@
 "use server";
 
 import { requireRole } from "@/lib/auth/require-role";
+import { overrideReasonSchema } from "@/lib/shared/override-reason";
 import {
   saveFormulaDraftSchema,
   ingredientNutrientsSchema,
@@ -104,10 +105,14 @@ export async function approveFormulaVersion(
   formulaVersionId: string,
   overrideReason?: string,
 ): Promise<ActionResult> {
+  const parsed = overrideReasonSchema.safeParse(overrideReason ?? null);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid input." };
+  }
   const { supabase } = await requireRole(["formula", "main_admin"]);
   const { error } = await supabase.rpc("approve_version", {
     p_formula_version_id: formulaVersionId,
-    p_override_reason: overrideReason ?? null,
+    p_override_reason: parsed.data ?? null,
   });
   if (error) return { error: error.message };
   return { ok: true };

@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { OverrideReasonField } from "@/components/shared/override-reason-field";
 import { useToast } from "@/hooks/use-toast";
 import { decidePriceProposal } from "@/lib/prices/actions";
 import type { PriceProposal } from "@/lib/supabase/types";
@@ -70,12 +71,16 @@ export function DecidePriceDialog({
             {isOwnProposal ? t("app.adminOverrideReasonBody") : t("app.priceDecisionDialogBody")}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="price-decision-reason">
-            {t("formLabels.reason")} {(!approved || isOwnProposal) && <span aria-hidden>*</span>}
-          </Label>
-          <Input id="price-decision-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
-        </div>
+        {isOwnProposal ? (
+          <OverrideReasonField value={reason} onChange={setReason} id="price-decision-reason" />
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="price-decision-reason">
+              {t("formLabels.reason")} {!approved && <span aria-hidden>*</span>}
+            </Label>
+            <Input id="price-decision-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+          </div>
+        )}
         {error && <p className="text-sm text-status-error">{error}</p>}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>

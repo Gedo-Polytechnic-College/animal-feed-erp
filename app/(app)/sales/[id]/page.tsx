@@ -70,6 +70,7 @@ export default async function SaleDetailPage({ params }: { params: Promise<{ id:
       returns={(returns ?? []) as Return[]}
       refunds={(refunds ?? []) as Refund[]}
       role={profile?.role}
+      viewerId={auth.user?.id}
     />
   );
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { overrideReasonSchema } from "@/lib/shared/override-reason";
 
 export const saleLineInputSchema = z.object({
   product_id: z.string().uuid(),
@@ -83,7 +84,7 @@ export const decideVoidSchema = z
     void_request_id: z.string().uuid(),
     approved: z.boolean(),
     decision_reason: z.string().trim().min(1, "A decision reason is required."),
-    override_reason: z.string().trim().max(2000).optional().nullable(),
+    override_reason: overrideReasonSchema,
   })
   .transform((v) => v);
 

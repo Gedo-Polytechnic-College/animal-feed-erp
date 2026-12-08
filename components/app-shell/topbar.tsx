@@ -23,10 +23,12 @@ export function Topbar({
   username,
   roleLabel,
   language,
+  unreadNotificationCount,
 }: {
   username: string;
   roleLabel: string;
   language: AppLanguage;
+  unreadNotificationCount?: number;
 }) {
   const router = useRouter();
   const t = useTranslations();
@@ -63,9 +65,14 @@ export function Topbar({
           </button>
         </div>
 
-        <Button variant="ghost" size="icon" asChild>
+        <Button variant="ghost" size="icon" asChild className="relative">
           <Link href="/notifications" aria-label={t("navigationGeneral.notifications")}>
             <Bell className="h-5 w-5" />
+            {!!unreadNotificationCount && (
+              <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-[10px] font-semibold text-white">
+                {unreadNotificationCount}
+              </span>
+            )}
           </Link>
         </Button>
 

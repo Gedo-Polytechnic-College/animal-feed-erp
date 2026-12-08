@@ -25,6 +25,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const settings = await getAppSettings(supabase);
   const t = await getTranslations();
 
+  // Phase 6B: unread counts for the sidebar's Messages badge and the
+  // topbar bell -- two different counts, since a message you haven't
+  // read and a notification you haven't dismissed aren't the same thing
+  // (mark_message_read and mark_notification_read are separate RPCs).
+  const [{ count: unreadMessageCount }, { count: unreadNotificationCount }] = await Promise.all([
+    supabase.from("message_recipients").select("*", { count: "exact", head: true }).eq("recipient_id", profile.id).is("read_at", null),
+    supabase.from("notifications").select("*", { count: "exact", head: true }).eq("recipient_id", profile.id).is("read_at", null),
+  ]);
+
   return (
     <AppShell
       role={profile.role}
@@ -32,6 +41,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       roleLabel={t(ROLE_LABEL_KEY[profile.role])}
       language={profile.language}
       idleTimeoutMinutes={settings.idleTimeoutMinutes}
+      unreadMessageCount={unreadMessageCount ?? 0}
+      unreadNotificationCount={unreadNotificationCount ?? 0}
     >
       {children}
     </AppShell>

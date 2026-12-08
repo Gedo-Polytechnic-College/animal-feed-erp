@@ -17,6 +17,8 @@ export function AppShell({
   roleLabel,
   language,
   idleTimeoutMinutes,
+  unreadMessageCount,
+  unreadNotificationCount,
   children,
 }: {
   role: UserRole;
@@ -24,6 +26,8 @@ export function AppShell({
   roleLabel: string;
   language: AppLanguage;
   idleTimeoutMinutes: number;
+  unreadMessageCount: number;
+  unreadNotificationCount: number;
   children: React.ReactNode;
 }) {
   const t = useTranslations();
@@ -33,16 +37,21 @@ export function AppShell({
     <ToastContextProvider>
       <div className="flex min-h-screen">
         <div data-no-print>
-          <Sidebar role={role} />
+          <Sidebar role={role} unreadMessageCount={unreadMessageCount} />
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
           <div data-no-print>
-            <Topbar username={username} roleLabel={roleLabel} language={language} />
+            <Topbar
+              username={username}
+              roleLabel={roleLabel}
+              language={language}
+              unreadNotificationCount={unreadNotificationCount}
+            />
           </div>
           <main className="flex-1 overflow-x-hidden p-4 pb-20 md:p-6 md:pb-6">{children}</main>
         </div>
         <div data-no-print>
-          <BottomNav role={role} />
+          <BottomNav role={role} unreadMessageCount={unreadMessageCount} />
         </div>
       </div>
 

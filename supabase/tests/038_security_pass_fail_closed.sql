@@ -24,7 +24,7 @@
 -- found (negative literal, not-in, the override-reason OR-chain, and the
 -- dynamic v_required_role comparison).
 begin;
-select plan(26);
+select plan(30);
 
 -- (a) Catalog sweep: no SECURITY DEFINER function in public (excluding
 -- extension-owned helpers) grants EXECUTE to anon or PUBLIC.
@@ -79,6 +79,10 @@ select throws_ok($$ select public.get_email_for_identifier('nobody') $$, null, '
 select throws_ok($$ select public.register_sign_in_attempt(gen_random_uuid(), false) $$, null, '(b) anon cannot call register_sign_in_attempt -- moved to service_role only');
 select throws_ok($$ select public.log_sign_in_event(gen_random_uuid(), 'sign_in') $$, null, '(b) anon cannot call log_sign_in_event -- moved to service_role only');
 select throws_ok($$ select public.expire_auditor_access() $$, null, '(b) anon cannot call expire_auditor_access -- moved to service_role only');
+select throws_ok($$ select public.send_message('hi', array[gen_random_uuid()]) $$, null, '(b) anon cannot call send_message');
+select throws_ok($$ select public.mark_message_read(gen_random_uuid()) $$, null, '(b) anon cannot call mark_message_read');
+select throws_ok($$ select public.mark_notification_read(gen_random_uuid()) $$, null, '(b) anon cannot call mark_notification_read');
+select throws_ok($$ select public.get_main_admin_id() $$, null, '(b) anon cannot call get_main_admin_id');
 
 reset role;
 
