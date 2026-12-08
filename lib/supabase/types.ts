@@ -1,4 +1,4 @@
-export type UserRole = "seller" | "production" | "formula" | "management" | "main_admin";
+export type UserRole = "seller" | "production" | "formula" | "management" | "main_admin" | "auditor";
 export type EmailStatus = "real" | "placeholder";
 export type AppLanguage = "en" | "om";
 
@@ -61,6 +61,8 @@ export type Profile = {
   last_sign_in_at: string | null;
   created_at: string;
   created_by: string | null;
+  /** Phase 6 item 7, auditor only: the account deactivates itself (lazily, at sign-in) once this passes. */
+  access_until: string | null;
 };
 
 export type Setting = {
@@ -973,6 +975,10 @@ export type Database = {
         Args: { p_identifier: string };
         Returns: { profile_id: string; email: string; active: boolean; locked_until: string | null }[];
       };
+      expire_auditor_access: {
+        Args: Record<string, never>;
+        Returns: undefined;
+      };
       register_sign_in_attempt: {
         Args: { p_profile_id: string; p_success: boolean };
         Returns: { locked_until: string | null; failed_attempts: number }[];
@@ -993,6 +999,34 @@ export type Database = {
           p_is_salary?: boolean;
         };
         Returns: string;
+      };
+      log_customer_audit: {
+        Args: { p_action: string; p_record_id: string; p_after?: unknown };
+        Returns: undefined;
+      };
+      log_raw_material_audit: {
+        Args: { p_action: string; p_record_id: string; p_after?: unknown };
+        Returns: undefined;
+      };
+      log_supplier_audit: {
+        Args: { p_action: string; p_record_id: string; p_after?: unknown };
+        Returns: undefined;
+      };
+      log_worker_audit: {
+        Args: { p_action: string; p_record_id: string; p_after?: unknown };
+        Returns: undefined;
+      };
+      log_profile_audit: {
+        Args: { p_action: string; p_record_id: string; p_after?: unknown; p_reason?: string | null };
+        Returns: undefined;
+      };
+      log_settings_audit: {
+        Args: { p_after: unknown };
+        Returns: undefined;
+      };
+      log_formula_audit: {
+        Args: { p_action: string; p_record_id: string; p_after?: unknown };
+        Returns: undefined;
       };
       current_user_role: {
         Args: Record<string, never>;

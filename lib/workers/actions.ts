@@ -21,9 +21,8 @@ export async function createWorker(
     .single();
   if (error) return { error: error.message };
 
-  await supabase.rpc("write_audit_log", {
+  await supabase.rpc("log_worker_audit", {
     p_action: "worker_created",
-    p_record_type: "workers",
     p_record_id: data.id,
     p_after: parsed.data,
   });
@@ -45,9 +44,8 @@ export async function updateWorker(
   const { error } = await supabase.from("workers").update(parsed.data).eq("id", id);
   if (error) return { error: error.message };
 
-  await supabase.rpc("write_audit_log", {
+  await supabase.rpc("log_worker_audit", {
     p_action: "worker_updated",
-    p_record_type: "workers",
     p_record_id: id,
     p_after: parsed.data,
   });
@@ -64,9 +62,8 @@ export async function setWorkerActive(
   const { error } = await supabase.from("workers").update({ active }).eq("id", id);
   if (error) return { error: error.message };
 
-  await supabase.rpc("write_audit_log", {
+  await supabase.rpc("log_worker_audit", {
     p_action: active ? "worker_activated" : "worker_deactivated",
-    p_record_type: "workers",
     p_record_id: id,
   });
 

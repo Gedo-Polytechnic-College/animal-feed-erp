@@ -25,6 +25,7 @@ import {
   Users,
   Inbox,
   Settings,
+  ShieldCheck,
 } from "lucide-react";
 import type {
   Purchase,
@@ -341,6 +342,23 @@ async function MainAdminDashboard() {
   );
 }
 
+/** Phase 6 item 7: a minimal, link-only home screen -- the auditor reads
+ * everything from its own menu (reports, audit log, purchases, etc.);
+ * nothing here is computed specially for this role. */
+async function AuditorDashboard() {
+  const t = await getTranslations();
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className="text-xl font-semibold">{t("navigationGeneral.dashboard")}</h1>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <HomeActionButton href="/reports" label={t("navigationGeneral.reports")} icon={BarChart3} />
+        <HomeActionButton href="/main-management/audit" label={t("menuMainManagement.auditUserActivity")} icon={ShieldCheck} />
+      </div>
+      <p className="text-sm text-foreground/60">{t("app.auditorReadOnlyNote")}</p>
+    </div>
+  );
+}
+
 export default async function DashboardPage() {
   const t = await getTranslations();
   const supabase = await createClient();
@@ -354,6 +372,7 @@ export default async function DashboardPage() {
   if (profile?.role === "seller") return <SellerDashboard />;
   if (profile?.role === "management") return <ManagementDashboard profileId={profile.id} />;
   if (profile?.role === "main_admin") return <MainAdminDashboard />;
+  if (profile?.role === "auditor") return <AuditorDashboard />;
 
   return <ComingSoon label={t("navigationGeneral.dashboard")} />;
 }

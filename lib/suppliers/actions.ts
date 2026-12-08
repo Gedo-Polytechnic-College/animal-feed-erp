@@ -21,9 +21,8 @@ export async function createSupplier(
     .single();
   if (error) return { error: error.message };
 
-  await supabase.rpc("write_audit_log", {
+  await supabase.rpc("log_supplier_audit", {
     p_action: "supplier_created",
-    p_record_type: "suppliers",
     p_record_id: data.id,
     p_after: parsed.data,
   });
@@ -45,9 +44,8 @@ export async function updateSupplier(
   const { error } = await supabase.from("suppliers").update(parsed.data).eq("id", id);
   if (error) return { error: error.message };
 
-  await supabase.rpc("write_audit_log", {
+  await supabase.rpc("log_supplier_audit", {
     p_action: "supplier_updated",
-    p_record_type: "suppliers",
     p_record_id: id,
     p_after: parsed.data,
   });
@@ -64,9 +62,8 @@ export async function setSupplierActive(
   const { error } = await supabase.from("suppliers").update({ active }).eq("id", id);
   if (error) return { error: error.message };
 
-  await supabase.rpc("write_audit_log", {
+  await supabase.rpc("log_supplier_audit", {
     p_action: active ? "supplier_activated" : "supplier_deactivated",
-    p_record_type: "suppliers",
     p_record_id: id,
   });
 

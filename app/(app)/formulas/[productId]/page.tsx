@@ -20,6 +20,12 @@ export default async function FormulaDetailPage({
   const locale = await getLocale();
   const supabase = await createClient();
 
+  const { data: auth } = await supabase.auth.getUser();
+  const { data: callerProfile } = auth.user
+    ? await supabase.from("profiles").select("role").eq("id", auth.user.id).single()
+    : { data: null };
+  const canEditFormula = callerProfile?.role === "formula" || callerProfile?.role === "main_admin";
+
   const { data: product } = await supabase.from("products").select("*").eq("id", productId).single();
   if (!product) notFound();
 
@@ -59,7 +65,7 @@ export default async function FormulaDetailPage({
           <Button variant="outline" asChild>
             <Link href="/formulas/versions">{t("menuFormulaManager.versionHistory")}</Link>
           </Button>
-          {draft ? (
+          {canEditFormula && (draft ? (
             <Button asChild>
               <Link href={`/formulas/${productId}/builder?version=${draft.id}`}>{t("app.continueEditingDraft")}</Link>
             </Button>
@@ -67,7 +73,7 @@ export default async function FormulaDetailPage({
             <Button asChild>
               <Link href={`/formulas/${productId}/builder`}>{t("app.createNewVersion")}</Link>
             </Button>
-          )}
+          ))}
         </div>
       </div>
 

@@ -7,6 +7,13 @@ import type { Supplier } from "@/lib/supabase/types";
 export default async function SuppliersPage() {
   const t = await getTranslations();
   const supabase = await createClient();
+
+  const { data: auth } = await supabase.auth.getUser();
+  const { data: profile } = auth.user
+    ? await supabase.from("profiles").select("role").eq("id", auth.user.id).single()
+    : { data: null };
+  const canCreateSupplier = profile?.role !== "auditor";
+
   const { data: suppliers } = await supabase
     .from("suppliers")
     .select("*")
@@ -15,7 +22,7 @@ export default async function SuppliersPage() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-xl font-semibold">{t("menuManagement.supplierInformation")}</h1>
-      <SuppliersClient suppliers={(suppliers ?? []) as Supplier[]} />
+      <SuppliersClient suppliers={(suppliers ?? []) as Supplier[]} canCreateSupplier={canCreateSupplier} />
     </div>
   );
 }

@@ -1,7 +1,9 @@
 /**
- * Seeds exactly the five fixed accounts (Technical_Specification.md
- * section 10: no sign-up page, accounts never added or removed through
- * the app). Safe to re-run: skips any user that already exists.
+ * Seeds the six fixed accounts (Technical_Specification.md section 10 and
+ * section 17: no sign-up page, accounts never added or removed through
+ * the app). The 6th, the external auditor, is seeded inactive -- Main
+ * Admin activates it later with an end date (lib/admin/actions.ts). Safe
+ * to re-run: skips any user that already exists.
  *
  * Reads .env.local for NEXT_PUBLIC_SUPABASE_URL and
  * SUPABASE_SERVICE_ROLE_KEY. Does NOT import lib/supabase/admin.ts: that
@@ -41,9 +43,11 @@ const PASSWORD_POLICY = { minLength: 8, requireNumber: true };
 
 interface SeedUser {
   userNo: number;
-  role: "seller" | "production" | "formula" | "management" | "main_admin";
+  role: "seller" | "production" | "formula" | "management" | "main_admin" | "auditor";
   username: string;
   fullName: string;
+  /** Phase 6 item 7: the auditor starts inactive, unlike the five real accounts. */
+  active?: boolean;
 }
 
 const SEED_USERS: SeedUser[] = [
@@ -52,6 +56,7 @@ const SEED_USERS: SeedUser[] = [
   { userNo: 3, role: "formula", username: "formula", fullName: "User 3 - Formula Manager" },
   { userNo: 4, role: "management", username: "management", fullName: "User 4 - Management" },
   { userNo: 5, role: "main_admin", username: "mainadmin", fullName: "User 5 - Main Management" },
+  { userNo: 6, role: "auditor", username: "auditor", fullName: "User 6 - External Auditor", active: false },
 ];
 
 function emailFor(userNo: number): { email: string; status: "real" | "placeholder" } {
@@ -94,6 +99,7 @@ async function main() {
       email,
       email_status: status,
       must_change_password: true,
+      active: seedUser.active ?? true,
     });
     if (profileError) throw profileError;
 

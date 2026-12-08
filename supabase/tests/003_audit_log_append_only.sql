@@ -29,9 +29,14 @@ select set_config(
   true
 );
 
-select lives_ok(
+-- Phase 6 hardening (0078): write_audit_log is no longer callable
+-- directly by any authenticated role, including main_admin -- only
+-- through a role/action-checked wrapper (log_customer_audit and
+-- friends) or from inside an existing event function's own definer
+-- context. See 037_write_audit_log_hardening.sql for full coverage.
+select throws_ok(
   $$ select public.write_audit_log('sign_in', 'profile', 'fixture-2') $$,
-  'write_audit_log succeeds for an authenticated caller'
+  null, 'write_audit_log is no longer callable directly, even by a legitimate action name (0078)'
 );
 
 select is(
@@ -69,8 +74,8 @@ select is(
 );
 
 select is(
-  (select count(*) from public.audit_masked)::int - current_setting('test.baseline_count')::int, 3,
-  'management sees the 2 fixtures plus the seller''s write_audit_log call, on top of whatever existed before'
+  (select count(*) from public.audit_masked)::int - current_setting('test.baseline_count')::int, 2,
+  'management sees the 2 fixtures, on top of whatever existed before'
 );
 
 select is(
@@ -92,7 +97,7 @@ select set_config(
 );
 
 select is(
-  (select count(*) from public.audit_log)::int - current_setting('test.baseline_count')::int, 3,
+  (select count(*) from public.audit_log)::int - current_setting('test.baseline_count')::int, 2,
   'main_admin sees every raw audit_log row, salary included, on top of whatever existed before'
 );
 

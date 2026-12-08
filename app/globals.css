@@ -55,3 +55,13 @@ body {
 * {
   border-color: var(--border);
 }
+
+/* Phase 6 item 4: print stylesheet for Reports, Sales list, Purchases
+   list and Customer debts -- browser Print -> Save as PDF, no new
+   dependency. [data-no-print] marks the app shell's nav/topbar/bottom
+   nav and any export/print button itself; none of it belongs on paper. */
+@media print {
+  [data-no-print] {
+    display: none !important;
+  }
+}

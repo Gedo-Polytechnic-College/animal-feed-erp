@@ -32,12 +32,18 @@ export function AppShell({
   return (
     <ToastContextProvider>
       <div className="flex min-h-screen">
-        <Sidebar role={role} />
+        <div data-no-print>
+          <Sidebar role={role} />
+        </div>
         <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar username={username} roleLabel={roleLabel} language={language} />
+          <div data-no-print>
+            <Topbar username={username} roleLabel={roleLabel} language={language} />
+          </div>
           <main className="flex-1 overflow-x-hidden p-4 pb-20 md:p-6 md:pb-6">{children}</main>
         </div>
-        <BottomNav role={role} />
+        <div data-no-print>
+          <BottomNav role={role} />
+        </div>
       </div>
 
       <SessionExpiredDialog

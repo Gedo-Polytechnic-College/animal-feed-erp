@@ -34,6 +34,7 @@ describe("mapSettingsRows", () => {
       { key: "purchase.transport_cost_mode", value: null },
       { key: "wac_restricted_timing", value: null },
       { key: "production.variance_limit_percent", value: 2 },
+      { key: "auditor.access_days", value: 30 },
     ]);
 
     expect(settings).toEqual({
@@ -48,7 +49,13 @@ describe("mapSettingsRows", () => {
       purchaseTransportCostMode: null,
       wacRestrictedTiming: null,
       varianceLimitPercent: 2,
+      auditorAccessDays: 30,
     });
+  });
+
+  it("Phase 6 item 7: auditor.access_days defaults to the approved 30 when the row is missing", () => {
+    const settings = mapSettingsRows([]);
+    expect(settings.auditorAccessDays).toBe(30);
   });
 
   it("Q20/Q23 (Phase 2): transport cost mode and WAC-restricted timing have no guessed default", () => {

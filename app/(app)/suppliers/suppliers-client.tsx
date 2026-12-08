@@ -21,7 +21,13 @@ import { useToast } from "@/hooks/use-toast";
 import { createSupplier } from "@/lib/suppliers/actions";
 import type { Supplier } from "@/lib/supabase/types";
 
-export function SuppliersClient({ suppliers }: { suppliers: Supplier[] }) {
+export function SuppliersClient({
+  suppliers,
+  canCreateSupplier,
+}: {
+  suppliers: Supplier[];
+  canCreateSupplier: boolean;
+}) {
   const t = useTranslations();
   const router = useRouter();
   const { toast } = useToast();
@@ -91,13 +97,19 @@ export function SuppliersClient({ suppliers }: { suppliers: Supplier[] }) {
           onChange={(e) => setLocationFilter(e.target.value)}
           className="max-w-xs"
         />
-        <Button className="ml-auto" onClick={openAdd}>
-          {t("app.addSupplier")}
-        </Button>
+        {canCreateSupplier && (
+          <Button className="ml-auto" onClick={openAdd}>
+            {t("app.addSupplier")}
+          </Button>
+        )}
       </div>
 
       {filtered.length === 0 ? (
-        <EmptyState title={t("app.noSuppliersYet")} actionLabel={t("app.addSupplier")} onAction={openAdd} />
+        <EmptyState
+          title={t("app.noSuppliersYet")}
+          actionLabel={canCreateSupplier ? t("app.addSupplier") : undefined}
+          onAction={canCreateSupplier ? openAdd : undefined}
+        />
       ) : (
         <Table>
           <TableHeader>

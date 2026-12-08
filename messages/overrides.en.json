@@ -15,6 +15,24 @@
     "activateAccount": "Activate account",
     "issueTemporaryCredential": "Issue temporary credential",
     "cannotIssueToOwnAccount": "Main Management cannot issue a temporary credential to its own account.",
+    "activateAuditorAccess": "Activate auditor access",
+    "auditorAccessEndDateLabel": "Access until",
+    "auditorAccessEndDateInvalid": "Enter a future date for the auditor's access window.",
+    "auditorAccessUntilNote": "Access until {date}. Deactivates automatically after that, or close it early below.",
+    "auditorNeverActivatedNote": "This account has never been activated.",
+    "auditorReadOnlyNote": "Read-only: the Auditor can view and export everything, but can never create, edit, approve, or delete anything.",
+    "noAuditLogRows": "No audit log entries yet.",
+    "reportPeriodLabel": "Period",
+    "reportPeriodDay": "Day",
+    "reportPeriodWeek": "Week",
+    "reportPeriodMonth": "Month",
+    "reportPeriodYear": "Year",
+    "salesInPeriodLabel": "Sales in this period",
+    "stockAndOutputReportTitle": "Stock and Output",
+    "formulaCostsReportTitle": "Formula Costs",
+    "purchasesInPeriodLabel": "Purchases in this period",
+    "batchesInPeriodLabel": "Batches in this period",
+    "bagsProducedInPeriodLabel": "Bags produced in this period",
     "emailStatusReal": "Has email",
     "emailStatusPlaceholder": "No reachable email",
     "fiscalYearPendingQ28": "Pending (Q28) — set by Main Management once the accountant answers",
@@ -301,6 +319,7 @@
     "todaysWorkersCount": "{n} worker(s) present today"
   },
   "buttonsAndActions": {
+    "exportCsv": "Export CSV",
     "createPurchase": "Create purchase",
     "saveDraft": "Save draft",
     "submitAndApprove": "Submit and approve",
@@ -363,5 +382,8 @@
   },
   "menuFormulaManager": {
     "newVersion": "New Version"
+  },
+  "roles": {
+    "auditor": "Auditor"
   }
 }

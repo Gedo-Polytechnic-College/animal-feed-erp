@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { PurchaseForm } from "../purchase-form";
@@ -18,6 +19,12 @@ export default async function NewPurchasePage({
   const { data: profile } = auth.user
     ? await supabase.from("profiles").select("role").eq("id", auth.user.id).single()
     : { data: null };
+
+  // Phase 6 item 7: /purchases is in the Auditor's own menu for the read-only
+  // list/detail, but canAccessPath grants the whole /purchases/* subtree --
+  // this page is the one write screen under it, so it gates itself, same as
+  // every event function already rejects this role at the database layer.
+  if (profile?.role === "auditor") redirect("/access-denied");
 
   const [{ data: materials }, { data: suppliers }] = await Promise.all([
     supabase.from("raw_materials").select("*").eq("active", true).order("name"),

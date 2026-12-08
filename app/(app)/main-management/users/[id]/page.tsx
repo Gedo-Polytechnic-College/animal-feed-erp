@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth/session";
+import { getAppSettings } from "@/lib/settings";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { UserDetailActions } from "./user-detail-actions";
@@ -13,6 +14,7 @@ const ROLE_LABEL_KEY: Record<UserRole, string> = {
   formula: "roles.formulaManager",
   management: "roles.management",
   main_admin: "roles.mainManagement",
+  auditor: "roles.auditor",
 };
 
 /** MM-25: account details, temporary-credential issuance, activate/deactivate. */
@@ -35,6 +37,7 @@ export default async function UserDetailPage({
   if (!profile) notFound();
 
   const t = await getTranslations();
+  const settings = await getAppSettings(supabase);
 
   return (
     <div className="flex flex-col gap-4">
@@ -60,10 +63,33 @@ export default async function UserDetailPage({
                 : t("app.never")
             }
           />
+          {profile.role === "auditor" && (
+            <Field
+              label={t("app.auditorAccessEndDateLabel")}
+              value={
+                profile.access_until
+                  ? new Date(profile.access_until).toLocaleString()
+                  : t("app.auditorNeverActivatedNote")
+              }
+            />
+          )}
         </CardContent>
       </Card>
 
-      <UserDetailActions profile={profile} isOwnAccount={profile.id === caller.id} />
+      {profile.role === "auditor" && (
+        <div className="flex flex-col gap-1 text-sm text-foreground/60">
+          <p>{t("app.auditorReadOnlyNote")}</p>
+          {profile.active && profile.access_until && (
+            <p>{t("app.auditorAccessUntilNote", { date: new Date(profile.access_until).toLocaleString() })}</p>
+          )}
+        </div>
+      )}
+
+      <UserDetailActions
+        profile={profile}
+        isOwnAccount={profile.id === caller.id}
+        defaultAccessDays={settings.auditorAccessDays}
+      />
     </div>
   );
 }

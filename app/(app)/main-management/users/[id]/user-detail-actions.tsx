@@ -5,18 +5,30 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { DeleteVoidDialog } from "@/components/states/delete-void-dialog";
 import { ConfirmationDialog } from "@/components/states/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { issueTemporaryCredential, setAccountActive } from "@/lib/admin/actions";
+import { activateAuditor, issueTemporaryCredential, setAccountActive } from "@/lib/admin/actions";
 import type { Profile } from "@/lib/supabase/types";
 
 export function UserDetailActions({
   profile,
   isOwnAccount,
+  defaultAccessDays,
 }: {
   profile: Profile;
   isOwnAccount: boolean;
+  /** Phase 6 item 7: settings' auditor.access_days, to prefill the end-date field. */
+  defaultAccessDays: number;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -24,6 +36,10 @@ export function UserDetailActions({
 
   const [issueOpen, setIssueOpen] = useState(false);
   const [toggleOpen, setToggleOpen] = useState(false);
+  const [activateOpen, setActivateOpen] = useState(false);
+  const [endDate, setEndDate] = useState(() =>
+    new Date(Date.now() + defaultAccessDays * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+  );
   const [issuedCredential, setIssuedCredential] = useState<{
     password: string;
     expiresInMinutes: number;
@@ -60,14 +76,38 @@ export function UserDetailActions({
     });
   }
 
+  function handleActivateAuditor() {
+    startTransition(async () => {
+      const result = await activateAuditor(profile.id, endDate);
+      if ("error" in result) {
+        setError(result.error);
+        return;
+      }
+      setActivateOpen(false);
+      setError(null);
+      toast({ title: t("buttonsAndActions.save") });
+      router.refresh();
+    });
+  }
+
+  const isAuditor = profile.role === "auditor";
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex gap-2">
         {!isOwnAccount && (
           <Button onClick={() => setIssueOpen(true)}>{t("app.issueTemporaryCredential")}</Button>
         )}
-        <Button variant="outline" onClick={() => setToggleOpen(true)} disabled={isOwnAccount && profile.active}>
-          {profile.active ? t("app.deactivateAccount") : t("app.activateAccount")}
+        <Button
+          variant="outline"
+          onClick={() => (isAuditor && !profile.active ? setActivateOpen(true) : setToggleOpen(true))}
+          disabled={isOwnAccount && profile.active}
+        >
+          {profile.active
+            ? t("app.deactivateAccount")
+            : isAuditor
+              ? t("app.activateAuditorAccess")
+              : t("app.activateAccount")}
         </Button>
       </div>
 
@@ -104,6 +144,31 @@ export function UserDetailActions({
         onConfirm={handleIssue}
         confirming={isPending}
       />
+
+      <Dialog open={activateOpen} onOpenChange={setActivateOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("app.activateAuditorAccess")}</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="auditor-end-date">{t("app.auditorAccessEndDateLabel")}</Label>
+            <Input
+              id="auditor-end-date"
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setActivateOpen(false)} disabled={isPending}>
+              {t("buttonsAndActions.cancel")}
+            </Button>
+            <Button onClick={handleActivateAuditor} disabled={isPending}>
+              {t("app.activateAuditorAccess")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ConfirmationDialog
         open={toggleOpen}

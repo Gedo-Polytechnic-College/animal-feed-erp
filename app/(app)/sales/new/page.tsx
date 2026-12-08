@@ -1,9 +1,20 @@
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { NewSaleClient } from "./new-sale-client";
 import type { Customer, Product, FgStockSummary } from "@/lib/supabase/types";
 
 export default async function NewSalePage() {
   const supabase = await createClient();
+
+  // Phase 6 item 7: /sales is in the Auditor's own menu for the read-only
+  // history, but canAccessPath grants the whole /sales/* subtree -- this
+  // page is the one write screen under it, so it gates itself.
+  const { data: auth } = await supabase.auth.getUser();
+  const { data: profile } = auth.user
+    ? await supabase.from("profiles").select("role").eq("id", auth.user.id).single()
+    : { data: null };
+  if (profile?.role === "auditor") redirect("/access-denied");
+
   const [{ data: customers }, { data: products }, { data: stock }] = await Promise.all([
     supabase.from("customers").select("*").eq("active", true).order("name"),
     supabase.from("products").select("*").order("display_order"),

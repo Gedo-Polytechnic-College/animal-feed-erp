@@ -32,6 +32,11 @@ export async function signIn(input: {
   const supabase = await createClient();
   const t = await getTranslations();
 
+  // Phase 6 item 7: lazy expiry -- an auditor whose access window has
+  // passed deactivates here, before the active check below, same as any
+  // other deactivated account.
+  await supabase.rpc("expire_auditor_access");
+
   const { data: lookupRows } = await supabase.rpc("get_email_for_identifier", {
     p_identifier: identifier,
   });
@@ -147,9 +152,8 @@ export async function resetPassword(input: {
   }
 
   await supabase.from("profiles").update({ must_change_password: false }).eq("id", auth.user.id);
-  await supabase.rpc("write_audit_log", {
+  await supabase.rpc("log_profile_audit", {
     p_action: "password_changed",
-    p_record_type: "profile",
     p_record_id: auth.user.id,
   });
 
@@ -193,9 +197,8 @@ export async function changeOwnPassword(input: {
     return { error: updateError.message };
   }
 
-  await supabase.rpc("write_audit_log", {
+  await supabase.rpc("log_profile_audit", {
     p_action: "password_changed",
-    p_record_type: "profile",
     p_record_id: auth.user.id,
   });
 

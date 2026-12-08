@@ -32,7 +32,6 @@ import {
   ShieldCheck,
   UserCog,
   Settings,
-  UserCheck,
   ClipboardCheck,
   CalendarCheck,
   Gauge,
@@ -70,6 +69,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/finished-goods", labelKey: "menuProduction.finishedGoods", icon: Boxes },
     { href: "/orders", labelKey: "menuSeller.customerOrders", icon: ClipboardCheck },
     { href: "/stock-adjustments", labelKey: "menuProduction.stockAdjustments", icon: SlidersHorizontal },
+    { href: "/reports", labelKey: "navigationGeneral.reports", icon: BarChart3 },
     { href: "/messages", labelKey: "navigationGeneral.messages", icon: MessageSquare },
   ],
   formula: [
@@ -82,6 +82,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/formulas/nutrition", labelKey: "menuFormulaManager.nutrition", icon: Leaf },
     { href: "/formulas/versions", labelKey: "menuFormulaManager.versionHistory", icon: History },
     { href: "/raw-materials/stock", labelKey: "menuProduction.rawMaterialStock", icon: Boxes },
+    { href: "/reports", labelKey: "navigationGeneral.reports", icon: BarChart3 },
     { href: "/messages", labelKey: "navigationGeneral.messages", icon: MessageSquare },
   ],
   management: [
@@ -96,6 +97,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/main-management/workers", labelKey: "menuMainManagement.workers", icon: Users },
     { href: "/orders", labelKey: "menuSeller.customerOrders", icon: ClipboardCheck },
     { href: "/audit-log", labelKey: "menuManagement.auditLog", icon: ShieldCheck },
+    { href: "/reports", labelKey: "navigationGeneral.reports", icon: BarChart3 },
     { href: "/messages", labelKey: "navigationGeneral.messages", icon: MessageSquare },
   ],
   main_admin: [
@@ -120,7 +122,26 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/main-management/audit", labelKey: "menuMainManagement.auditUserActivity", icon: ShieldCheck },
     { href: "/main-management/users", labelKey: "menuMainManagement.userManagement", icon: UserCog },
     { href: "/main-management/settings", labelKey: "menuMainManagement.systemSettings", icon: Settings },
-    { href: "/work-as", labelKey: "navigationGeneral.workAs", icon: UserCheck },
+  ],
+  // Phase 6 item 7: read-only, everything -- Main Admin's own read surfaces,
+  // minus every write/decide screen (decision, section 17). No menu item
+  // here can ever lead to a create/edit/approve/void/delete action; every
+  // event function also rejects this role outright (pgTAP: 036).
+  auditor: [
+    { href: "/dashboard", labelKey: "navigationGeneral.dashboard", icon: LayoutDashboard },
+    { href: "/reports", labelKey: "navigationGeneral.reports", icon: BarChart3 },
+    { href: "/main-management/audit", labelKey: "menuMainManagement.auditUserActivity", icon: ShieldCheck },
+    { href: "/purchases", labelKey: "menuManagement.purchases", icon: ClipboardList },
+    { href: "/main-management/purchases/payables", labelKey: "app.payablesTitle", icon: Banknote },
+    { href: "/suppliers", labelKey: "menuManagement.suppliers", icon: Building2 },
+    { href: "/raw-materials/stock", labelKey: "menuProduction.rawMaterialStock", icon: Boxes },
+    { href: "/finished-goods", labelKey: "menuProduction.finishedGoods", icon: Boxes },
+    { href: "/sales", labelKey: "menuSeller.salesHistory", icon: History },
+    { href: "/customers/debts", labelKey: "menuSeller.customerDebts", icon: Wallet },
+    { href: "/formulas", labelKey: "menuFormulaManager.formulas", icon: FlaskConical },
+    { href: "/formulas/cost-analysis", labelKey: "menuFormulaManager.costAnalysis", icon: Calculator },
+    { href: "/prices/history", labelKey: "menuManagement.priceHistory", icon: History },
+    { href: "/messages", labelKey: "navigationGeneral.messages", icon: MessageSquare },
   ],
 };
 

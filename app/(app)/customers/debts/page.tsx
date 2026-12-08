@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/states/empty-state";
+import { ExportCsvButton } from "@/components/export/export-csv-button";
+import { PrintButton } from "@/components/export/print-button";
 import type { Customer, CustomerBalance } from "@/lib/supabase/types";
 
 /** S-08: every customer with an outstanding balance, oldest debt
@@ -23,7 +25,21 @@ export default async function CustomerDebtsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">{t("menuSeller.customerDebts")}</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold">{t("menuSeller.customerDebts")}</h1>
+        <div className="flex items-center gap-2">
+          <PrintButton />
+          <ExportCsvButton
+            rows={balanceList}
+            filename="customer-debts.csv"
+            columns={[
+              { header: t("menuSeller.customers"), value: (b: CustomerBalance) => customerById.get(b.customer_id)?.name ?? "" },
+              { header: t("dashboardAndReports.balance"), value: (b: CustomerBalance) => b.balance },
+              { header: t("app.daysOutstandingLabel"), value: (b: CustomerBalance) => b.max_days_outstanding ?? 0 },
+            ]}
+          />
+        </div>
+      </div>
       {balanceList.length === 0 ? (
         <EmptyState title={t("app.noOutstandingDebts")} />
       ) : (

@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { FormulaBuilderClient } from "./formula-builder-client";
 import type { FormulaLine, RawMaterial } from "@/lib/supabase/types";
@@ -22,6 +22,11 @@ export default async function FormulaBuilderPage({
   const { data: profile } = auth.user
     ? await supabase.from("profiles").select("role").eq("id", auth.user.id).single()
     : { data: null };
+
+  // Phase 6 item 7: /formulas is in the Auditor's own menu for the
+  // read-only list, but canAccessPath grants the whole /formulas/* subtree
+  // -- the builder is the one write screen under it, so it gates itself.
+  if (profile?.role === "auditor") redirect("/access-denied");
 
   const { data: rawMaterials } = await supabase.from("raw_materials").select("*").eq("active", true).order("name");
 

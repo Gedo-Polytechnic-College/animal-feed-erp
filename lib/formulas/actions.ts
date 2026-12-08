@@ -90,9 +90,8 @@ export async function saveFormulaDraft(
   );
   if (insertError) return { error: insertError.message };
 
-  await supabase.rpc("write_audit_log", {
+  await supabase.rpc("log_formula_audit", {
     p_action: "formula_draft_saved",
-    p_record_type: "formula_versions",
     p_record_id: versionId,
     p_after: { product_id: v.product_id, line_count: v.lines.length },
   });

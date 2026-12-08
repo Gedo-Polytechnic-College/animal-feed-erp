@@ -12,3 +12,16 @@ export function canIssueCredentialTo(callerProfileId: string, targetProfileId: s
 export function canDeactivateAccount(callerProfileId: string, targetProfileId: string): boolean {
   return callerProfileId !== targetProfileId;
 }
+
+/**
+ * Phase 6 item 7: activating the auditor requires a real end date in the
+ * future -- never a blank, malformed, or past one (an already-expired
+ * window would just deactivate itself again at the very next sign-in,
+ * section 17).
+ */
+export function isValidAuditorEndDate(endDateIso: string, now: Date): boolean {
+  if (!endDateIso) return false;
+  const end = new Date(endDateIso);
+  if (Number.isNaN(end.getTime())) return false;
+  return end.getTime() > now.getTime();
+}

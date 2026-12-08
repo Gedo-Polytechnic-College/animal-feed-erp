@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAppSettings } from "@/lib/settings";
 import { generateTemporaryPassword } from "@/lib/auth/generate-password";
-import { canDeactivateAccount, canIssueCredentialTo } from "./validators";
+import { canDeactivateAccount, canIssueCredentialTo, isValidAuditorEndDate } from "./validators";
 import type { Profile } from "@/lib/supabase/types";
 
 async function requireMainAdmin() {
@@ -76,9 +76,8 @@ export async function issueTemporaryCredential(
     return { error: flagError.message };
   }
 
-  await supabase.rpc("write_audit_log", {
+  await supabase.rpc("log_profile_audit", {
     p_action: "temporary_credential_issued",
-    p_record_type: "profile",
     p_record_id: targetProfileId,
     p_reason: reason,
   });
@@ -110,10 +109,50 @@ export async function setAccountActive(
     return { error: error.message };
   }
 
-  await supabase.rpc("write_audit_log", {
+  await supabase.rpc("log_profile_audit", {
     p_action: active ? "account_activated" : "account_deactivated",
-    p_record_type: "profile",
     p_record_id: targetProfileId,
+  });
+
+  return { ok: true };
+}
+
+/**
+ * Phase 6 item 7: activates the auditor account with an end date (section
+ * 17). Unlike the five real accounts' plain on/off toggle, this also sets
+ * profiles.access_until -- expire_auditor_access (migration 0074) checks
+ * it lazily at the next sign-in, main_admin's own or the auditor's.
+ */
+export async function activateAuditor(
+  targetProfileId: string,
+  endDateIso: string,
+): Promise<{ error: string } | { ok: true }> {
+  const { supabase, callerProfile } = await requireMainAdmin();
+  const t = await getTranslations();
+
+  if (!isValidAuditorEndDate(endDateIso, new Date())) {
+    return { error: t("app.auditorAccessEndDateInvalid") };
+  }
+
+  const { data: target } = await supabase.from("profiles").select("id, role").eq("id", targetProfileId).single();
+  if (!target || target.role !== "auditor") {
+    return { error: t("app.accountNotFound") };
+  }
+
+  const accessUntil = new Date(endDateIso).toISOString();
+  const { error } = await supabase
+    .from("profiles")
+    .update({ active: true, access_until: accessUntil })
+    .eq("id", targetProfileId);
+  if (error) {
+    return { error: error.message };
+  }
+
+  await supabase.rpc("log_profile_audit", {
+    p_action: "account_activated",
+    p_record_id: targetProfileId,
+    p_after: { access_until: accessUntil },
+    p_reason: `auditor activated by ${callerProfile.full_name} until ${accessUntil}`,
   });
 
   return { ok: true };
@@ -159,10 +198,7 @@ export async function updateSettings(
     }
   }
 
-  await supabase.rpc("write_audit_log", {
-    p_action: "settings_updated",
-    p_record_type: "settings",
-    p_record_id: null,
+  await supabase.rpc("log_settings_audit", {
     p_after: values,
   });
 

@@ -14,10 +14,12 @@ export function NutritionClient({
   rawMaterials,
   definitions,
   values,
+  canEdit,
 }: {
   rawMaterials: RawMaterial[];
   definitions: NutrientDefinition[];
   values: IngredientNutrient[];
+  canEdit: boolean;
 }) {
   const t = useTranslations();
   const { toast } = useToast();
@@ -120,6 +122,7 @@ export function NutritionClient({
                 value={valueFor(d.code)}
                 onChange={(e) => setValueFor(d.code, e.target.value)}
                 placeholder={t("app.leaveBlankUnknown")}
+                disabled={!canEdit}
               />
             </div>
           ))}
@@ -128,23 +131,27 @@ export function NutritionClient({
 
       {error && <p className="text-sm text-status-error">{error}</p>}
 
-      <Button onClick={handleSave} disabled={isPending} className="w-fit">
-        {t("buttonsAndActions.save")}
-      </Button>
+      {canEdit && (
+        <Button onClick={handleSave} disabled={isPending} className="w-fit">
+          {t("buttonsAndActions.save")}
+        </Button>
+      )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">{t("app.addNutrientTypeTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-4">
-          <Input placeholder={t("app.nutrientCodeLabel")} value={newCode} onChange={(e) => setNewCode(e.target.value)} />
-          <Input placeholder={t("app.nutrientLabelLabel")} value={newLabel} onChange={(e) => setNewLabel(e.target.value)} />
-          <Input placeholder={t("app.unit")} value={newUnit} onChange={(e) => setNewUnit(e.target.value)} />
-          <Button variant="outline" onClick={handleAddDefinition} disabled={isPending || !newCode || !newLabel || !newUnit}>
-            {t("buttonsAndActions.add")}
-          </Button>
-        </CardContent>
-      </Card>
+      {canEdit && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm">{t("app.addNutrientTypeTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-3 sm:grid-cols-4">
+            <Input placeholder={t("app.nutrientCodeLabel")} value={newCode} onChange={(e) => setNewCode(e.target.value)} />
+            <Input placeholder={t("app.nutrientLabelLabel")} value={newLabel} onChange={(e) => setNewLabel(e.target.value)} />
+            <Input placeholder={t("app.unit")} value={newUnit} onChange={(e) => setNewUnit(e.target.value)} />
+            <Button variant="outline" onClick={handleAddDefinition} disabled={isPending || !newCode || !newLabel || !newUnit}>
+              {t("buttonsAndActions.add")}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

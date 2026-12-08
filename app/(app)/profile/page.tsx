@@ -12,6 +12,7 @@ const ROLE_LABEL_KEY: Record<UserRole, string> = {
   formula: "roles.formulaManager",
   management: "roles.management",
   main_admin: "roles.mainManagement",
+  auditor: "roles.auditor",
 };
 
 /** SH-05 to SH-07 templates, combined for every role (MM-28 for User 5). */

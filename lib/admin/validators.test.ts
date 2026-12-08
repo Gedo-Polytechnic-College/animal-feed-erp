@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canIssueCredentialTo, canDeactivateAccount } from "./validators";
+import { canIssueCredentialTo, canDeactivateAccount, isValidAuditorEndDate } from "./validators";
 
 describe("canIssueCredentialTo", () => {
   it("C42: refuses when the target is the caller's own account", () => {
@@ -18,5 +18,29 @@ describe("canDeactivateAccount", () => {
 
   it("allows deactivating any other account", () => {
     expect(canDeactivateAccount("user-5", "user-4")).toBe(true);
+  });
+});
+
+describe("isValidAuditorEndDate", () => {
+  const now = new Date("2026-12-08T00:00:00Z");
+
+  it("accepts a date in the future", () => {
+    expect(isValidAuditorEndDate("2027-01-07", now)).toBe(true);
+  });
+
+  it("rejects a date in the past", () => {
+    expect(isValidAuditorEndDate("2026-12-01", now)).toBe(false);
+  });
+
+  it("rejects the current moment (must be strictly after now)", () => {
+    expect(isValidAuditorEndDate(now.toISOString(), now)).toBe(false);
+  });
+
+  it("rejects a blank value", () => {
+    expect(isValidAuditorEndDate("", now)).toBe(false);
+  });
+
+  it("rejects a malformed date", () => {
+    expect(isValidAuditorEndDate("not-a-date", now)).toBe(false);
   });
 });

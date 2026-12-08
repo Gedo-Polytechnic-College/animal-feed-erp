@@ -21,9 +21,8 @@ export async function createRawMaterial(
     .single();
   if (error) return { error: error.message };
 
-  await supabase.rpc("write_audit_log", {
+  await supabase.rpc("log_raw_material_audit", {
     p_action: "raw_material_created",
-    p_record_type: "raw_materials",
     p_record_id: data.id,
     p_after: parsed.data,
   });
@@ -45,9 +44,8 @@ export async function updateRawMaterial(
   const { error } = await supabase.from("raw_materials").update(parsed.data).eq("id", id);
   if (error) return { error: error.message };
 
-  await supabase.rpc("write_audit_log", {
+  await supabase.rpc("log_raw_material_audit", {
     p_action: "raw_material_updated",
-    p_record_type: "raw_materials",
     p_record_id: id,
     p_after: parsed.data,
   });
@@ -64,9 +62,8 @@ export async function setRawMaterialActive(
   const { error } = await supabase.from("raw_materials").update({ active }).eq("id", id);
   if (error) return { error: error.message };
 
-  await supabase.rpc("write_audit_log", {
+  await supabase.rpc("log_raw_material_audit", {
     p_action: active ? "raw_material_activated" : "raw_material_deactivated",
-    p_record_type: "raw_materials",
     p_record_id: id,
   });
 

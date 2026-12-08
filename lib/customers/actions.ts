@@ -21,9 +21,8 @@ export async function createCustomer(
     .single();
   if (error) return { error: error.message };
 
-  await supabase.rpc("write_audit_log", {
+  await supabase.rpc("log_customer_audit", {
     p_action: "customer_created",
-    p_record_type: "customers",
     p_record_id: data.id,
     p_after: parsed.data,
   });
@@ -45,9 +44,8 @@ export async function updateCustomer(
   const { error } = await supabase.from("customers").update(parsed.data).eq("id", id);
   if (error) return { error: error.message };
 
-  await supabase.rpc("write_audit_log", {
+  await supabase.rpc("log_customer_audit", {
     p_action: "customer_updated",
-    p_record_type: "customers",
     p_record_id: id,
     p_after: parsed.data,
   });
@@ -64,9 +62,8 @@ export async function setCustomerActive(
   const { error } = await supabase.from("customers").update({ active }).eq("id", id);
   if (error) return { error: error.message };
 
-  await supabase.rpc("write_audit_log", {
+  await supabase.rpc("log_customer_audit", {
     p_action: active ? "customer_activated" : "customer_deactivated",
-    p_record_type: "customers",
     p_record_id: id,
   });
 
