@@ -1,5 +1,6 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
+import { isRmLowStock } from "./low-stock-rule";
 
 export type LowStockRawMaterial = { id: string; name: string; available_kg: number; min_stock_kg: number };
 export type LowStockProduct = { id: string; name: string; usable_bags: number; min_stock_bags: number };
@@ -34,7 +35,7 @@ export async function getLowStockWarnings(
       available_kg: availableByRm.get(m.id as string) ?? 0,
       min_stock_kg: Number(m.min_stock_kg),
     }))
-    .filter((m) => m.available_kg < m.min_stock_kg);
+    .filter((m) => isRmLowStock(m.available_kg, m.min_stock_kg));
 
   const products_: LowStockProduct[] = ((settings ?? []) as unknown as { product_id: string; min_stock_bags: number; products: { name: string } | null }[])
     .map((s) => ({

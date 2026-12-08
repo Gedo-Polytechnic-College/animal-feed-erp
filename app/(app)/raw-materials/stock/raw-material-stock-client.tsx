@@ -6,11 +6,12 @@ import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/states/empty-state";
+import { isRmLowStock } from "@/lib/stock/low-stock-rule";
 import type { RmStockSummary } from "@/lib/supabase/types";
 
-const LOW_STOCK_KG = 50;
+export type RmStockSummaryWithMin = RmStockSummary & { min_stock_kg: number | null };
 
-export function RawMaterialStockClient({ rows }: { rows: RmStockSummary[] }) {
+export function RawMaterialStockClient({ rows }: { rows: RmStockSummaryWithMin[] }) {
   const t = useTranslations();
   const [search, setSearch] = useState("");
 
@@ -43,7 +44,7 @@ export function RawMaterialStockClient({ rows }: { rows: RmStockSummary[] }) {
         </TableHeader>
         <TableBody>
           {filtered.map((r) => {
-            const low = r.available_kg < LOW_STOCK_KG;
+            const low = isRmLowStock(r.available_kg, r.min_stock_kg);
             return (
               <TableRow key={r.raw_material_id}>
                 <TableCell>{r.raw_material_name}</TableCell>
