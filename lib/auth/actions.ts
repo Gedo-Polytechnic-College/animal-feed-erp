@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getAppSettings } from "@/lib/settings";
 import { LOCALE_COOKIE } from "@/lib/i18n/request";
 import {
@@ -30,14 +31,24 @@ export async function signIn(input: {
 
   const identifier = normalizeIdentifier(parsed.data.identifier);
   const supabase = await createClient();
+  // Security pass (pre-6B): these 4 RPCs run before a session exists, so
+  // the caller is otherwise anon -- exposing them to anon directly would
+  // let anyone hit the Supabase REST endpoint and force a lockout
+  // (register_sign_in_attempt with no real password check), enumerate
+  // emails (get_email_for_identifier), or forge a sign-in audit row
+  // (log_sign_in_event), all without this server action in between. This
+  // is the only call site for all 4 (confirmed by search), so they now
+  // run only via the service-role client; anon's grant on them is
+  // revoked in the same migration.
+  const admin = createAdminClient();
   const t = await getTranslations();
 
   // Phase 6 item 7: lazy expiry -- an auditor whose access window has
   // passed deactivates here, before the active check below, same as any
   // other deactivated account.
-  await supabase.rpc("expire_auditor_access");
+  await admin.rpc("expire_auditor_access");
 
-  const { data: lookupRows } = await supabase.rpc("get_email_for_identifier", {
+  const { data: lookupRows } = await admin.rpc("get_email_for_identifier", {
     p_identifier: identifier,
   });
   const lookup = lookupRows?.[0];
@@ -61,7 +72,7 @@ export async function signIn(input: {
   });
 
   if (authError) {
-    const { data: attemptRows } = await supabase.rpc("register_sign_in_attempt", {
+    const { data: attemptRows } = await admin.rpc("register_sign_in_attempt", {
       p_profile_id: lookup.profile_id,
       p_success: false,
     });
@@ -69,7 +80,7 @@ export async function signIn(input: {
     const justLocked = Boolean(
       attempt?.locked_until && new Date(attempt.locked_until) > new Date(),
     );
-    await supabase.rpc("log_sign_in_event", {
+    await admin.rpc("log_sign_in_event", {
       p_profile_id: lookup.profile_id,
       p_action: justLocked ? "sign_in_locked" : "sign_in_failed",
     });
@@ -81,7 +92,7 @@ export async function signIn(input: {
     return { error: GENERIC_ERROR };
   }
 
-  await supabase.rpc("register_sign_in_attempt", {
+  await admin.rpc("register_sign_in_attempt", {
     p_profile_id: lookup.profile_id,
     p_success: true,
   });
@@ -92,7 +103,7 @@ export async function signIn(input: {
     .eq("id", lookup.profile_id)
     .single();
 
-  await supabase.rpc("log_sign_in_event", {
+  await admin.rpc("log_sign_in_event", {
     p_profile_id: lookup.profile_id,
     p_action: profile?.must_change_password ? "credential_first_sign_in" : "sign_in",
   });
