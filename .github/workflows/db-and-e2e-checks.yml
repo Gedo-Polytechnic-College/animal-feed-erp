@@ -14,6 +14,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm ci
+
       - uses: supabase/setup-cli@v1
         with:
           version: latest
@@ -31,15 +37,36 @@ jobs:
           supabase start
           supabase db reset
 
-      # Runs supabase/tests/*.sql, including test 038 (the PUBLIC/anon
-      # EXECUTE-grant sweep added by the security-hardening pass) -- so the
-      # safety net is proven on a fresh database too, not only the dev
-      # project it has run against so far. `supabase test db` needs
-      # Docker, which is already running here (unlike scripts/run-pgtap-
-      # tests.ts, which exists specifically to avoid Docker for local dev
-      # on a low-RAM machine).
+      - name: Export local stack connection details
+        run: supabase status -o env >> "$GITHUB_ENV"
+
+      # Must run before pgTAP, not after: most of supabase/tests/*.sql
+      # reads the 6 real accounts through a pg_temp.real_profiles view
+      # that scripts/run-pgtap-tests.ts creates from public.profiles
+      # itself, and 023_formula_seed_data_checks.sql reads the formula
+      # data this also seeds (via public.seed_formula_data(), migration
+      # 0089 -- 0047_formula_seed_data.sql's own formula block skips
+      # itself at migration-apply time on a database with no accounts
+      # yet). Same order docs/DEPLOYMENT.md documents for production.
+      - name: Seed the 6 real accounts and formula/product data
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+        run: npm run seed
+
+      # scripts/run-pgtap-tests.ts, not `supabase test db`: the latter has
+      # no equivalent of that script's pg_temp.real_profiles view (see
+      # above), which most of supabase/tests/*.sql depends on -- it would
+      # fail every one of those with "relation does not exist" regardless
+      # of the seed step above. Runs supabase/tests/*.sql, including test
+      # 038 (the PUBLIC/anon EXECUTE-grant sweep added by the security-
+      # hardening pass) -- so the safety net is proven on a fresh,
+      # just-seeded database too, not only the dev project it has run
+      # against so far.
       - name: Run full pgTAP suite
-        run: supabase test db
+        env:
+          SUPABASE_DB_URL: ${{ env.DB_URL }}
+        run: npm run test:pgtap
 
       - name: Stop local stack
         if: always()
@@ -83,13 +110,13 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
-      # e2e/global-setup.ts and scripts/e2e-seed-accounts.ts both refuse to
-      # run against the dev or production project refs (see those files);
-      # the local stack's http://127.0.0.1:<port> URL matches neither, so
-      # this is allowed. SUPABASE_DB_URL lets the seed script widen
-      # profiles.user_no's CHECK constraint (1-6 live) to 1-12 on this
-      # disposable stack only -- see that script's header comment.
-      - name: Seed e2e test accounts (user_no 7-12) against the local stack
+      # e2e/global-setup.ts and scripts/e2e-seed-accounts.ts both allowlist
+      # localhost/127.0.0.1 only (see lib/shared/local-only-guard.ts); the
+      # local stack's http://127.0.0.1:<port> URL matches, dev and any
+      # *.supabase.co project don't. SUPABASE_DB_URL lets the seed script
+      # widen profiles.user_no's CHECK constraint (1-6 live) to 1-13 on
+      # this disposable stack only -- see that script's header comment.
+      - name: Seed e2e test accounts (user_no 7-13) against the local stack
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}

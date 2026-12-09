@@ -1,10 +1,14 @@
 /**
  * Runs the pgTAP files in supabase/tests/*.sql directly against a
  * Postgres connection, without needing Docker (which `supabase test db`
- * requires even with --remote).
+ * requires even with --remote) -- and without `supabase test db`'s own
+ * gap: it has no equivalent of the pg_temp.real_profiles view this
+ * runner creates below, which most of supabase/tests/*.sql depends on.
  *
  * Reads SUPABASE_DB_PASSWORD and the project ref (from
- * NEXT_PUBLIC_SUPABASE_URL) out of .env.local. Each file runs on its own
+ * NEXT_PUBLIC_SUPABASE_URL) out of .env.local for a hosted project,
+ * or SUPABASE_DB_URL directly for a local/CI stack (e.g. the `DB_URL`
+ * `supabase status -o env` prints). Each file runs on its own
  * connection, statement by statement on the same session, so its
  * `begin; ... rollback;` and `set local role ...` behave exactly as they
  * would under `psql` or `supabase test db`.
@@ -21,15 +25,19 @@ try {
   // optional
 }
 
+const DB_URL = process.env.SUPABASE_DB_URL;
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const DB_PASSWORD = process.env.SUPABASE_DB_PASSWORD;
 
-if (!SUPABASE_URL || !DB_PASSWORD) {
-  console.error("Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_DB_PASSWORD (in .env.local) first.");
+if (!DB_URL && (!SUPABASE_URL || !DB_PASSWORD)) {
+  console.error(
+    "Set SUPABASE_DB_URL (a local/CI stack), or NEXT_PUBLIC_SUPABASE_URL and SUPABASE_DB_PASSWORD " +
+      "(a hosted project, in .env.local), first.",
+  );
   process.exit(1);
 }
 
-const projectRef = new URL(SUPABASE_URL).hostname.split(".")[0];
+const projectRef = SUPABASE_URL ? new URL(SUPABASE_URL).hostname.split(".")[0] : "";
 const TESTS_DIR = path.resolve(import.meta.dirname, "../supabase/tests");
 
 // Session pooler (not the old direct db.<ref>.supabase.co host, which
@@ -127,14 +135,16 @@ interface FileResult {
 async function runFile(filePath: string): Promise<FileResult> {
   const sql = readFileSync(filePath, "utf8");
   const statements = splitStatements(sql);
-  const client = new Client({
-    host: DB_HOST,
-    port: DB_PORT,
-    user: DB_USER,
-    password: DB_PASSWORD,
-    database: "postgres",
-    ssl: { rejectUnauthorized: false },
-  });
+  const client = DB_URL
+    ? new Client({ connectionString: DB_URL })
+    : new Client({
+        host: DB_HOST,
+        port: DB_PORT,
+        user: DB_USER,
+        password: DB_PASSWORD,
+        database: "postgres",
+        ssl: { rejectUnauthorized: false },
+      });
 
   const tapLines: string[] = [];
   await client.connect();
