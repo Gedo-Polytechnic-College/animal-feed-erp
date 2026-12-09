@@ -14,9 +14,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # @supabase/realtime-js (pulled in by createClient) requires a
+      # native WebSocket global, only present from Node 22 onward --
+      # Node 20 threw "native WebSocket not found" in scripts/seed-users.ts.
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - run: npm ci
 
@@ -90,7 +93,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - run: npm ci
 
