@@ -37,8 +37,13 @@ jobs:
           supabase start
           supabase db reset
 
+      # `-o env` prints KEY="value" (quoted, for shell `eval`) -- appended
+      # to GITHUB_ENV as-is, the quote characters become part of the
+      # value itself (GITHUB_ENV does no shell-style unquoting), which
+      # broke NEXT_PUBLIC_SUPABASE_URL for createClient() below. Strip
+      # the surrounding quotes before appending.
       - name: Export local stack connection details
-        run: supabase status -o env >> "$GITHUB_ENV"
+        run: supabase status -o env | sed -E 's/^([A-Za-z_][A-Za-z0-9_]*)="(.*)"$/\1=\2/' >> "$GITHUB_ENV"
 
       # Must run before pgTAP, not after: most of supabase/tests/*.sql
       # reads the 6 real accounts through a pg_temp.real_profiles view
@@ -102,10 +107,12 @@ jobs:
       # (API_URL, ANON_KEY, SERVICE_ROLE_KEY, ...). These are per-run,
       # disposable credentials for a throwaway container -- not secrets in
       # any meaningful sense, and never the dev/production project's
-      # credentials. Verify the exact var names against this command's
-      # output on first run (CLI versions have changed this casing before).
+      # credentials. `-o env` prints KEY="value" (quoted, for shell
+      # `eval`) -- strip the quotes before appending to GITHUB_ENV, which
+      # does no shell-style unquoting of its own (see migration-replay's
+      # identical step for where this broke without the strip).
       - name: Export local stack connection details
-        run: supabase status -o env >> "$GITHUB_ENV"
+        run: supabase status -o env | sed -E 's/^([A-Za-z_][A-Za-z0-9_]*)="(.*)"$/\1=\2/' >> "$GITHUB_ENV"
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
