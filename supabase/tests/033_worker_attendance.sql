@@ -23,8 +23,8 @@ select set_config('test.seller_id', (select id::text from pg_temp.real_profiles 
 set local role authenticated;
 
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
-select public.record_opening_stock('raw_material', current_setting('test.rm_a')::uuid, 'available', null, null, 1000, 'fixture');
-select public.record_opening_stock('raw_material', current_setting('test.rm_b')::uuid, 'available', null, null, 1000, 'fixture');
+select public.record_opening_stock('raw_material', current_setting('test.rm_a')::uuid, 'available', null, null, 1000, 'fixture', 25);
+select public.record_opening_stock('raw_material', current_setting('test.rm_b')::uuid, 'available', null, null, 1000, 'fixture', 25);
 
 insert into public.workers (full_name, active) values ('Attendance test fixture worker A', true);
 insert into public.workers (full_name, active) values ('Attendance test fixture worker B', true);

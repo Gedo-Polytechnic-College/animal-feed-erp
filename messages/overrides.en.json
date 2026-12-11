@@ -167,6 +167,8 @@
     "openingStockRawMaterialTitle": "Raw material opening stock",
     "openingStockFinishedGoodTitle": "Finished good opening stock",
     "openingStockAlreadyRecorded": "Opening stock already recorded",
+    "openingStockUnitCostLabel": "Unit cost (per kg)",
+    "openingStockUnitCostRequired": "A unit cost is required to record available opening stock (it seeds this material's first FIFO cost layer).",
     "nutrientCodeLabel": "Code",
     "nutrientLabelLabel": "Label",
     "nutrientTypeAdded": "Nutrient type added",

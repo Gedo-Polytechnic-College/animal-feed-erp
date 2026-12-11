@@ -35,7 +35,7 @@ select throws_ok(
 );
 
 select lives_ok(
-  $$ select public.record_opening_stock('raw_material', current_setting('test.rm_id')::uuid, 'available', null, null, 100, 'first entry') $$,
+  $$ select public.record_opening_stock('raw_material', current_setting('test.rm_id')::uuid, 'available', null, null, 100, 'first entry', 25) $$,
   'main_admin records raw-material opening stock'
 );
 

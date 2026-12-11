@@ -17,6 +17,7 @@ export async function recordRawMaterialOpeningStock(
   bucket: RmBucket,
   quantity: number,
   note: string,
+  unitCost: number | null = null,
 ): Promise<{ error: string } | { ok: true; movementId: string }> {
   const { supabase } = await requireRole(["main_admin"]);
 
@@ -26,6 +27,7 @@ export async function recordRawMaterialOpeningStock(
     p_bucket: bucket,
     p_quantity: quantity,
     p_note: note,
+    p_unit_cost: unitCost,
   });
   if (error) return { error: error.message };
 

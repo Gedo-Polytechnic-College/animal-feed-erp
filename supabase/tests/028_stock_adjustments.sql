@@ -18,7 +18,7 @@ select set_config('test.seller_id', (select id::text from pg_temp.real_profiles 
 set local role authenticated;
 
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
-select public.record_opening_stock('raw_material', current_setting('test.rm_id')::uuid, 'available', null, null, 1000, 'fixture');
+select public.record_opening_stock('raw_material', current_setting('test.rm_id')::uuid, 'available', null, null, 1000, 'fixture', 25);
 select public.record_opening_stock('finished_good', null, null, current_setting('test.product_id')::uuid, 'seller_warehouse', 200, 'fixture');
 
 -- Role gating: only Production requests a raw-material adjustment.

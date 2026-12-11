@@ -50,6 +50,8 @@ cross join (values
   ('raw_materials', true, true, false),
   ('refunds', false, false, false),
   ('returns', false, false, false),
+  ('rm_cost_layers', false, false, false),
+  ('rm_layer_consumptions', false, false, false),
   ('rm_movements', true, false, false),
   ('rm_receipts', false, false, false),
   ('sale_lines', false, false, false),
