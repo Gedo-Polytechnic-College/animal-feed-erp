@@ -35,8 +35,8 @@ set local role authenticated;
 -- Main Management seeds opening stock: 1000 kg Available + 500 kg Restricted
 -- per fixture ingredient, and one active worker.
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
-select public.record_opening_stock('raw_material', current_setting('test.rm_a')::uuid, 'available', null, null, 1000, 'fixture');
-select public.record_opening_stock('raw_material', current_setting('test.rm_b')::uuid, 'available', null, null, 1000, 'fixture');
+select public.record_opening_stock('raw_material', current_setting('test.rm_a')::uuid, 'available', null, null, 1000, 'fixture', 25);
+select public.record_opening_stock('raw_material', current_setting('test.rm_b')::uuid, 'available', null, null, 1000, 'fixture', 25);
 select public.record_opening_stock('raw_material', current_setting('test.rm_a')::uuid, 'restricted', null, null, 500, 'fixture restricted');
 
 insert into public.workers (full_name, active) values ('Batch test fixture worker (active)', true);

@@ -76,6 +76,7 @@ async function topUpRawMaterialStock(page: Page, multiplier: number) {
       p_bucket: "available",
       p_quantity: Math.ceil(expectedKg * multiplier),
       p_note: "E2E-production-batch-stock-setup",
+      p_unit_cost: 1,
     });
     if (stockError) throw stockError;
   }

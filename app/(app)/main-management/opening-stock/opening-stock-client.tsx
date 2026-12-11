@@ -46,6 +46,7 @@ export function OpeningStockClient({
   const [rmMaterialId, setRmMaterialId] = useState(materials[0]?.id ?? "");
   const [rmBucket, setRmBucket] = useState<RmBucket>("available");
   const [rmQuantity, setRmQuantity] = useState("");
+  const [rmUnitCost, setRmUnitCost] = useState("");
   const [rmNote, setRmNote] = useState("");
   const [rmError, setRmError] = useState<string | null>(null);
 
@@ -66,14 +67,25 @@ export function OpeningStockClient({
       setRmError(t("app.openingStockReasonRequired"));
       return;
     }
+    if (rmBucket === "available" && Number(rmQuantity) > 0 && !rmUnitCost) {
+      setRmError(t("app.openingStockUnitCostRequired"));
+      return;
+    }
     startTransition(async () => {
-      const result = await recordRawMaterialOpeningStock(rmMaterialId, rmBucket, Number(rmQuantity), rmNote);
+      const result = await recordRawMaterialOpeningStock(
+        rmMaterialId,
+        rmBucket,
+        Number(rmQuantity),
+        rmNote,
+        rmUnitCost ? Number(rmUnitCost) : null,
+      );
       if ("error" in result) {
         setRmError(result.error);
         return;
       }
       setRmRecorded((prev) => new Set(prev).add(rmKey));
       setRmQuantity("");
+      setRmUnitCost("");
       setRmNote("");
       toast({ title: t("menuMainManagement.openingStock") });
       router.refresh();
@@ -146,6 +158,12 @@ export function OpeningStockClient({
                 <Label htmlFor="rm-quantity">{t("formLabels.quantity")} (kg) <span aria-hidden>*</span></Label>
                 <Input id="rm-quantity" type="number" min="0" step="0.001" value={rmQuantity} onChange={(e) => setRmQuantity(e.target.value)} />
               </div>
+              {rmBucket === "available" && (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="rm-unit-cost">{t("app.openingStockUnitCostLabel")} <span aria-hidden>*</span></Label>
+                  <Input id="rm-unit-cost" type="number" min="0" step="0.0001" value={rmUnitCost} onChange={(e) => setRmUnitCost(e.target.value)} />
+                </div>
+              )}
               <div className="flex flex-col gap-1.5 sm:col-span-2">
                 <Label htmlFor="rm-note">{t("formLabels.reason")} <span aria-hidden>*</span></Label>
                 <Input id="rm-note" value={rmNote} onChange={(e) => setRmNote(e.target.value)} />

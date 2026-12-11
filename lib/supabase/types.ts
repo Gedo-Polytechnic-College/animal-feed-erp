@@ -398,6 +398,9 @@ export type Batch = {
   kan_daaku_used: boolean;
   kan_waliiti_maku_used: boolean;
   machine_note: string | null;
+  rm_cost_total: number | null;
+  labour_cost_total: number | null;
+  cost_per_bag: number | null;
   created_at: string;
   created_by: string | null;
 };
