@@ -37,14 +37,20 @@ export default async function PurchasesPage() {
         <div className="flex items-center gap-2">
           <PrintButton />
           <ExportCsvButton
-            rows={purchaseList}
+            rows={purchaseList.map((p) => ({
+              date: p.purchase_date,
+              raw_material: materialById.get(p.raw_material_id) ?? "",
+              supplier: supplierById.get(p.supplier_id) ?? "",
+              kilograms: p.quantity_kg,
+              status: p.status,
+            }))}
             filename="purchases.csv"
             columns={[
-              { header: t("formLabels.date"), value: (p: Purchase) => p.purchase_date },
-              { header: t("formLabels.rawMaterial"), value: (p: Purchase) => materialById.get(p.raw_material_id) ?? "" },
-              { header: t("formLabels.supplier"), value: (p: Purchase) => supplierById.get(p.supplier_id) ?? "" },
-              { header: t("formLabels.kilograms"), value: (p: Purchase) => p.quantity_kg },
-              { header: t("statusLabels.status"), value: (p: Purchase) => p.status },
+              { key: "date", header: t("formLabels.date") },
+              { key: "raw_material", header: t("formLabels.rawMaterial") },
+              { key: "supplier", header: t("formLabels.supplier") },
+              { key: "kilograms", header: t("formLabels.kilograms") },
+              { key: "status", header: t("statusLabels.status") },
             ]}
           />
           {canCreatePurchase && (

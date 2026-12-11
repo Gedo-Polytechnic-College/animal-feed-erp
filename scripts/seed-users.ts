@@ -130,6 +130,15 @@ async function main() {
     );
   }
 
+  // Idempotent (migration 0089): on a fresh database this is what
+  // actually populates the formula/product seed data, since
+  // 0047_formula_seed_data.sql's own formula block skips itself at
+  // migration-apply time when no account exists yet. A no-op if
+  // already seeded (dev, or a second run here).
+  const { error: formulaSeedError } = await admin.rpc("seed_formula_data");
+  if (formulaSeedError) throw formulaSeedError;
+  console.log("Formula/product seed data ensured (public.seed_formula_data()).");
+
   console.log("\nDone. Each account must change its password at first sign-in.");
 }
 

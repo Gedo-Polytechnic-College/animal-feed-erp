@@ -30,6 +30,15 @@ function adminDb() {
  * rm_movements has no insert policy for any role -- see
  * supabase/migrations/0015_rm_movements.sql) under a real e2e_mainadmin
  * session, never a raw insert.
+ *
+ * Idempotent: record_opening_stock can only ever run once per
+ * (raw_material_id, bucket) -- a second call raises "Opening stock
+ * already recorded" (0064_opening_stock_once_and_formula_stock_read.sql).
+ * Found running the suite: a retry re-runs this setup from scratch, so
+ * without this check a retry after any attempt-1 failure (even one
+ * unrelated to stock) fails immediately on that error instead of the
+ * test's real assertion. The stock recorded by attempt 1 is still
+ * there and still sufficient, so retries just skip straight past it.
  */
 async function topUpRawMaterialStock(page: Page, multiplier: number) {
   const db = adminDb();
@@ -43,6 +52,15 @@ async function topUpRawMaterialStock(page: Page, multiplier: number) {
   const { data: materials, error } = await db.from("raw_materials").select("id, name").in("name", names);
   if (error || !materials) throw error ?? new Error("Could not look up raw materials by name.");
 
+  const { data: alreadyRecorded, error: movementsError } = await db
+    .from("rm_movements")
+    .select("raw_material_id")
+    .eq("bucket", "available")
+    .eq("movement_type", "opening_stock")
+    .in("raw_material_id", materials.map((m) => m.id));
+  if (movementsError) throw movementsError;
+  const alreadyRecordedIds = new Set((alreadyRecorded ?? []).map((m) => m.raw_material_id));
+
   const mainAdmin = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
   await signInAnonAccountRaceSafe(mainAdmin, "e2e_mainadmin", "mainadmin", process.env.E2E_MAINADMIN_PASSWORD!);
 
@@ -50,7 +68,7 @@ async function topUpRawMaterialStock(page: Page, multiplier: number) {
     const expectedText = await rows.nth(i).locator("td").nth(1).innerText();
     const expectedKg = parseFloat(expectedText.replace(/[^0-9.]/g, "")) || 0;
     const material = materials.find((m) => m.name === names[i]);
-    if (!material || expectedKg <= 0) continue;
+    if (!material || expectedKg <= 0 || alreadyRecordedIds.has(material.id)) continue;
 
     const { error: stockError } = await mainAdmin.rpc("record_opening_stock", {
       p_ledger: "raw_material",
@@ -62,6 +80,36 @@ async function topUpRawMaterialStock(page: Page, multiplier: number) {
     if (stockError) throw stockError;
   }
   await mainAdmin.auth.signOut();
+}
+
+/**
+ * SETUP, not the thing under test: workers are real operational data,
+ * never migration- or e2e-seeded (like raw_materials/suppliers). The
+ * batch builder's Save button is unconditionally disabled whenever
+ * todaysWorkers is empty (new-batch-client.tsx), and with zero workers
+ * the Workers card renders no checkboxes at all -- so on a fresh stack
+ * Save stays disabled forever and the "first checkbox is always a
+ * worker" assumption below is false (found by running the suite: the
+ * 60s timeout was Save never becoming enabled, not a slow save).
+ * Idempotent: reuses any existing active worker, and upserts today's
+ * attendance row (worker_attendance's unique (attendance_date, worker_id)
+ * would otherwise reject a second run's insert).
+ */
+async function ensureTodaysWorkerPresent() {
+  const db = adminDb();
+  const { data: existing } = await db.from("workers").select("id").eq("active", true).limit(1).maybeSingle();
+  let workerId = existing?.id as string | undefined;
+  if (!workerId) {
+    const { data: created, error } = await db.from("workers").insert({ full_name: "E2E-Worker", active: true }).select("id").single();
+    if (error || !created) throw error ?? new Error("Could not create a baseline worker.");
+    workerId = created.id;
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const { error: attendanceError } = await db
+    .from("worker_attendance")
+    .upsert({ attendance_date: today, worker_id: workerId }, { onConflict: "attendance_date,worker_id" });
+  if (attendanceError) throw attendanceError;
 }
 
 /**
@@ -162,6 +210,7 @@ test.describe("Production", () => {
     // specs' writes to the same product/location; a generous margin
     // here is cheaper than guessing at exact contention timing.
     test.setTimeout(60_000);
+    await ensureTodaysWorkerPresent();
     await submitSignIn(page, "e2e_production", currentPassword);
     await page.waitForURL("**/dashboard");
 
@@ -207,6 +256,7 @@ test.describe("Production", () => {
 
   test("holds a production batch whose variance exceeds the 2% limit", async ({ page }) => {
     test.setTimeout(60_000);
+    await ensureTodaysWorkerPresent();
     await submitSignIn(page, "e2e_production", currentPassword);
     await page.waitForURL("**/dashboard");
 

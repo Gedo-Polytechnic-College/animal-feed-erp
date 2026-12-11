@@ -5,6 +5,29 @@
 -- price column is touched. A blank cell in the sheet is simply not inserted
 -- here -- never a guessed number. Raw materials are merged into any existing
 -- row of the same system name via the unique name constraint added in 0034.
+--
+-- EDITED 2026-12-09, after this migration had already been applied to the
+-- dev project -- a deliberate, logged exception to "never edit an applied
+-- migration," made because the alternative (leaving it as-is) silently
+-- breaks both the CI migration-replay job and real first-time production
+-- setup. The formula-seeding block below originally raised an exception
+-- and aborted the entire migration run if the User 3 (Formula Manager)
+-- account didn't exist yet. On the dev project that was never a problem,
+-- because scripts/seed-users.ts had already created the 6 real accounts
+-- long before this migration was ever written. On a genuinely empty
+-- database -- the new CI migration-replay job's local Supabase stack
+-- (.github/workflows/db-and-e2e-checks.yml), or a real production
+-- project the first time all migrations are pushed -- no accounts exist
+-- yet at migration-apply time, since seed-users.ts only runs afterward.
+-- The CI job caught this by actually trying it. Changed to a graceful
+-- RAISE NOTICE + skip. This has zero effect on the dev project: Supabase
+-- tracks "already applied" by filename, not by re-diffing file content,
+-- so this edit does not and cannot re-run anything there, and the
+-- already-seeded data is untouched either way. The real seed logic also
+-- now lives, verbatim, in the idempotent public.seed_formula_data()
+-- function (migration 0089), which scripts/seed-users.ts calls right
+-- after creating the 6 real accounts -- that is the supported path for
+-- actually getting this data onto a fresh database.
 
 -- ---------------------------------------------------------------------------
 -- Ingredients: raw materials + nutrient values.
@@ -62,7 +85,8 @@ declare
 begin
   select id into v_user3_id from public.profiles where user_no = 3;
   if v_user3_id is null then
-    raise exception 'User 3 (Formula Manager) account not found -- run the Phase 0 seed first';
+    raise notice 'User 3 (Formula Manager) account not found -- skipping formula/product seed data here. public.seed_formula_data() (migration 0089), called by scripts/seed-users.ts after the real accounts exist, is the supported way to seed this on a fresh database.';
+    return;
   end if;
 
   -- Lukkuu Killee (Hanqaaquu): v1 superseded, v2 latest approved.

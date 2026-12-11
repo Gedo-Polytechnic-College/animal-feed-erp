@@ -14,6 +14,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # @supabase/realtime-js (pulled in by createClient) requires a
+      # native WebSocket global, only present from Node 22 onward --
+      # Node 20 threw "native WebSocket not found" in scripts/seed-users.ts.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci
+
       - uses: supabase/setup-cli@v1
         with:
           version: latest
@@ -31,15 +40,41 @@ jobs:
           supabase start
           supabase db reset
 
-      # Runs supabase/tests/*.sql, including test 038 (the PUBLIC/anon
-      # EXECUTE-grant sweep added by the security-hardening pass) -- so the
-      # safety net is proven on a fresh database too, not only the dev
-      # project it has run against so far. `supabase test db` needs
-      # Docker, which is already running here (unlike scripts/run-pgtap-
-      # tests.ts, which exists specifically to avoid Docker for local dev
-      # on a low-RAM machine).
+      # `-o env` prints KEY="value" (quoted, for shell `eval`) -- appended
+      # to GITHUB_ENV as-is, the quote characters become part of the
+      # value itself (GITHUB_ENV does no shell-style unquoting), which
+      # broke NEXT_PUBLIC_SUPABASE_URL for createClient() below. Strip
+      # the surrounding quotes before appending.
+      - name: Export local stack connection details
+        run: supabase status -o env | sed -E 's/^([A-Za-z_][A-Za-z0-9_]*)="(.*)"$/\1=\2/' >> "$GITHUB_ENV"
+
+      # Must run before pgTAP, not after: most of supabase/tests/*.sql
+      # reads the 6 real accounts through a pg_temp.real_profiles view
+      # that scripts/run-pgtap-tests.ts creates from public.profiles
+      # itself, and 023_formula_seed_data_checks.sql reads the formula
+      # data this also seeds (via public.seed_formula_data(), migration
+      # 0089 -- 0047_formula_seed_data.sql's own formula block skips
+      # itself at migration-apply time on a database with no accounts
+      # yet). Same order docs/DEPLOYMENT.md documents for production.
+      - name: Seed the 6 real accounts and formula/product data
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+        run: npm run seed
+
+      # scripts/run-pgtap-tests.ts, not `supabase test db`: the latter has
+      # no equivalent of that script's pg_temp.real_profiles view (see
+      # above), which most of supabase/tests/*.sql depends on -- it would
+      # fail every one of those with "relation does not exist" regardless
+      # of the seed step above. Runs supabase/tests/*.sql, including test
+      # 038 (the PUBLIC/anon EXECUTE-grant sweep added by the security-
+      # hardening pass) -- so the safety net is proven on a fresh,
+      # just-seeded database too, not only the dev project it has run
+      # against so far.
       - name: Run full pgTAP suite
-        run: supabase test db
+        env:
+          SUPABASE_DB_URL: ${{ env.DB_URL }}
+        run: npm run test:pgtap
 
       - name: Stop local stack
         if: always()
@@ -58,7 +93,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - run: npm ci
 
@@ -75,42 +110,59 @@ jobs:
       # (API_URL, ANON_KEY, SERVICE_ROLE_KEY, ...). These are per-run,
       # disposable credentials for a throwaway container -- not secrets in
       # any meaningful sense, and never the dev/production project's
-      # credentials. Verify the exact var names against this command's
-      # output on first run (CLI versions have changed this casing before).
+      # credentials. `-o env` prints KEY="value" (quoted, for shell
+      # `eval`) -- strip the quotes before appending to GITHUB_ENV, which
+      # does no shell-style unquoting of its own (see migration-replay's
+      # identical step for where this broke without the strip).
       - name: Export local stack connection details
-        run: supabase status -o env >> "$GITHUB_ENV"
+        run: supabase status -o env | sed -E 's/^([A-Za-z_][A-Za-z0-9_]*)="(.*)"$/\1=\2/' >> "$GITHUB_ENV"
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
-      # e2e/global-setup.ts and scripts/e2e-seed-accounts.ts both refuse to
-      # run against the dev or production project refs (see those files);
-      # the local stack's http://127.0.0.1:<port> URL matches neither, so
-      # this is allowed. SUPABASE_DB_URL lets the seed script widen
-      # profiles.user_no's CHECK constraint (1-6 live) to 1-12 on this
-      # disposable stack only -- see that script's header comment.
-      - name: Seed e2e test accounts (user_no 7-12) against the local stack
+      # e2e/global-setup.ts and scripts/e2e-seed-accounts.ts both allowlist
+      # localhost/127.0.0.1 only (see lib/shared/local-only-guard.ts); the
+      # local stack's http://127.0.0.1:<port> URL matches, dev and any
+      # *.supabase.co project don't. SUPABASE_DB_URL lets the seed script
+      # widen profiles.user_no's CHECK constraint (1-6 live) to 1-13 on
+      # this disposable stack only -- see that script's header comment.
+      - name: Seed e2e test accounts (user_no 7-13) against the local stack
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
           SUPABASE_DB_URL: ${{ env.DB_URL }}
         run: npx tsx scripts/e2e-seed-accounts.ts
 
-      - name: Build and start the app against the local stack
+      # playwright.config.ts's own webServer block already runs
+      # `npm run build && npx next start -p 3100` (reuseExistingServer:
+      # false, deliberately -- see its comment) before the suite starts,
+      # so a separate build-and-start step here only raced it for port
+      # 3100 and failed every run ("http://localhost:3100 is already
+      # used"). Removed; the env vars it set now live on the step below,
+      # since that's the process Playwright spawns its own webServer
+      # command from.
+      - name: Run e2e suite
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.ANON_KEY }}
           NEXT_PUBLIC_SITE_URL: http://localhost:3100
-        run: |
-          npm run build
-          npm run start -- -p 3100 &
-          npx wait-on http://localhost:3100
-
-      - name: Run e2e suite
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
         run: npm run e2e:main
+
+      # playwright.config.ts's reporter writes the HTML report to
+      # e2e-report/ and screenshots/traces/error-context.md to
+      # test-results/ (Playwright's own default outputDir, unset here).
+      # Only on failure -- these aren't needed and would otherwise pile
+      # up on every green run.
+      - name: Upload Playwright report and traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e-report/
+            test-results/
+          retention-days: 7
 
       - name: Stop local stack
         if: always()

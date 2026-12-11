@@ -21,9 +21,36 @@ Development and production are, and must remain, separate Supabase projects.
    through the current highest-numbered migration — `0088_...` as of this
    writing; check `ls supabase/migrations/` for the actual current count
    before you run this, since more will have been added since).
-3. **Re-run the full pgTAP suite against the new project**, to verify RLS
-   and the SECURITY DEFINER anon/PUBLIC-grant sweep (test `038`) pass on a
-   freshly-migrated database, not just the long-lived dev project:
+3. **Seed the 6 real accounts and the formula/product data, once:**
+   ```
+   NEXT_PUBLIC_SUPABASE_URL=https://<production-ref>.supabase.co \
+   SUPABASE_SERVICE_ROLE_KEY=<production-service-role-key> \
+   PRODUCTION_PROJECT_REF=<production-ref> \
+   npm run seed
+   ```
+   `PRODUCTION_PROJECT_REF` is a safety check in `scripts/seed-users.ts`: the
+   script refuses to run unless `NEXT_PUBLIC_SUPABASE_URL`'s project matches
+   it exactly, so a stale `.env.local` still pointing at dev can't
+   accidentally create the 6 real accounts in the wrong project. After
+   creating the accounts, it also calls `public.seed_formula_data()`
+   (migration 0089) to populate the formula/product seed data —
+   `0047_formula_seed_data.sql` itself skips that part at migration-apply
+   time, since on a fresh database no account exists yet for it to record
+   as the approver. The whole script is idempotent (skips any `user_no`
+   that already exists; `seed_formula_data()` is a no-op if already
+   seeded), so re-running it is safe, but it is meant to run exactly once
+   per environment.
+4. **This order matters — seed before pgTAP, not after:** most of
+   `supabase/tests/*.sql` reads the 6 real accounts through a
+   `pg_temp.real_profiles` view that `scripts/run-pgtap-tests.ts` creates
+   from `public.profiles` itself, and the formula-seed checks
+   (`023_formula_seed_data_checks.sql`) read the data step 3 just seeded —
+   both need step 3 done first, or they fail on a fresh project exactly the
+   way the CI migration-replay job did before this order was fixed.
+   **Re-run the full pgTAP suite against the new project**, to verify RLS,
+   the SECURITY DEFINER anon/PUBLIC-grant sweep (test `038`), and the seed
+   data itself, all pass on this freshly-migrated-and-seeded database, not
+   just the long-lived dev project:
    ```
    NEXT_PUBLIC_SUPABASE_URL=https://<production-ref>.supabase.co \
    SUPABASE_DB_PASSWORD=<production-db-password> \
@@ -34,23 +61,9 @@ Development and production are, and must remain, separate Supabase projects.
    persists.
 
    `README.md`'s setup instructions put this plainly: don't run `seed` or
-   pgTAP against production *casually* — the verification pass above and
-   the one-time seed in step 4 are the one supervised exception this
+   pgTAP against production *casually* — the seed in step 3 and the
+   verification pass in step 4 are the one supervised exception this
    runbook exists to describe, not a standing invitation for routine use.
-
-4. **Seed the 6 real accounts, once:**
-   ```
-   NEXT_PUBLIC_SUPABASE_URL=https://<production-ref>.supabase.co \
-   SUPABASE_SERVICE_ROLE_KEY=<production-service-role-key> \
-   PRODUCTION_PROJECT_REF=<production-ref> \
-   npm run seed
-   ```
-   `PRODUCTION_PROJECT_REF` is a safety check added to `scripts/seed-users.ts`:
-   the script refuses to run unless `NEXT_PUBLIC_SUPABASE_URL`'s project
-   matches it exactly, so a stale `.env.local` still pointing at dev can't
-   accidentally create the 6 real accounts in the wrong project. The script
-   is idempotent (skips any `user_no` that already exists), so re-running it
-   is safe, but it is meant to run exactly once per environment.
 5. **Auth settings** (Supabase dashboard → Authentication):
    - **Site URL**: your deployed Vercel domain.
    - **Redirect URLs**: add `<site-url>/reset-password`. That is the only
@@ -118,8 +131,9 @@ Development and production are, and must remain, separate Supabase projects.
 
 1. Create the production Supabase project.
 2. Push all migrations (`supabase db push --remote`).
-3. Run the pgTAP suite against it; confirm 0 failures.
-4. Seed the 6 real accounts (`npm run seed` with `PRODUCTION_PROJECT_REF` set).
+3. Seed the 6 real accounts and the formula/product data (`npm run seed`
+   with `PRODUCTION_PROJECT_REF` set) — **before** pgTAP, not after.
+4. Run the pgTAP suite against it; confirm 0 failures.
 5. Securely distribute temporary passwords to the 6 real people, out-of-band
    (not email) — `scripts/seed-users.ts` gives every account a
    non-delivering placeholder email unless you set `SEED_USER{N}_EMAIL`

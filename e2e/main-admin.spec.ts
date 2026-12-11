@@ -318,6 +318,12 @@ test.describe("Main Admin", () => {
       p_lines: [{ product_id: productId, bags }],
       p_payment_type: "cash",
       p_payment_method: "cash",
+      // Required since 0069_sale_gov_receipt_no.sql -- found running
+      // this suite against a fresh stack for the first time; dev's
+      // long-lived database never exposed this raw RPC call's missing
+      // required param because the account doing the RPC call there
+      // wasn't exercising it this way before either.
+      p_gov_receipt_no: `E2E-${Date.now()}`,
     });
     if (saleError || !newSaleId) throw saleError ?? new Error("save_sale did not return a sale id.");
     saleId = newSaleId as string;
@@ -419,22 +425,20 @@ test.describe("Main Admin", () => {
     expect(verified?.status).toBe("verified");
   });
 
-  // DISCREPANCY (resolved per product owner, 2026-12-04): the nav
-  // config (components/app-shell/nav-config.ts) lists
-  // /main-management/audit for main_admin, but there is no
-  // app/(app)/main-management/audit page.tsx -- confirmed it falls
-  // through to the global catch-all (app/(app)/[...slug]/page.tsx),
-  // which renders the same "not built yet" ComingSoon stub every other
-  // unbuilt nav path gets (not a 404 -- NAV_LABEL_BY_HREF has an entry
-  // for this path, so the catch-all's notFound() branch never fires).
-  // Reports/audit are Phase 6; this asserts today's real (stub)
-  // behavior instead of a 404 that was never actually there.
-  test("8. Audit log shows the not-built-yet stub (Phase 6), not a 404", async ({ page }) => {
+  // Stale since app/(app)/main-management/audit/page.tsx (MM-23 / Phase
+  // 6 item 7) was actually built -- found running this suite against a
+  // fresh stack: it no longer falls through to the "not built yet"
+  // catch-all stub this test originally asserted (DISCREPANCY resolved
+  // 2026-12-04, before that page existed). It's a real, unmasked audit
+  // log now; by this point in the serial run plenty of other tests have
+  // already generated audit_log rows, so assert on the real heading
+  // plus a populated table rather than the stub text.
+  test("8. Audit log shows the real unmasked audit log, not a 404 or stub", async ({ page }) => {
     await signInAsMainAdmin(page);
     await page.goto("/main-management/audit");
     await expect(page).toHaveURL(/\/main-management\/audit$/);
-    await expect(page.getByText("Not built yet")).toBeVisible();
-    await expect(page.getByText("This screen is part of a later phase.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Audit & User Activity" })).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Date" })).toBeVisible();
   });
 
   test("9. Settings page renders current values", async ({ page }) => {

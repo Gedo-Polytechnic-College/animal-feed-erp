@@ -1,0 +1,112 @@
+-- Catalog sweep for 0090_write_privilege_hardening.sql: compares
+-- anon/authenticated's actual INSERT/UPDATE/DELETE privilege on every
+-- public table against an explicit expected list, instead of trusting
+-- that no later migration silently re-widens (or narrows) one. Catches
+-- exactly the class of bug 0090 fixed -- a fresh database ending up
+-- with broader default grants than this project intends -- the moment
+-- it reoccurs, on dev or on a fresh/CI database alike, rather than only
+-- showing up the next time someone replays the migrations from empty.
+begin;
+select plan(3);
+
+create temp table expected_privs (
+  table_name text,
+  role_name text,
+  can_insert boolean,
+  can_update boolean,
+  can_delete boolean
+);
+
+insert into expected_privs (table_name, role_name, can_insert, can_update, can_delete)
+select t.table_name, r.role_name, t.can_insert, t.can_update, t.can_delete
+from (values ('anon'), ('authenticated')) as r(role_name)
+cross join (values
+  ('active_prices', false, false, false),
+  ('audit_log', true, false, false),
+  ('batch_lines', false, false, false),
+  ('batch_workers', false, false, false),
+  ('batches', false, false, false),
+  ('cost_snapshots', false, false, false),
+  ('customer_orders', false, false, false),
+  ('customers', true, true, false),
+  ('deliveries', false, false, false),
+  ('document_counters', false, false, false),
+  ('fg_movements', true, false, false),
+  ('formula_lines', true, true, true),
+  ('formula_versions', true, false, false),
+  ('formulas', true, false, false),
+  ('ingredient_nutrients', true, true, true),
+  ('message_recipients', false, false, false),
+  ('messages', false, false, false),
+  ('notifications', false, false, false),
+  ('nutrient_definitions', true, true, true),
+  ('price_proposals', false, false, false),
+  ('product_stock_settings', false, false, false),
+  ('products', false, false, false),
+  ('profiles', true, true, false),
+  ('purchase_approvals', false, false, false),
+  ('purchase_resolutions', false, false, false),
+  ('purchases', false, false, false),
+  ('raw_materials', true, true, false),
+  ('refunds', false, false, false),
+  ('returns', false, false, false),
+  ('rm_movements', true, false, false),
+  ('rm_receipts', false, false, false),
+  ('sale_lines', false, false, false),
+  ('sale_payments', false, false, false),
+  ('sales', false, false, false),
+  ('settings', true, true, false),
+  ('stock_adjustments', false, false, false),
+  ('supplier_payments', false, false, false),
+  ('suppliers', true, true, false),
+  ('transfer_cases', false, false, false),
+  ('transfer_lines', false, false, false),
+  ('transfers', false, false, false),
+  ('transport_fees', false, false, false),
+  ('void_requests', false, false, false),
+  ('worker_attendance', false, false, false),
+  ('worker_pay', true, true, false),
+  ('workers', true, true, false)
+) as t(table_name, can_insert, can_update, can_delete);
+
+-- (a) every public table has an explicit expectation declared -- a new
+-- migration that adds a table without anyone deciding its write policy
+-- fails here instead of silently inheriting whatever a fresh
+-- database's default ACL happens to grant.
+select is(
+  (
+    select count(*)::int from pg_tables
+    where schemaname = 'public'
+      and tablename not in (select distinct table_name from expected_privs)
+  ),
+  0,
+  '(a) every public table has a declared expected write-privilege row'
+);
+
+-- (b) the expected list has no entry for a table that no longer
+-- exists (keeps the list itself honest as tables get renamed/dropped).
+select is(
+  (
+    select count(*)::int from expected_privs
+    where table_name not in (select tablename from pg_tables where schemaname = 'public')
+  ),
+  0,
+  '(b) the expected list has no entries for tables that no longer exist'
+);
+
+-- (c) no actual privilege differs from the expected list, for either
+-- role, on any table.
+select is(
+  (
+    select count(*)::int
+    from expected_privs e
+    where has_table_privilege(e.role_name, 'public.' || e.table_name, 'INSERT') is distinct from e.can_insert
+       or has_table_privilege(e.role_name, 'public.' || e.table_name, 'UPDATE') is distinct from e.can_update
+       or has_table_privilege(e.role_name, 'public.' || e.table_name, 'DELETE') is distinct from e.can_delete
+  ),
+  0,
+  '(c) anon/authenticated INSERT/UPDATE/DELETE privileges match the expected list exactly, on every public table'
+);
+
+select * from finish();
+rollback;

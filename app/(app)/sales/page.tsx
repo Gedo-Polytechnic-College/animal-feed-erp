@@ -35,13 +35,18 @@ export default async function SalesHistoryPage() {
         <div className="flex items-center gap-2">
           <PrintButton />
           <ExportCsvButton
-            rows={saleList}
+            rows={saleList.map((s) => ({
+              date: s.sale_date,
+              customer: customerById.get(s.customer_id) ?? s.customer_id,
+              total: s.total_amount,
+              status: s.status,
+            }))}
             filename="sales.csv"
             columns={[
-              { header: t("formLabels.date"), value: (s: Sale) => s.sale_date },
-              { header: t("formLabels.customer"), value: (s: Sale) => customerById.get(s.customer_id) ?? s.customer_id },
-              { header: t("formLabels.total"), value: (s: Sale) => s.total_amount },
-              { header: t("statusLabels.status"), value: (s: Sale) => s.status },
+              { key: "date", header: t("formLabels.date") },
+              { key: "customer", header: t("formLabels.customer") },
+              { key: "total", header: t("formLabels.total") },
+              { key: "status", header: t("statusLabels.status") },
             ]}
           />
           {canCreateSale && (

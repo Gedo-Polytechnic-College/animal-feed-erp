@@ -163,6 +163,29 @@ async function main() {
     console.log(`Created ${u.username} (user_no ${u.userNo}, role ${u.role}).`);
   }
 
+  // Raw materials and suppliers are real operational data, never
+  // migration-seeded (unlike the formula/product catalog, which is).
+  // On dev's long-lived database at least one of each has always
+  // existed by the time anyone wrote a test against it; on a genuinely
+  // fresh stack there are none, so /purchases/new's selects -- which
+  // default to the first active row -- have nothing to pick, blocking
+  // every e2e test that creates a purchase (found running the suite
+  // against this stack for the first time). Idempotent: only inserted
+  // if no active row of that kind exists yet.
+  const { data: existingMaterial } = await admin.from("raw_materials").select("id").eq("active", true).limit(1).maybeSingle();
+  if (!existingMaterial) {
+    const { error } = await admin.from("raw_materials").insert({ name: "E2E-Raw-Material", unit: "kg", active: true });
+    if (error) throw error;
+    console.log("Created a baseline active raw material for e2e purchase tests (E2E-Raw-Material).");
+  }
+
+  const { data: existingSupplier } = await admin.from("suppliers").select("id").eq("active", true).limit(1).maybeSingle();
+  if (!existingSupplier) {
+    const { error } = await admin.from("suppliers").insert({ name: "E2E-Supplier", active: true });
+    if (error) throw error;
+    console.log("Created a baseline active supplier for e2e purchase tests (E2E-Supplier).");
+  }
+
   if (envLines.length > 2) {
     const path = ".env.e2e.local";
     let existingContent = "";
