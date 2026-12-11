@@ -133,19 +133,19 @@ jobs:
           SUPABASE_DB_URL: ${{ env.DB_URL }}
         run: npx tsx scripts/e2e-seed-accounts.ts
 
-      - name: Build and start the app against the local stack
+      # playwright.config.ts's own webServer block already runs
+      # `npm run build && npx next start -p 3100` (reuseExistingServer:
+      # false, deliberately -- see its comment) before the suite starts,
+      # so a separate build-and-start step here only raced it for port
+      # 3100 and failed every run ("http://localhost:3100 is already
+      # used"). Removed; the env vars it set now live on the step below,
+      # since that's the process Playwright spawns its own webServer
+      # command from.
+      - name: Run e2e suite
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.ANON_KEY }}
           NEXT_PUBLIC_SITE_URL: http://localhost:3100
-        run: |
-          npm run build
-          npm run start -- -p 3100 &
-          npx wait-on http://localhost:3100
-
-      - name: Run e2e suite
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
         run: npm run e2e:main
 
