@@ -65,6 +65,36 @@ async function topUpRawMaterialStock(page: Page, multiplier: number) {
 }
 
 /**
+ * SETUP, not the thing under test: workers are real operational data,
+ * never migration- or e2e-seeded (like raw_materials/suppliers). The
+ * batch builder's Save button is unconditionally disabled whenever
+ * todaysWorkers is empty (new-batch-client.tsx), and with zero workers
+ * the Workers card renders no checkboxes at all -- so on a fresh stack
+ * Save stays disabled forever and the "first checkbox is always a
+ * worker" assumption below is false (found by running the suite: the
+ * 60s timeout was Save never becoming enabled, not a slow save).
+ * Idempotent: reuses any existing active worker, and upserts today's
+ * attendance row (worker_attendance's unique (attendance_date, worker_id)
+ * would otherwise reject a second run's insert).
+ */
+async function ensureTodaysWorkerPresent() {
+  const db = adminDb();
+  const { data: existing } = await db.from("workers").select("id").eq("active", true).limit(1).maybeSingle();
+  let workerId = existing?.id as string | undefined;
+  if (!workerId) {
+    const { data: created, error } = await db.from("workers").insert({ full_name: "E2E-Worker", active: true }).select("id").single();
+    if (error || !created) throw error ?? new Error("Could not create a baseline worker.");
+    workerId = created.id;
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const { error: attendanceError } = await db
+    .from("worker_attendance")
+    .upsert({ attendance_date: today, worker_id: workerId }, { onConflict: "attendance_date,worker_id" });
+  if (attendanceError) throw attendanceError;
+}
+
+/**
  * Production role (e2e_production) end-to-end coverage.
  *
  * Kept sequential in one worker (no test.describe.parallel) because
@@ -162,6 +192,7 @@ test.describe("Production", () => {
     // specs' writes to the same product/location; a generous margin
     // here is cheaper than guessing at exact contention timing.
     test.setTimeout(60_000);
+    await ensureTodaysWorkerPresent();
     await submitSignIn(page, "e2e_production", currentPassword);
     await page.waitForURL("**/dashboard");
 
@@ -207,6 +238,7 @@ test.describe("Production", () => {
 
   test("holds a production batch whose variance exceeds the 2% limit", async ({ page }) => {
     test.setTimeout(60_000);
+    await ensureTodaysWorkerPresent();
     await submitSignIn(page, "e2e_production", currentPassword);
     await page.waitForURL("**/dashboard");
 

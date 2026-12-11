@@ -129,8 +129,13 @@ test.describe("Auditor", () => {
   test("auditor sees the full reports view (same as main_admin)", async ({ page }) => {
     await signIn(page);
     await page.goto("/reports");
-    await expect(page.getByText("Sales in this period")).toBeVisible();
-    await expect(page.getByText("Purchases in this period")).toBeVisible();
+    // Sales/Purchases sections each render their own label twice -- an
+    // outer <h2> wrapper plus their own internal summary card's title
+    // (reports.spec.ts's own equivalent check already handles this the
+    // same way). Stock and Output / Formula Costs have no such inner
+    // duplicate, so no .first() needed there.
+    await expect(page.getByText("Sales in this period").first()).toBeVisible();
+    await expect(page.getByText("Purchases in this period").first()).toBeVisible();
     await expect(page.getByText("Stock and Output")).toBeVisible();
     await expect(page.getByText("Formula Costs")).toBeVisible();
   });
