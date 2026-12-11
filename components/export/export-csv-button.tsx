@@ -3,20 +3,25 @@
 import { Download } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { toCsv, type CsvColumn } from "@/lib/export/csv";
+import { toCsv, type CsvColumn, type CsvValue } from "@/lib/export/csv";
 
 /**
  * Phase 6 item 6. Builds the CSV entirely from props already on the page
  * (fetched under the signed-in user's own RLS) -- no new request, so an
  * export can never show more than the screen already does.
+ *
+ * rows/columns must be plain serializable data -- the page (a Server
+ * Component) does its own formatting into these fields before handing
+ * them to this Client Component. A column's cell value cannot be a
+ * function: Next.js can't pass one across that boundary.
  */
-export function ExportCsvButton<T>({
+export function ExportCsvButton({
   rows,
   columns,
   filename,
 }: {
-  rows: T[];
-  columns: CsvColumn<T>[];
+  rows: Record<string, CsvValue>[];
+  columns: CsvColumn[];
   filename: string;
 }) {
   const t = useTranslations();

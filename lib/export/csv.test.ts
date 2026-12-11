@@ -1,21 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { toCsv } from "./csv";
-
-interface Row {
-  name: string;
-  amount: number;
-  note: string | null;
-}
+import { toCsv, type CsvColumn } from "./csv";
 
 describe("toCsv", () => {
-  const rows: Row[] = [
+  const rows = [
     { name: "Acme", amount: 1000, note: null },
     { name: "Beta, Inc.", amount: 2500.5, note: 'has a "quote" and a comma, here' },
   ];
-  const columns = [
-    { header: "Name", value: (r: Row) => r.name },
-    { header: "Amount", value: (r: Row) => r.amount },
-    { header: "Note", value: (r: Row) => r.note },
+  const columns: CsvColumn[] = [
+    { key: "name", header: "Name" },
+    { key: "amount", header: "Amount" },
+    { key: "note", header: "Note" },
   ];
 
   it("writes a header row followed by one row per record", () => {
@@ -39,5 +33,21 @@ describe("toCsv", () => {
 
   it("produces just the header line for an empty row set", () => {
     expect(toCsv([], columns).trim()).toBe("Name,Amount,Note");
+  });
+
+  it("reorders/selects columns by key, independent of the row object's own key order", () => {
+    const csv = toCsv([{ b: 2, a: 1 }], [
+      { key: "a", header: "A" },
+      { key: "b", header: "B" },
+    ]);
+    expect(csv.trim().split("\r\n")).toEqual(["A,B", "1,2"]);
+  });
+
+  it("renders a missing key as an empty cell, same as null/undefined", () => {
+    const csv = toCsv([{ a: 1 }], [
+      { key: "a", header: "A" },
+      { key: "missing", header: "Missing" },
+    ]);
+    expect(csv.trim().split("\r\n")[1]).toBe("1,");
   });
 });

@@ -30,12 +30,16 @@ export default async function CustomerDebtsPage() {
         <div className="flex items-center gap-2">
           <PrintButton />
           <ExportCsvButton
-            rows={balanceList}
+            rows={balanceList.map((b) => ({
+              customer: customerById.get(b.customer_id)?.name ?? "",
+              balance: b.balance,
+              days_outstanding: b.max_days_outstanding ?? 0,
+            }))}
             filename="customer-debts.csv"
             columns={[
-              { header: t("menuSeller.customers"), value: (b: CustomerBalance) => customerById.get(b.customer_id)?.name ?? "" },
-              { header: t("dashboardAndReports.balance"), value: (b: CustomerBalance) => b.balance },
-              { header: t("app.daysOutstandingLabel"), value: (b: CustomerBalance) => b.max_days_outstanding ?? 0 },
+              { key: "customer", header: t("menuSeller.customers") },
+              { key: "balance", header: t("dashboardAndReports.balance") },
+              { key: "days_outstanding", header: t("app.daysOutstandingLabel") },
             ]}
           />
         </div>

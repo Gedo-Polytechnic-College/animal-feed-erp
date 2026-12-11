@@ -100,13 +100,18 @@ async function SalesSection({
       <div className="flex items-center justify-between" data-no-print>
         <span className="text-sm text-foreground/60">{t("app.salesCountLabel", { n: list.length })}</span>
         <ExportCsvButton
-          rows={list}
+          rows={list.map((s) => ({
+            date: s.sale_date,
+            customer: customerById.get(s.customer_id) ?? s.customer_id,
+            total: s.total_amount,
+            status: s.status,
+          }))}
           filename={`sales-${period}.csv`}
           columns={[
-            { header: t("formLabels.date"), value: (s: Sale) => s.sale_date },
-            { header: t("formLabels.customer"), value: (s: Sale) => customerById.get(s.customer_id) ?? s.customer_id },
-            { header: t("formLabels.total"), value: (s: Sale) => s.total_amount },
-            { header: t("statusLabels.status"), value: (s: Sale) => s.status },
+            { key: "date", header: t("formLabels.date") },
+            { key: "customer", header: t("formLabels.customer") },
+            { key: "total", header: t("formLabels.total") },
+            { key: "status", header: t("statusLabels.status") },
           ]}
         />
       </div>
@@ -187,12 +192,16 @@ async function StockAndOutputSection({
       </Table>
       <div className="flex justify-end" data-no-print>
         <ExportCsvButton
-          rows={batchList}
+          rows={batchList.map((b) => ({
+            date: b.batch_date,
+            product: productById.get(b.product_id) ?? "",
+            bags_produced: b.bags_produced,
+          }))}
           filename={`batches-${period}.csv`}
           columns={[
-            { header: t("formLabels.date"), value: (b: Batch) => b.batch_date },
-            { header: t("formLabels.product"), value: (b: Batch) => productById.get(b.product_id) ?? "" },
-            { header: t("dashboardAndReports.bagsProduced"), value: (b: Batch) => b.bags_produced },
+            { key: "date", header: t("formLabels.date") },
+            { key: "product", header: t("formLabels.product") },
+            { key: "bags_produced", header: t("dashboardAndReports.bagsProduced") },
           ]}
         />
       </div>
@@ -237,12 +246,16 @@ async function FormulaCostsSection({
       </Table>
       <div className="flex justify-end" data-no-print>
         <ExportCsvButton
-          rows={rows}
+          rows={rows.map((r) => ({
+            raw_material: nameById.get(r.raw_material_id) ?? "",
+            current_wac: r.wac_per_kg,
+            latest_price: r.latest_price_per_kg,
+          }))}
           filename="formula-costs.csv"
           columns={[
-            { header: t("formLabels.rawMaterial"), value: (r: RawMaterialWac) => nameById.get(r.raw_material_id) ?? "" },
-            { header: t("app.currentWacLabel"), value: (r: RawMaterialWac) => r.wac_per_kg },
-            { header: t("app.latestPriceLabel"), value: (r: RawMaterialWac) => r.latest_price_per_kg },
+            { key: "raw_material", header: t("formLabels.rawMaterial") },
+            { key: "current_wac", header: t("app.currentWacLabel") },
+            { key: "latest_price", header: t("app.latestPriceLabel") },
           ]}
         />
       </div>
@@ -284,14 +297,20 @@ async function PurchasesSection({
       </div>
       <div className="flex justify-end" data-no-print>
         <ExportCsvButton
-          rows={list}
+          rows={list.map((p) => ({
+            date: p.purchase_date,
+            raw_material: materialById.get(p.raw_material_id) ?? "",
+            supplier: supplierById.get(p.supplier_id) ?? "",
+            kilograms: p.quantity_kg,
+            status: p.status,
+          }))}
           filename={`purchases-${period}.csv`}
           columns={[
-            { header: t("formLabels.date"), value: (p: Purchase) => p.purchase_date },
-            { header: t("formLabels.rawMaterial"), value: (p: Purchase) => materialById.get(p.raw_material_id) ?? "" },
-            { header: t("formLabels.supplier"), value: (p: Purchase) => supplierById.get(p.supplier_id) ?? "" },
-            { header: t("formLabels.kilograms"), value: (p: Purchase) => p.quantity_kg },
-            { header: t("statusLabels.status"), value: (p: Purchase) => p.status },
+            { key: "date", header: t("formLabels.date") },
+            { key: "raw_material", header: t("formLabels.rawMaterial") },
+            { key: "supplier", header: t("formLabels.supplier") },
+            { key: "kilograms", header: t("formLabels.kilograms") },
+            { key: "status", header: t("statusLabels.status") },
           ]}
         />
       </div>
