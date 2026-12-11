@@ -286,6 +286,14 @@ Dev-only build; `supabase/migrations/0065`–`0072`. Does not change any rule no
 | 38 | Item 7 — Main Admin's "Waiting for me" list | One page lists everything waiting for Main Admin's decision, each linking straight to its own decision screen: Management's purchases waiting for approval, pending price proposals, pending void requests, stock adjustment requests, held batches (variance pending), and returns not yet verified. Exactly these six categories, by your answer — transfer count-mismatch cases are deliberately left out. The dashboard shows the count as a badge on this button. |
 | 39 | Item 8 — simple home screen per role, and the sidebar | Each role's dashboard now leads with a small grid of big, touch-friendly action buttons plus a few key numbers/warnings, with the buttons and figures listed per role in the Phase 4.2 request; everything else that used to be on the dashboard moves under the existing role menu (nothing removed). By your answer, the desktop sidebar now also shows only the role's first few menu items plus a "More" link, matching the mobile bottom nav's existing `MOBILE_PRIMARY_COUNT` slicing — previously desktop showed the role's full menu at all times. |
 
+### Decisions recorded for the variance-warning-only rule change (business request, 2026-12-11)
+
+Supersedes decision #19 (Q14) and the "held batches" part of decision #38, below — not an edit to either row, since this section is append-only history. `supabase/migrations/0091`.
+
+| # | Decision | Answer |
+| --- | --- | --- |
+| 40 | Q14 revisited — the 2% variance rule becomes a warning only | A batch with any ingredient over `production.variance_limit_percent` (still a setting, default 2) is saved and its bags released to `production_area` immediately — sellable at once, never held. The batch is flagged `variance_status = 'over_limit'` on the batch screens, with every out-of-variance ingredient's percent still shown (`batch_lines.out_of_variance`/`variance_percent`, unchanged). Main Admin gets an information notification (`notifications.type = 'batch_over_limit'`), not a Waiting-for-me item. Reports show over-limit batches to Production, Main Admin and the Auditor (the three roles `StockAndOutputSection` already serves). `approve_batch_variance`, the `fg_variance_holds` view, and the `held_batch` Waiting-for-me category are dropped outright, not just left unused — no production database existed yet at the time of this change, and dev had zero rows in `variance_pending`/`variance_approved`/`variance_rejected`, so nothing was stranded. The old `variance_status` values stay in the check constraint for any historical row; `held_not_available` itself stays, since non-resalable returns (`verify_return`, 0060) still use it. |
+
 ### Still open
 
 - [ ] Q29 before go-live

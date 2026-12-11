@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { BatchDetailClient } from "./batch-detail-client";
 import type { Batch, BatchLine, BatchWorker, Product, RawMaterial, ProductionWorkerName } from "@/lib/supabase/types";
 
-/** P-07: one batch's full record, plus the User-5 variance decision when pending. */
+/** P-07: one batch's full record, including any over-limit flag (0091). */
 export default async function BatchDetailPage({
   params,
 }: {
@@ -17,19 +17,14 @@ export default async function BatchDetailPage({
   const { data: batch } = await supabase.from("batches").select("*").eq("id", id).single();
   if (!batch) notFound();
 
-  const [{ data: lines }, { data: batchWorkers }, { data: product }, { data: rawMaterials }, { data: workers }, { data: auth }] =
+  const [{ data: lines }, { data: batchWorkers }, { data: product }, { data: rawMaterials }, { data: workers }] =
     await Promise.all([
       supabase.from("batch_lines").select("*").eq("batch_id", id),
       supabase.from("batch_workers").select("*").eq("batch_id", id),
       supabase.from("products").select("*").eq("id", batch.product_id).single(),
       supabase.from("raw_materials").select("*"),
       supabase.from("production_worker_names").select("*"),
-      supabase.auth.getUser(),
     ]);
-
-  const { data: profile } = auth.user
-    ? await supabase.from("profiles").select("role").eq("id", auth.user.id).single()
-    : { data: null };
 
   return (
     <div className="flex flex-col gap-4">
@@ -42,7 +37,6 @@ export default async function BatchDetailPage({
         batchWorkers={(batchWorkers ?? []) as BatchWorker[]}
         rawMaterials={(rawMaterials ?? []) as RawMaterial[]}
         workers={(workers ?? []) as ProductionWorkerName[]}
-        canDecide={profile?.role === "main_admin"}
       />
     </div>
   );

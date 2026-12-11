@@ -10,6 +10,7 @@ import type { Batch, Product } from "@/lib/supabase/types";
 
 const STATUS_BADGE = {
   ok: "approved",
+  over_limit: "pending",
   variance_pending: "pending",
   variance_approved: "approved",
   variance_rejected: "error",

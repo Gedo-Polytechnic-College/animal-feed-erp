@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { formatDate } from "@/lib/i18n/format-date";
 import { getPeriodRange, isReportPeriod, REPORT_PERIODS, type ReportPeriod } from "@/lib/reports/period";
 import { ExportCsvButton } from "@/components/export/export-csv-button";
 import { PrintButton } from "@/components/export/print-button";
@@ -129,6 +130,7 @@ async function StockAndOutputSection({
   period: ReportPeriod;
   t: Translator;
 }) {
+  const locale = await getLocale();
   const { start, end } = getPeriodRange(period);
   const [{ data: rmStock }, { data: fgStock }, { data: batches }, { data: products }] = await Promise.all([
     supabase.from("rm_stock_summary").select("*"),
@@ -141,6 +143,7 @@ async function StockAndOutputSection({
   const fgStockList = (fgStock ?? []) as FgStockSummary[];
   const productById = new Map(((products ?? []) as Product[]).map((p) => [p.id, p.name]));
   const totalBags = batchList.reduce((sum, b) => sum + Number(b.bags_produced), 0);
+  const overLimitBatches = batchList.filter((b) => b.variance_status === "over_limit");
 
   return (
     <div className="flex flex-col gap-4">
@@ -190,6 +193,39 @@ async function StockAndOutputSection({
           ))}
         </TableBody>
       </Table>
+      <Card>
+        <CardHeader><CardTitle className="text-sm">{t("app.overLimitBatchesTitle")}</CardTitle></CardHeader>
+        <CardContent>
+          {overLimitBatches.length === 0 ? (
+            <p className="text-sm text-foreground/60">{t("app.noOverLimitBatches")}</p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("formLabels.date")}</TableHead>
+                  <TableHead>{t("formLabels.product")}</TableHead>
+                  <TableHead>{t("dashboardAndReports.bagsProduced")}</TableHead>
+                  <TableHead />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {overLimitBatches.map((b) => (
+                  <TableRow key={b.id}>
+                    <TableCell>{formatDate(b.batch_date, locale)}</TableCell>
+                    <TableCell>{productById.get(b.product_id) ?? "—"}</TableCell>
+                    <TableCell>{b.bags_produced}</TableCell>
+                    <TableCell>
+                      <Link href={`/production/batches/${b.id}`} className="text-primary underline-offset-4 hover:underline">
+                        {t("buttonsAndActions.viewDetails")}
+                      </Link>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
       <div className="flex justify-end" data-no-print>
         <ExportCsvButton
           rows={batchList.map((b) => ({

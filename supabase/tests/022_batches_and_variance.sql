@@ -1,15 +1,19 @@
--- Phase 3: save_batch / approve_batch_variance (Q14, Q15, C28, C24, C36, D5;
--- spec section 7). Proves: only the latest approved version is usable in
--- production; drafts cannot be used; consumption never exceeds Available and
--- Restricted is never counted as usable; a per-ingredient variance over the
--- setting holds the batch's bags (approved plan item 4: every hold/release
--- movement carries the batch id, and fg_variance_holds labels it); only User 5
--- decides a variance, and a comment is required; fewer bags than expected
--- needs a reason. Phase 4.2 item 4: workers are no longer picked per batch --
--- save_batch derives them from that day's worker_attendance (C36's "only
--- active workers" is now enforced there, by set_daily_attendance).
+-- Phase 3: save_batch (Q14, Q15, C28, C24, C36, D5; spec section 7), now
+-- under the variance-warning-only rule change (0091): any ingredient over
+-- the production.variance_limit_percent setting still flags the batch
+-- "over_limit" and every out-of-variance line, but no longer holds its
+-- bags -- they go straight to production_area and are sellable at once.
+-- Proves: only the latest approved version is usable in production; drafts
+-- cannot be used; consumption never exceeds Available and Restricted is
+-- never counted as usable; an over-limit batch is saved and released
+-- immediately, never held; approve_batch_variance and fg_variance_holds
+-- are gone outright (0091 -- no production database existed yet and dev
+-- had zero rows using them); fewer bags than expected needs a reason.
+-- Phase 4.2 item 4: workers are no longer picked per batch -- save_batch
+-- derives them from that day's worker_attendance (C36's "only active
+-- workers" is now enforced there, by set_daily_attendance).
 begin;
-select plan(32);
+select plan(22);
 
 insert into public.raw_materials (name) values
   ('Batch test fixture ingredient A'), ('Batch test fixture ingredient B');
@@ -110,8 +114,9 @@ select is(
   0::numeric, 'nothing is held when there is no variance'
 );
 
--- Variance test: rm_a is 3% over its 350 kg guide (> the 2% setting) ->
--- the whole batch's bags are held, tagged with this batch's id.
+-- Variance-warning-only rule (0091): rm_a is 3% over its 350 kg guide
+-- (> the 2% setting) -> the batch is flagged "over_limit" but its bags are
+-- saved and released to production_area immediately, never held.
 select set_config(
   'test.batch2',
   (select public.save_batch(
@@ -126,28 +131,20 @@ select set_config(
   ))::text,
   false
 );
-select is((select variance_status from public.batches where id = current_setting('test.batch2')::uuid)::text, 'variance_pending', 'over 2% on one ingredient puts the batch into Variance pending approval');
+select is((select variance_status from public.batches where id = current_setting('test.batch2')::uuid)::text, 'over_limit', 'over 2% on one ingredient flags the batch "over_limit"');
 select is(
   (select coalesce(sum(quantity_bags), 0) from public.fg_movements
    where reference_type = 'batch' and reference_id = current_setting('test.batch2') and location = 'held_not_available'),
-  11::numeric, 'the produced bags are held, not in production_area, while variance is pending'
+  0::numeric, 'an over_limit batch'' bags are never held'
 );
 select is(
-  (select count(*)::int from public.fg_movements
-   where location = 'held_not_available' and reference_id = current_setting('test.batch2') and reference_type <> 'batch'),
-  0, 'every held movement for this batch carries reference_type = batch (approved plan item 4)'
-);
-select is(
-  (select variance_status from public.fg_variance_holds where batch_id = current_setting('test.batch2')::uuid)::text,
-  'variance_pending', 'fg_variance_holds labels the hold "variance_pending", never a generic "held"'
-);
-select is(
-  (select held_bags from public.fg_variance_holds where batch_id = current_setting('test.batch2')::uuid),
-  11::numeric, 'fg_variance_holds reports the correct held quantity for the batch'
+  (select coalesce(sum(quantity_bags), 0) from public.fg_movements
+   where reference_type = 'batch' and reference_id = current_setting('test.batch2') and location = 'production_area'),
+  11::numeric, 'an over_limit batch'' bags land straight in production_area, sellable at once'
 );
 select is(
   (select out_of_variance from public.batch_lines where batch_id = current_setting('test.batch2')::uuid and raw_material_id = current_setting('test.rm_a')::uuid),
-  true, 'the over-variance ingredient line is flagged out_of_variance'
+  true, 'the over-variance ingredient line is still flagged out_of_variance'
 );
 select is(
   (select out_of_variance from public.batch_lines where batch_id = current_setting('test.batch2')::uuid and raw_material_id = current_setting('test.rm_b')::uuid),
@@ -241,59 +238,21 @@ select set_config(
   false
 );
 select is((select bags_shortfall_reason from public.batches where id = current_setting('test.batch3')::uuid), 'Machine jam, some mix spilled', 'a reason is stored when bags produced is fewer than expected (1.15)');
-select is((select variance_status from public.batches where id = current_setting('test.batch3')::uuid)::text, 'variance_pending', 'batch3 also has a variance (rm_b 50% over guide)');
-
--- approve_batch_variance: User 5 only, comment required.
-select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.formula_id_role'), 'role', 'authenticated')::text, true);
-select throws_ok(
-  format($fmt$ select public.approve_batch_variance(%L::uuid, true, 'ok') $fmt$, current_setting('test.batch2')),
-  null, 'formula cannot decide a batch variance'
-);
-select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.production_id'), 'role', 'authenticated')::text, true);
-select throws_ok(
-  format($fmt$ select public.approve_batch_variance(%L::uuid, true, 'ok') $fmt$, current_setting('test.batch2')),
-  null, 'production cannot decide a batch variance'
-);
-select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
-select throws_ok(
-  format($fmt$ select public.approve_batch_variance(%L::uuid, true, '') $fmt$, current_setting('test.batch2')),
-  null, 'a comment is required to decide a batch variance'
-);
-
-select lives_ok(
-  format($fmt$ select public.approve_batch_variance(%L::uuid, true, 'Within acceptable range, approved') $fmt$, current_setting('test.batch2')),
-  'User 5 approves batch2''s variance with a comment'
-);
-select is((select variance_status from public.batches where id = current_setting('test.batch2')::uuid)::text, 'variance_approved', 'batch2 is now variance_approved');
-select is(
-  (select coalesce(sum(quantity_bags), 0) from public.fg_movements
-   where reference_type = 'batch' and reference_id = current_setting('test.batch2') and location = 'held_not_available'),
-  0::numeric, 'approval releases the held bags (net back to 0 held for this batch)'
-);
-select is(
-  (select coalesce(sum(quantity_bags), 0) from public.fg_movements
-   where reference_type = 'batch' and reference_id = current_setting('test.batch2') and location = 'production_area'),
-  11::numeric, 'the released bags land in production_area, now transferable'
-);
-select throws_ok(
-  format($fmt$ select public.approve_batch_variance(%L::uuid, true, 'again') $fmt$, current_setting('test.batch2')),
-  null, 'a batch already decided cannot be decided again'
-);
-
-select lives_ok(
-  format($fmt$ select public.approve_batch_variance(%L::uuid, false, 'Not within range, hold until a stock adjustment is documented') $fmt$, current_setting('test.batch3')),
-  'User 5 rejects batch3''s variance with a comment'
-);
-select is((select variance_status from public.batches where id = current_setting('test.batch3')::uuid)::text, 'variance_rejected', 'batch3 is now variance_rejected');
+select is((select variance_status from public.batches where id = current_setting('test.batch3')::uuid)::text, 'over_limit', 'batch3 is also flagged over_limit (rm_b 50% over guide)');
 select is(
   (select coalesce(sum(quantity_bags), 0) from public.fg_movements
    where reference_type = 'batch' and reference_id = current_setting('test.batch3') and location = 'held_not_available'),
-  1::numeric, 'rejection changes nothing -- the bags stay held (nothing reversed automatically)'
+  0::numeric, 'batch3''s bags are never held either'
 );
 select is(
-  (select held_bags from public.fg_variance_holds where batch_id = current_setting('test.batch3')::uuid),
-  1::numeric, 'fg_variance_holds still reports batch3''s held bags as "variance_rejected", never as returned/damaged goods'
+  (select coalesce(sum(quantity_bags), 0) from public.fg_movements
+   where reference_type = 'batch' and reference_id = current_setting('test.batch3') and location = 'production_area'),
+  1::numeric, 'batch3''s bag is in production_area, sellable at once'
 );
+
+-- 0091: the legacy approval path is gone outright, not just unused.
+select is(to_regprocedure('public.approve_batch_variance(uuid, boolean, text)'), null, 'approve_batch_variance no longer exists');
+select is(to_regclass('public.fg_variance_holds'), null, 'fg_variance_holds no longer exists');
 
 select * from finish();
 rollback;

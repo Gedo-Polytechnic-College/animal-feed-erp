@@ -1,22 +1,16 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDate } from "@/lib/i18n/format-date";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ConfirmationDialog } from "@/components/states/confirmation-dialog";
-import { useToast } from "@/hooks/use-toast";
-import { decideBatchVariance } from "@/lib/production/actions";
 import type { Batch, BatchLine, BatchWorker, RawMaterial, ProductionWorkerName } from "@/lib/supabase/types";
 
 const STATUS_BADGE = {
   ok: "approved",
+  over_limit: "pending",
   variance_pending: "pending",
   variance_approved: "approved",
   variance_rejected: "error",
@@ -28,42 +22,18 @@ export function BatchDetailClient({
   batchWorkers,
   rawMaterials,
   workers,
-  canDecide,
 }: {
   batch: Batch;
   lines: BatchLine[];
   batchWorkers: BatchWorker[];
   rawMaterials: RawMaterial[];
   workers: ProductionWorkerName[];
-  canDecide: boolean;
 }) {
   const t = useTranslations();
   const locale = useLocale();
-  const router = useRouter();
-  const { toast } = useToast();
-  const [isPending, startTransition] = useTransition();
-
-  const [comment, setComment] = useState("");
-  const [confirmAction, setConfirmAction] = useState<"approve" | "reject" | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   const rmById = useMemo(() => new Map(rawMaterials.map((m) => [m.id, m])), [rawMaterials]);
   const workerById = useMemo(() => new Map(workers.map((w) => [w.id, w])), [workers]);
-
-  function handleDecide(approved: boolean) {
-    setError(null);
-    startTransition(async () => {
-      const result = await decideBatchVariance(batch.id, approved, comment);
-      if ("error" in result) {
-        setError(result.error);
-        setConfirmAction(null);
-        return;
-      }
-      setConfirmAction(null);
-      toast({ title: t("app.varianceDecisionRecorded") });
-      router.refresh();
-    });
-  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -134,29 +104,6 @@ export function BatchDetailClient({
         </CardContent>
       </Card>
 
-      {batch.variance_status === "variance_pending" && canDecide && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">{t("app.varianceDecisionTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="variance-comment">{t("app.varianceCommentLabel")} <span aria-hidden>*</span></Label>
-              <Input id="variance-comment" value={comment} onChange={(e) => setComment(e.target.value)} />
-            </div>
-            {error && <p className="text-sm text-status-error">{error}</p>}
-            <div className="flex gap-2">
-              <Button onClick={() => setConfirmAction("approve")} disabled={isPending || !comment.trim()}>
-                {t("buttonsAndActions.approve")}
-              </Button>
-              <Button variant="outline" onClick={() => setConfirmAction("reject")} disabled={isPending || !comment.trim()}>
-                {t("buttonsAndActions.reject")}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
       {(batch.variance_status === "variance_approved" || batch.variance_status === "variance_rejected") && batch.variance_comment && (
         <Card>
           <CardContent className="pt-6 text-sm text-foreground/60">
@@ -164,17 +111,6 @@ export function BatchDetailClient({
           </CardContent>
         </Card>
       )}
-
-      <ConfirmationDialog
-        open={confirmAction !== null}
-        onOpenChange={(open) => !open && setConfirmAction(null)}
-        title={confirmAction === "approve" ? t("buttonsAndActions.approve") : t("buttonsAndActions.reject")}
-        description={t("app.varianceDecisionConfirmBody")}
-        confirmLabel={confirmAction === "approve" ? t("buttonsAndActions.approve") : t("buttonsAndActions.reject")}
-        cancelLabel={t("buttonsAndActions.cancel")}
-        onConfirm={() => handleDecide(confirmAction === "approve")}
-        confirming={isPending}
-      />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use server";
 
 import { requireRole } from "@/lib/auth/require-role";
-import { saveBatchSchema, decideBatchVarianceSchema, type SaveBatchFormValues } from "./validators";
+import { saveBatchSchema, type SaveBatchFormValues } from "./validators";
 
 type ActionResult<T = { ok: true }> = { error: string } | T;
 
@@ -27,24 +27,4 @@ export async function saveBatch(input: SaveBatchFormValues): Promise<ActionResul
   });
   if (error) return { error: error.message };
   return { ok: true, id: data as string };
-}
-
-/** Q14: User 5 only -- approve_batch_variance (0046). */
-export async function decideBatchVariance(
-  batchId: string,
-  approved: boolean,
-  comment: string,
-): Promise<ActionResult> {
-  const parsed = decideBatchVarianceSchema.safeParse({ batch_id: batchId, approved, comment });
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Invalid input." };
-  }
-  const { supabase } = await requireRole(["main_admin"]);
-  const { error } = await supabase.rpc("approve_batch_variance", {
-    p_batch_id: parsed.data.batch_id,
-    p_approved: parsed.data.approved,
-    p_comment: parsed.data.comment,
-  });
-  if (error) return { error: error.message };
-  return { ok: true };
 }

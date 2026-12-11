@@ -4,9 +4,11 @@ import type { createClient } from "@/lib/supabase/server";
 export type WaitingItem = { category: string; label: string; href: string };
 
 /**
- * Phase 4.2 item 7. Exactly the six categories you listed -- no more
- * (transfer count-mismatch cases are deliberately left out, per your
- * answer). Each links straight to the screen that decides it.
+ * Phase 4.2 item 7, five categories (0091: held batches are no longer one
+ * of them -- a variance-warning-only batch is an information notification
+ * to Main Admin, never a decision waiting here; transfer count-mismatch
+ * cases are deliberately left out too, per your answer). Each links
+ * straight to the screen that decides it.
  */
 export async function getWaitingForMainAdmin(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -16,14 +18,12 @@ export async function getWaitingForMainAdmin(
     { data: proposals },
     { data: voidRequests },
     { data: adjustments },
-    { data: holds },
     { data: pendingReturns },
   ] = await Promise.all([
     supabase.from("purchases").select("id, purchase_no").eq("status", "waiting_u5"),
     supabase.from("price_proposals").select("id").eq("status", "pending"),
     supabase.from("void_requests").select("id, sale_id, sales ( sale_no )").eq("status", "pending"),
     supabase.from("stock_adjustments").select("id").eq("status", "pending"),
-    supabase.from("fg_variance_holds").select("batch_id, variance_status").eq("variance_status", "variance_pending"),
     supabase.from("returns").select("id, void_request_id, void_requests ( sale_id, sales ( sale_no ) )").eq("status", "pending_verification"),
   ]);
 
@@ -45,9 +45,6 @@ export async function getWaitingForMainAdmin(
   }
   for (const a of adjustments ?? []) {
     items.push({ category: "stock_adjustment", label: a.id, href: "/main-management/stock-resolution" });
-  }
-  for (const h of holds ?? []) {
-    items.push({ category: "held_batch", label: h.batch_id, href: `/production/batches/${h.batch_id}` });
   }
   for (const r of pendingReturns ?? []) {
     const voidRequest = (r as unknown as { void_requests: { sale_id: string; sales: { sale_no: number } | null } | null }).void_requests;

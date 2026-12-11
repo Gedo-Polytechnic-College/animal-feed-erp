@@ -133,17 +133,24 @@ async function FormulaDashboard() {
   );
 }
 
-/** P-01: batches with a variance still awaiting User 5's decision, plus
- * Phase 4.2 items 2/3/4: low-stock warnings, open orders, today's workers. */
+/** P-01: batches saved over the variance limit in the last 7 days
+ * (information only, 0091 -- never a decision to make), plus Phase 4.2
+ * items 2/3/4: low-stock warnings, open orders, today's workers. */
 async function ProductionDashboard() {
   const t = await getTranslations();
   const supabase = await createClient();
   const today = new Date().toISOString().slice(0, 10);
-  const [{ data: pending }, { data: attendanceToday }] = await Promise.all([
-    supabase.from("batches").select("id, product_id, products ( name )").eq("variance_status", "variance_pending").order("created_at"),
+  const sevenDaysAgo = new Date(new Date().getTime() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const [{ data: overLimit }, { data: attendanceToday }] = await Promise.all([
+    supabase
+      .from("batches")
+      .select("id, product_id, products ( name )")
+      .eq("variance_status", "over_limit")
+      .gte("batch_date", sevenDaysAgo)
+      .order("batch_date", { ascending: false }),
     supabase.from("worker_attendance").select("worker_id").eq("attendance_date", today),
   ]);
-  const pendingList = (pending ?? []) as unknown as { id: string; products: { name: string } | null }[];
+  const overLimitList = (overLimit ?? []) as unknown as { id: string; products: { name: string } | null }[];
   const presentCount = attendanceToday?.length ?? 0;
 
   return (
@@ -158,19 +165,19 @@ async function ProductionDashboard() {
       <LowStockCard />
       <OpenOrdersCard />
       <Card>
-        <CardHeader><CardTitle className="text-sm">{t("app.varianceHoldsTitle")}</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-sm">{t("app.overLimitBatchesRecentTitle")}</CardTitle></CardHeader>
         <CardContent className="flex flex-col gap-2">
-          {pendingList.length === 0 ? (
-            <p className="text-sm text-foreground/60">{t("app.noVariancesPending")}</p>
+          {overLimitList.length === 0 ? (
+            <p className="text-sm text-foreground/60">{t("app.noOverLimitBatches")}</p>
           ) : (
-            pendingList.map((b) => (
+            overLimitList.map((b) => (
               <Link
                 key={b.id}
                 href={`/production/batches/${b.id}`}
                 className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm hover:bg-background"
               >
                 <span>{b.products?.name ?? "—"}</span>
-                <Badge status="pending">{t("app.varianceStatus.variance_pending")}</Badge>
+                <Badge status="pending">{t("app.varianceStatus.over_limit")}</Badge>
               </Link>
             ))
           )}

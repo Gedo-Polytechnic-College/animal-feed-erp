@@ -42,7 +42,7 @@ export type PaymentStatus = "unpaid" | "partly_paid" | "paid";
 export type OverpaidLabel = "advance" | "refund_due";
 
 export type FormulaVersionState = "draft" | "approved_latest" | "superseded";
-export type BatchVarianceStatus = "ok" | "variance_pending" | "variance_approved" | "variance_rejected";
+export type BatchVarianceStatus = "ok" | "over_limit" | "variance_pending" | "variance_approved" | "variance_rejected";
 
 export type Profile = {
   id: string;
@@ -420,15 +420,6 @@ export type BatchWorker = {
   created_at: string;
 };
 
-export type FgVarianceHold = {
-  batch_id: string;
-  product_id: string;
-  product_name: string;
-  batch_date: string;
-  variance_status: BatchVarianceStatus;
-  held_bags: number;
-};
-
 export type TransferStatus = "in_transit" | "confirmed" | "count_mismatch" | "cancelled";
 export type TransferCaseStatus = "open" | "resolved";
 export type PriceProposalStatus = "pending" | "approved" | "rejected";
@@ -691,7 +682,7 @@ export type MessageRecipient = {
   read_at: string | null;
 };
 
-export type NotificationType = "message" | "waiting_for_me" | "low_stock";
+export type NotificationType = "message" | "waiting_for_me" | "low_stock" | "batch_over_limit";
 
 export type Notification = {
   id: string;
@@ -1002,10 +993,6 @@ export type Database = {
         Row: RawMaterialWac;
         Relationships: [];
       };
-      fg_variance_holds: {
-        Row: FgVarianceHold;
-        Relationships: [];
-      };
       sale_balances: {
         Row: SaleBalance;
         Relationships: [];
@@ -1192,10 +1179,6 @@ export type Database = {
       };
       set_daily_attendance: {
         Args: { p_date: string; p_worker_ids: string[] | null };
-        Returns: undefined;
-      };
-      approve_batch_variance: {
-        Args: { p_batch_id: string; p_approved: boolean; p_comment: string };
         Returns: undefined;
       };
       send_transfer: {
