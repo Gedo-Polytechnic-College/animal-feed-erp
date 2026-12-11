@@ -1,9 +1,11 @@
--- Phase 6B: messages, message_recipients, notifications (C9) and the 3
+-- Phase 6B: messages, message_recipients, notifications (C9) and the
 -- approved notification triggers (new message; an item enters Main
--- Admin's Waiting-for-me list, across its six source tables; a
--- raw-material crosses below min_stock_kg).
+-- Admin's Waiting-for-me list, across its five source tables; a
+-- raw-material crosses below min_stock_kg; a batch saved over_limit
+-- sends Main Admin an information notification, never Waiting-for-me --
+-- variance-warning-only rule).
 begin;
-select plan(34);
+select plan(35);
 
 select set_config('test.seller_id', (select id::text from pg_temp.real_profiles where role = 'seller'), false);
 select set_config('test.production_id', (select id::text from pg_temp.real_profiles where role = 'production'), false);
@@ -186,11 +188,17 @@ select is(
   1, '(d) a new pending stock_adjustment notifies Main Admin'
 );
 
+-- Variance-warning-only rule: an over_limit batch is information, not a
+-- Waiting-for-me item -- type = 'batch_over_limit', never 'waiting_for_me'.
 insert into public.batches (product_id, formula_version_id, batch_date, bags_planned, bags_expected, bags_produced, variance_status, created_by)
-values (current_setting('test.product_id')::uuid, current_setting('test.formula_version_id')::uuid, current_date, 10, 10, 8, 'variance_pending', current_setting('test.production_id')::uuid);
+values (current_setting('test.product_id')::uuid, current_setting('test.formula_version_id')::uuid, current_date, 10, 10, 8, 'over_limit', current_setting('test.production_id')::uuid);
 select is(
-  (select count(*)::int from public.notifications where type = 'waiting_for_me' and reference_type = 'batches' and recipient_id = current_setting('test.main_admin_id')::uuid),
-  1, '(d) a new variance_pending batch notifies Main Admin'
+  (select count(*)::int from public.notifications where type = 'batch_over_limit' and reference_type = 'batches' and recipient_id = current_setting('test.main_admin_id')::uuid),
+  1, '(d) a new over_limit batch sends Main Admin an information notification'
+);
+select is(
+  (select count(*)::int from public.notifications where type = 'waiting_for_me' and reference_type = 'batches'),
+  0, '(d) an over_limit batch is never a Waiting-for-me item'
 );
 
 insert into public.returns (void_request_id, bags_returned, condition, recorded_by)

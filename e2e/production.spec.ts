@@ -136,9 +136,9 @@ async function ensureTodaysWorkerPresent() {
  *  - /raw-materials/stock, /production/batches and /finished-goods never
  *    select any cost/price/WAC column from Supabase (their page.tsx server
  *    components only query rm_stock_summary, batches/products and
- *    fg_stock_summary/fg_variance_holds) -- so for the production role there
- *    is no cost figure to hide; its absence from the DOM is structural, not
- *    just a client-side filter. Test 7 asserts both the hard redirect on the
+ *    fg_stock_summary) -- so for the production role there is no cost
+ *    figure to hide; its absence from the DOM is structural, not just a
+ *    client-side filter. Test 7 asserts both the hard redirect on the
  *    formula-manager-only cost page and the absence of cost-labelled text
  *    (e.g. "WAC", "Unit price") on production's own pages.
  */
@@ -254,7 +254,7 @@ test.describe("Production", () => {
     await expect(page.getByText("Variance pending")).toHaveCount(0);
   });
 
-  test("holds a production batch whose variance exceeds the 2% limit", async ({ page }) => {
+  test("saves a production batch whose variance exceeds the 2% limit as 'Over limit', released immediately", async ({ page }) => {
     test.setTimeout(60_000);
     await ensureTodaysWorkerPresent();
     await submitSignIn(page, "e2e_production", currentPassword);
@@ -275,9 +275,9 @@ test.describe("Production", () => {
 
     // Real threshold (supabase/migrations/0044_production_settings.sql,
     // "production.variance_limit_percent" = 2): inflate every ingredient by
-    // 50% of its formula-expected kg, comfortably over the 2% limit, so the
-    // whole batch's bags land in "held_not_available" (Q14: any one
-    // out-of-variance ingredient holds the whole batch).
+    // 50% of its formula-expected kg, comfortably over the 2% limit. Under
+    // the variance-warning-only rule (0091), this no longer holds the
+    // batch's bags -- it saves and flags "Over limit" instead.
     for (let i = 0; i < rowCount; i++) {
       const row = rows.nth(i);
       const expectedText = await row.locator("td").nth(1).innerText();
@@ -300,7 +300,9 @@ test.describe("Production", () => {
     await page.getByRole("button", { name: "Save" }).click();
     await page.waitForURL(/\/production\/batches\/[0-9a-f-]+$/);
 
-    await expect(page.getByText("Variance pending")).toBeVisible();
+    await expect(page.getByText("Over limit")).toBeVisible();
+    await expect(page.getByText("Variance pending")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Approve" })).toHaveCount(0);
   });
 
   test("sends an outgoing transfer to the seller warehouse", async ({ page }) => {

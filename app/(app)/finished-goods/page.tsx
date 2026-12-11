@@ -1,22 +1,18 @@
 import Link from "next/link";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
-import { formatDate } from "@/lib/i18n/format-date";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/states/empty-state";
-import type { FgStockSummary, FgVarianceHold } from "@/lib/supabase/types";
+import type { FgStockSummary } from "@/lib/supabase/types";
 
 /**
- * P-11: finished-goods stock by product and location. Held-for-variance bags
- * are broken out separately and always labelled "Variance pending"/"rejected"
- * (approved plan item 4) -- never confused with a return or damaged goods.
+ * P-11: finished-goods stock by product and location. held_not_available
+ * is no longer fed by batch variance (0091, warning-only) -- it still
+ * holds non-resalable returns (verify_return, 0060).
  */
 export default async function FinishedGoodsPage() {
   const t = await getTranslations();
-  const locale = await getLocale();
   const supabase = await createClient();
 
   const { data: auth } = await supabase.auth.getUser();
@@ -25,13 +21,9 @@ export default async function FinishedGoodsPage() {
     : { data: null };
   const canCreateTransfer = profile?.role === "production" || profile?.role === "main_admin";
 
-  const [{ data: summary }, { data: holds }] = await Promise.all([
-    supabase.from("fg_stock_summary").select("*").order("product_name"),
-    supabase.from("fg_variance_holds").select("*").order("batch_date", { ascending: false }),
-  ]);
+  const { data: summary } = await supabase.from("fg_stock_summary").select("*").order("product_name");
 
   const summaryList = (summary ?? []) as FgStockSummary[];
-  const holdsList = (holds ?? []) as FgVarianceHold[];
 
   return (
     <div className="flex flex-col gap-4">
@@ -69,46 +61,6 @@ export default async function FinishedGoodsPage() {
             ))}
           </TableBody>
         </Table>
-      )}
-
-      {holdsList.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">{t("app.varianceHoldsTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("formLabels.date")}</TableHead>
-                  <TableHead>{t("formLabels.product")}</TableHead>
-                  <TableHead>{t("formLabels.bags")}</TableHead>
-                  <TableHead>{t("app.formulaStatusLabel")}</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {holdsList.map((h) => (
-                  <TableRow key={h.batch_id}>
-                    <TableCell>{formatDate(h.batch_date, locale)}</TableCell>
-                    <TableCell>{h.product_name}</TableCell>
-                    <TableCell>{h.held_bags}</TableCell>
-                    <TableCell>
-                      <Badge status={h.variance_status === "variance_rejected" ? "error" : "pending"}>
-                        {t(`app.varianceStatus.${h.variance_status}`)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Link href={`/production/batches/${h.batch_id}`} className="text-primary underline-offset-4 hover:underline">
-                        {t("buttonsAndActions.viewDetails")}
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
       )}
     </div>
   );

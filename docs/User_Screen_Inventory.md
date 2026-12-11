@@ -64,7 +64,7 @@ Cards below the buttons:
 | New Production Batch / Tuuta Oomishaa Haaraa | `/production/batches/new` |
 | Send to Seller / Gurguraatti Ergi | `/transfers/new` |
 
-Cards: **Running low** (raw materials & products under their minimum), **Open orders** (count, link to `/orders`), and a **variance-holds** card linking to the held batch's detail page.
+Cards: **Running low** (raw materials & products under their minimum), **Open orders** (count, link to `/orders`), and **Over-limit batches (last 7 days)** (information only, since the variance-warning-only rule change — links to each batch's detail page, never a decision to make).
 
 ### Main menu (in order)
 1. Dashboard — `/dashboard`
@@ -339,10 +339,10 @@ List of batches with status; button **New Production Batch** → `/production/ba
 - **Bags produced***; if fewer than expected, **Reason for fewer bags*** becomes required.
 - **Workers on this batch** — read-only, pulled from today's attendance (note: "Workers come from today's attendance, not picked per batch"); if nobody is recorded yet, a link jumps to `/production/attendance`.
 - **Kan Daaku** / **Kan Waliiti Maku** checkboxes, **Machines used** note.
-- Button **Submit**. If any ingredient's variance is over the configured limit, the produced bags are held pending Main Admin approval (note: "bags will be held pending approval").
+- Button **Submit**. If any ingredient's variance is over the configured limit, the batch is saved and its bags released immediately — sellable at once — and flagged "Over limit" (note: the live warning no longer says bags will be held).
 
 ### `/production/batches/[id]` — "Batch Details" / "Bal'ina Tuutaa"
-Read-only view of everything entered above, plus (Main Admin only, while the batch is `variance_pending`) a **Variance decision**: **Approve** / **Reject**, with a required **Comment**. Confirm body: "This records your decision. Approving releases the held bags; rejecting leaves them held until a separate documented resolution." Toast: "Decision recorded".
+Read-only view of everything entered above, plus a status badge: "Over limit" (amber) when any ingredient was over the variance limit — information only, there is no decision to make. (Legacy batches from before the variance-warning-only rule change may still show "Variance pending"/"Variance approved"/"Variance rejected" with their recorded comment; no new batch produces those statuses.)
 
 ---
 
@@ -365,7 +365,7 @@ Shows the transfer's lines and, if a case was opened, the **Count mismatch** car
 ## Finished goods, stock adjustments, reports
 
 ### `/finished-goods` — "Finished-Goods Inventory" / "Kuusaa Oomishaalee Xumuramanii" (Production, Management, Main Admin)
-Table of stock by location (Production area, In transit, Seller warehouse, Held (variance), Under investigation) and a **Held for variance** list linking to each held batch's detail page. Button **Create Transfer** (Production, Main Admin) → `/transfers/new`. Empty state: "No finished goods yet".
+Table of stock by location (Production area, In transit, Seller warehouse, Held (not available), Under investigation). "Held (not available)" is no longer fed by batch variance (variance-warning-only rule change) — it still holds non-resalable returns. Button **Create Transfer** (Production, Main Admin) → `/transfers/new`. Empty state: "No finished goods yet".
 
 ### `/stock-adjustments` — "Stock Adjustments" / "Sirreeffama Kuusaa" (Production, Seller, Main Admin only — all other roles land on Access Denied/Coming Soon)
 List of this role's adjustment requests. Button **Request adjustment** → dialog: **Item type*** (raw material / finished good — finished-goods only for Seller, seller_warehouse location), **Counted quantity***, **Reason***, **How it was counted*** (count note, required). Toast: "Adjustment request submitted". Body note: "Request a stock count adjustment for User 5 to approve." The decision itself does **not** happen on this page — see `/main-management/stock-resolution` below.
@@ -472,7 +472,7 @@ Two tables — raw materials (Minimum, kg) and products (Minimum, bags) — each
 ### `/main-management/opening-stock` — "Opening Stock" / "Kuusaa Jalqabaa" (Main Admin)
 Note: "Each material/bucket and each product/location can receive opening stock only once. To correct it afterward, use a stock adjustment."
 - **Raw material opening stock** card: Raw material*, Bucket* (Available/Restricted), Quantity (kg)*, Reason* → **Submit**. Once recorded for a material+bucket, shows badge "Opening stock already recorded" instead of the form.
-- **Finished good opening stock** card: Product*, Location* (Production area / Seller warehouse / Held (variance)), Bags*, Reason* → **Submit**. Same "already recorded" lock per product+location.
+- **Finished good opening stock** card: Product*, Location* (Production area / Seller warehouse / Held (not available)), Bags*, Reason* → **Submit**. Same "already recorded" lock per product+location.
 
 ### `/main-management/purchases` — "Purchase Management" / "Bulchiinsa Bittaa" (Main Admin)
 Tabs **In Progress** / **Completed** (counts shown in the tab labels), each listing purchases with **View details** → `/purchases/[id]`.
@@ -516,7 +516,6 @@ Read-only fields (Full name, Role, Username, Email, Active status, Last sign-in)
 | Supplier payment | — (direct entry, no approval) | Main Admin only | `/purchases/[id]` |
 | Selling price (standard or customer-special) | Management or Main Admin | Main Admin only (Admin-override + reason if it's their own proposal) | `/prices` (decide buttons only shown there to Main Admin) or `/main-management/prices` |
 | Formula version | Formula Manager builds | Formula Manager approves their own version (normal path), only when total inclusion = 100%; Main Admin may approve instead only as an audited Admin override, reason required | `/formulas/builder/[productId]` |
-| Production batch variance hold | System holds automatically when an ingredient's variance exceeds the limit | Main Admin only, comment required | `/production/batches/[id]` |
 | Stock count adjustment (raw material or finished good) | Production (either bucket) or Seller (finished goods, seller warehouse only) | Main Admin only | `/main-management/stock-resolution` (Adjustment requests tab) |
 | Transfer count mismatch | Seller records the mismatch on receipt; Production/Main Admin add findings | Main Admin only — the sole decision is "Cancel and return" | `/main-management/stock-resolution` (Transfer cases tab) or `/transfers/[id]` |
 | Sale void | Seller requests, with reason and whether bags were handed over | Main Admin only | `/sales/[id]` |
@@ -525,7 +524,7 @@ Read-only fields (Full name, Role, Username, Email, Active status, Last sign-in)
 | Customer order cancellation | Seller or Main Admin, reason required | — (direct action, no second approver) | `/orders` |
 | Temporary login credential / activate-deactivate account | — | Main Admin only | `/main-management/users/[id]` |
 
-The **"Waiting for Me"** page (`/main-management/waiting-for-me`) is Main Admin's single combined inbox for exactly six of the above: purchase approvals, price proposals, void requests, stock adjustments, held (variance) batches, and returns awaiting verification — each row links straight to the page above that decides it. Transfer count-mismatch cases are deliberately not included in that inbox (reach them via Stock & Transfer Resolution instead).
+The **"Waiting for Me"** page (`/main-management/waiting-for-me`) is Main Admin's single combined inbox for exactly five of the above: purchase approvals, price proposals, void requests, stock adjustments, and returns awaiting verification — each row links straight to the page above that decides it. Transfer count-mismatch cases are deliberately not included in that inbox (reach them via Stock & Transfer Resolution instead). An over-limit batch is an information notification to Main Admin, not a Waiting-for-me item (variance-warning-only rule change).
 
 ---
 
@@ -565,8 +564,8 @@ Also effectively "Coming Soon" for specific roles even though the page itself is
 5. **Production** creates a production batch, consuming raw-material stock per the product's approved formula.
    Page `/production/batches/new` → button **Submit**.
 
-6. *If any ingredient's actual-vs-expected variance exceeds the limit*, the batch's bags are held automatically; **Main Admin** later decides.
-   Page `/production/batches/[id]` → button **Approve** or **Reject** (comment required) in the Variance decision dialog.
+6. *If any ingredient's actual-vs-expected variance exceeds the limit*, the batch is flagged "Over limit" and its bags are released immediately — **Main Admin** gets an information notification, with nothing to decide.
+   Page `/production/batches/[id]` shows the "Over limit" badge and the per-ingredient variances.
 
 7. **Production** sends finished bags to the seller.
    Page `/transfers/new` → button **Submit** (the dashboard shortcut calls this "Send to Seller").

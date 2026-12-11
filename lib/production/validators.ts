@@ -23,11 +23,3 @@ export const saveBatchSchema = z.object({
 });
 
 export type SaveBatchFormValues = z.infer<typeof saveBatchSchema>;
-
-export const decideBatchVarianceSchema = z.object({
-  batch_id: z.string().uuid(),
-  approved: z.boolean(),
-  comment: z.string().trim().min(1, "A comment is required."),
-});
-
-export type DecideBatchVarianceFormValues = z.infer<typeof decideBatchVarianceSchema>;

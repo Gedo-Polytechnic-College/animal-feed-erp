@@ -13,12 +13,14 @@ const ICON_BY_TYPE: Record<NotificationType, typeof Bell> = {
   message: Bell,
   waiting_for_me: Inbox,
   low_stock: AlertTriangle,
+  batch_over_limit: AlertTriangle,
 };
 
 const BODY_KEY_BY_TYPE: Record<NotificationType, string> = {
   message: "app.notificationMessageBody",
   waiting_for_me: "app.notificationWaitingBody",
   low_stock: "app.notificationLowStockBody",
+  batch_over_limit: "app.notificationBatchOverLimitBody",
 };
 
 export function NotificationsClient({
