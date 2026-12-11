@@ -48,6 +48,17 @@ jobs:
       - name: Export local stack connection details
         run: supabase status -o env | sed -E 's/^([A-Za-z_][A-Za-z0-9_]*)="(.*)"$/\1=\2/' >> "$GITHUB_ENV"
 
+      # Diagnostic (temporary): prints anon/authenticated INSERT/UPDATE/
+      # DELETE privileges on every public table, to compare this fresh
+      # local/CI stack's actual grants against the long-lived dev
+      # project's -- see scripts/_tmp_privilege_diagnosis.ts for why this
+      # exists. Remove once the drift it's investigating is understood
+      # and fixed.
+      - name: Diagnose anon/authenticated table privileges
+        env:
+          SUPABASE_DB_URL: ${{ env.DB_URL }}
+        run: npx tsx scripts/_tmp_privilege_diagnosis.ts
+
       # Must run before pgTAP, not after: most of supabase/tests/*.sql
       # reads the 6 real accounts through a pg_temp.real_profiles view
       # that scripts/run-pgtap-tests.ts creates from public.profiles
