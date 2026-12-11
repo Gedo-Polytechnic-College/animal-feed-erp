@@ -276,6 +276,9 @@ test.describe("Seller", () => {
     // find it. It's the first number input on the page (the only other
     // one, amount received, renders lower down for a non-credit sale).
     await page.locator('input[type="number"]').first().fill("999999");
+    // Required since 0069_sale_gov_receipt_no.sql -- found running
+    // this suite against a fresh stack for the first time.
+    await page.locator("#sale-gov-receipt").fill(`E2E-${Date.now()}`);
 
     await page.getByRole("button", { name: "Submit" }).click();
 
@@ -301,6 +304,8 @@ test.describe("Seller", () => {
     // leaves a 150 balance -- asserted below from the rendered page.
     await page.getByLabel("Amount").fill("50");
     // Payment method defaults to Cash, which needs no reference.
+    // Required since 0069_sale_gov_receipt_no.sql.
+    await page.locator("#sale-gov-receipt").fill(`E2E-${Date.now()}`);
 
     await page.getByRole("button", { name: "Submit" }).click();
     await page.waitForURL(/\/sales\/[0-9a-f-]+$/);
@@ -319,6 +324,10 @@ test.describe("Seller", () => {
     await page.locator("#sale-customer").selectOption({ label: CUSTOMER_NAME });
     await page.locator("select").nth(1).selectOption({ label: PRODUCT_NAME });
     await page.locator('input[type="number"]').first().fill("1");
+    // Required since 0069_sale_gov_receipt_no.sql -- filled before the
+    // disabled check below, which is specifically about the missing
+    // payment reference, not this field.
+    await page.locator("#sale-gov-receipt").fill(`E2E-${Date.now()}`);
     // Payment type stays "Cash (paid in full)" -- payment_method still
     // applies for cash/partial sales (saveSaleSchema only waives it for
     // payment_type "credit"), so this exercises the same rule the
@@ -358,6 +367,8 @@ test.describe("Seller", () => {
     await page.locator("#sale-customer").selectOption({ label: CUSTOMER_NAME });
     await page.locator("select").nth(1).selectOption({ label: PRODUCT_NAME });
     await page.locator('input[type="number"]').first().fill("1");
+    // Required since 0069_sale_gov_receipt_no.sql.
+    await page.locator("#sale-gov-receipt").fill(`E2E-${Date.now()}`);
     await page.getByRole("button", { name: "Submit" }).click();
     await page.waitForURL(/\/sales\/[0-9a-f-]+$/);
 
@@ -390,6 +401,8 @@ test.describe("Seller", () => {
     await page.locator("#sale-customer").selectOption({ label: CUSTOMER_NAME });
     await page.locator("select").nth(1).selectOption({ label: PRODUCT_NAME });
     await page.locator('input[type="number"]').first().fill("1");
+    // Required since 0069_sale_gov_receipt_no.sql.
+    await page.locator("#sale-gov-receipt").fill(`E2E-${Date.now()}`);
     await page.getByRole("button", { name: "Submit" }).click();
     await page.waitForURL(/\/sales\/([0-9a-f-]+)$/);
     const saleId = page.url().split("/").pop()!;
@@ -445,6 +458,8 @@ test.describe("Seller", () => {
     await page.locator("#sale-customer").selectOption({ label: CUSTOMER_NAME });
     await page.locator("select").nth(1).selectOption({ label: PRODUCT_NAME });
     await page.locator('input[type="number"]').first().fill("1");
+    // Required since 0069_sale_gov_receipt_no.sql.
+    await page.locator("#sale-gov-receipt").fill(`E2E-${Date.now()}`);
     await page.getByRole("button", { name: "Submit" }).click();
     await page.waitForURL(/\/sales\/[0-9a-f-]+$/);
 

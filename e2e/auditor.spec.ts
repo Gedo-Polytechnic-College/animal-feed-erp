@@ -64,7 +64,11 @@ test.describe("Auditor", () => {
 
     await page.getByRole("button", { name: "Activate auditor access" }).click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByText("Activate auditor access")).toBeVisible();
+    // getByText("Activate auditor access") matches both the dialog's
+    // own heading and its confirm button -- found running this suite
+    // against a fresh stack for the first time (strict-mode violation).
+    // Scope to the heading.
+    await expect(dialog.getByRole("heading", { name: "Activate auditor access" })).toBeVisible();
 
     const farFuture = new Date();
     farFuture.setFullYear(farFuture.getFullYear() + 1);

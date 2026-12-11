@@ -318,6 +318,12 @@ test.describe("Main Admin", () => {
       p_lines: [{ product_id: productId, bags }],
       p_payment_type: "cash",
       p_payment_method: "cash",
+      // Required since 0069_sale_gov_receipt_no.sql -- found running
+      // this suite against a fresh stack for the first time; dev's
+      // long-lived database never exposed this raw RPC call's missing
+      // required param because the account doing the RPC call there
+      // wasn't exercising it this way before either.
+      p_gov_receipt_no: `E2E-${Date.now()}`,
     });
     if (saleError || !newSaleId) throw saleError ?? new Error("save_sale did not return a sale id.");
     saleId = newSaleId as string;
