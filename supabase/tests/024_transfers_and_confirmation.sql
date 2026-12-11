@@ -20,7 +20,7 @@ set local role authenticated;
 -- for a real Q14 variance hold, 20 bags held_not_available -- these must
 -- never be reachable by a transfer.
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
-select public.record_opening_stock('finished_good', null, null, current_setting('test.product_id')::uuid, 'production_area', 100, 'fixture');
+select public.record_opening_stock('finished_good', null, null, current_setting('test.product_id')::uuid, 'production_area', 100, 'fixture', null, 25);
 select public.record_opening_stock('finished_good', null, null, current_setting('test.product_id')::uuid, 'held_not_available', 20, 'fixture variance hold stand-in');
 
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.production_id'), 'role', 'authenticated')::text, true);

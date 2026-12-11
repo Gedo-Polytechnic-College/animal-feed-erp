@@ -7,8 +7,9 @@ import type { RawMaterial, Product, RmMovement, FgMovement } from "@/lib/supabas
  * Phase 4.1: Main Admin only, one-time-only opening stock (decision:
  * each material/bucket and each product/location gets exactly one
  * entry; a later correction goes through a stock adjustment instead).
- * No cost field -- record_opening_stock is quantity-only; Q19-Q23
- * (costing) stay "Pending confirmation" either way.
+ * Phase 5A/5B-1 added a required unit cost for every sellable/
+ * available opening-stock entry, seeding its own FIFO cost layer
+ * (rm_cost_layers/fg_cost_layers) -- see opening-stock-client.tsx.
  */
 export default async function OpeningStockPage() {
   const t = await getTranslations();

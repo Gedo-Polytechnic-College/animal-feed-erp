@@ -23,8 +23,8 @@ set local role authenticated;
 -- Stock + an active price for both products, so a sale can be saved for
 -- the fulfillment tests (including the wrong-product one).
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
-select public.record_opening_stock('finished_good', null, null, current_setting('test.product_id')::uuid, 'seller_warehouse', 50, 'fixture');
-select public.record_opening_stock('finished_good', null, null, current_setting('test.other_product_id')::uuid, 'seller_warehouse', 50, 'fixture');
+select public.record_opening_stock('finished_good', null, null, current_setting('test.product_id')::uuid, 'seller_warehouse', 50, 'fixture', null, 25);
+select public.record_opening_stock('finished_good', null, null, current_setting('test.other_product_id')::uuid, 'seller_warehouse', 50, 'fixture', null, 25);
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.management_id'), 'role', 'authenticated')::text, true);
 select set_config('test.proposal1', (select public.propose_price(current_setting('test.product_id')::uuid, 500, 'Opening price')::text), false);
 select set_config('test.proposal2', (select public.propose_price(current_setting('test.other_product_id')::uuid, 400, 'Opening price')::text), false);

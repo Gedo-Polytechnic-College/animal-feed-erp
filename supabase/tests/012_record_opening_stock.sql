@@ -61,7 +61,7 @@ select throws_ok(
 );
 
 select lives_ok(
-  $$ select public.record_opening_stock('finished_good', null, null, current_setting('test.product_id')::uuid, 'seller_warehouse', 20, 'first entry') $$,
+  $$ select public.record_opening_stock('finished_good', null, null, current_setting('test.product_id')::uuid, 'seller_warehouse', 20, 'first entry', null, 25) $$,
   'main_admin records finished-goods opening stock'
 );
 
