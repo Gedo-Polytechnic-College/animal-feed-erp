@@ -83,7 +83,7 @@ select lives_ok(
 -- (4) decide_void: self-decision (requested_by = Main Admin) requires an
 -- override reason, on top of the always-required decision reason.
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
-select public.record_opening_stock('finished_good', null, null, current_setting('test.product_id')::uuid, 'seller_warehouse', 50, 'fixture');
+select public.record_opening_stock('finished_good', null, null, current_setting('test.product_id')::uuid, 'seller_warehouse', 50, 'fixture', null, 25);
 select set_config('test.proposal2', (select public.propose_price(current_setting('test.product_id')::uuid, 500, 'Opening price')::text), false);
 select public.decide_price_proposal(current_setting('test.proposal2')::uuid, true, null, 'Admin override: setting opening price');
 select set_config(

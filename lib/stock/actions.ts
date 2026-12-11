@@ -39,6 +39,7 @@ export async function recordFinishedGoodOpeningStock(
   location: FgLocation,
   quantity: number,
   note: string,
+  fgUnitCost: number | null = null,
 ): Promise<{ error: string } | { ok: true; movementId: string }> {
   const { supabase } = await requireRole(["main_admin"]);
 
@@ -48,6 +49,7 @@ export async function recordFinishedGoodOpeningStock(
     p_location: location,
     p_quantity: quantity,
     p_note: note,
+    p_fg_unit_cost: fgUnitCost,
   });
   if (error) return { error: error.message };
 

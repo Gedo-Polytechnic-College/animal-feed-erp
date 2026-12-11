@@ -147,6 +147,21 @@ test.describe("Seller", () => {
     });
     if (stockError) throw stockError;
 
+    // This direct insert bypasses record_opening_stock, so it has to
+    // seed its own FG cost layer alongside the movement above -- a sale
+    // later in this file draws on consume_fg_fifo, which fails once
+    // fg_cost_layers.remaining_qty_bags falls out of sync with
+    // fg_movements (the invariant 0103 documents).
+    const { error: layerError } = await admin.from("fg_cost_layers").insert({
+      product_id: PRODUCT_ID,
+      source_type: "opening_stock",
+      source_reference_id: `e2e-seller-setup-${Date.now()}`,
+      original_qty_bags: 20,
+      remaining_qty_bags: 20,
+      cost_per_bag: 1000,
+    });
+    if (layerError) throw layerError;
+
     // --- Setup, not under test: every sale-creation test below leaves
     // the customer <select> at its default (first) option, on the
     // reasoning that it "works regardless of which customers exist".
@@ -203,6 +218,20 @@ test.describe("Seller", () => {
       note: "E2E- setup: production-area stock so a transfer can be sent",
     });
     if (seedError) throw seedError;
+
+    // A transfer never touches a cost layer (location-agnostic FIFO,
+    // 0103), but this direct insert still has to keep the product-wide
+    // movement/layer invariant in sync for any later consumption of
+    // this same product elsewhere in the suite.
+    const { error: layerError } = await admin.from("fg_cost_layers").insert({
+      product_id: PRODUCT_ID,
+      source_type: "opening_stock",
+      source_reference_id: `e2e-seller-transfer-setup-${Date.now()}`,
+      original_qty_bags: bagsSent,
+      remaining_qty_bags: bagsSent,
+      cost_per_bag: 1000,
+    });
+    if (layerError) throw layerError;
 
     const production = anonClient();
     await signInAnonAccountRaceSafe(production, "e2e_production", "production", process.env.E2E_PRODUCTION_PASSWORD!);

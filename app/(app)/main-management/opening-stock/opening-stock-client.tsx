@@ -53,8 +53,11 @@ export function OpeningStockClient({
   const [fgProductId, setFgProductId] = useState(products[0]?.id ?? "");
   const [fgLocation, setFgLocation] = useState<FgLocation>("production_area");
   const [fgQuantity, setFgQuantity] = useState("");
+  const [fgUnitCost, setFgUnitCost] = useState("");
   const [fgNote, setFgNote] = useState("");
   const [fgError, setFgError] = useState<string | null>(null);
+
+  const FG_SELLABLE_LOCATIONS: FgLocation[] = ["production_area", "seller_warehouse"];
 
   const rmKey = `${rmMaterialId}:${rmBucket}`;
   const rmAlreadyRecorded = rmRecorded.has(rmKey);
@@ -98,14 +101,25 @@ export function OpeningStockClient({
       setFgError(t("app.openingStockReasonRequired"));
       return;
     }
+    if (FG_SELLABLE_LOCATIONS.includes(fgLocation) && Number(fgQuantity) > 0 && !fgUnitCost) {
+      setFgError(t("app.openingStockUnitCostRequired"));
+      return;
+    }
     startTransition(async () => {
-      const result = await recordFinishedGoodOpeningStock(fgProductId, fgLocation, Number(fgQuantity), fgNote);
+      const result = await recordFinishedGoodOpeningStock(
+        fgProductId,
+        fgLocation,
+        Number(fgQuantity),
+        fgNote,
+        fgUnitCost ? Number(fgUnitCost) : null,
+      );
       if ("error" in result) {
         setFgError(result.error);
         return;
       }
       setFgRecorded((prev) => new Set(prev).add(fgKey));
       setFgQuantity("");
+      setFgUnitCost("");
       setFgNote("");
       toast({ title: t("menuMainManagement.openingStock") });
       router.refresh();
@@ -221,6 +235,12 @@ export function OpeningStockClient({
                 <Label htmlFor="fg-quantity">{t("formLabels.bags")} <span aria-hidden>*</span></Label>
                 <Input id="fg-quantity" type="number" min="0" step="1" value={fgQuantity} onChange={(e) => setFgQuantity(e.target.value)} />
               </div>
+              {FG_SELLABLE_LOCATIONS.includes(fgLocation) && (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="fg-unit-cost">{t("app.openingStockUnitCostLabel")} <span aria-hidden>*</span></Label>
+                  <Input id="fg-unit-cost" type="number" min="0" step="0.0001" value={fgUnitCost} onChange={(e) => setFgUnitCost(e.target.value)} />
+                </div>
+              )}
               <div className="flex flex-col gap-1.5 sm:col-span-2">
                 <Label htmlFor="fg-note">{t("formLabels.reason")} <span aria-hidden>*</span></Label>
                 <Input id="fg-note" value={fgNote} onChange={(e) => setFgNote(e.target.value)} />

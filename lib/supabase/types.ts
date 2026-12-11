@@ -617,6 +617,7 @@ export type Return = {
   status: ReturnStatus;
   verified_by: string | null;
   verified_at: string | null;
+  loss_amount: number | null;
   created_at: string;
 };
 
@@ -695,6 +696,88 @@ export type Notification = {
   reference_id: string;
   read_at: string | null;
   created_at: string;
+};
+
+export type CommissionBeneficiaryType = "worker" | "profile";
+export type PaymentOrExpenseMethod = "cash" | "bank_transfer";
+export type ExpenseCategory = "electricity_water" | "rent" | "machine_maintenance" | "fuel_transport";
+export type CapitalMovementType = "contribution" | "withdrawal" | "loan";
+
+export type CommissionPayment = {
+  id: string;
+  beneficiary_type: CommissionBeneficiaryType;
+  worker_id: string | null;
+  profile_id: string | null;
+  amount: number;
+  period_start: string;
+  period_end: string;
+  method: PaymentOrExpenseMethod;
+  reference: string | null;
+  note: string | null;
+  payment_no: number;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type Expense = {
+  id: string;
+  category: ExpenseCategory;
+  amount: number;
+  expense_date: string;
+  method: PaymentOrExpenseMethod;
+  reference: string | null;
+  description: string | null;
+  expense_no: number;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type CapitalMovement = {
+  id: string;
+  movement_type: CapitalMovementType;
+  amount: number;
+  movement_date: string;
+  note: string | null;
+  movement_no: number;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type OpeningBalance = {
+  id: string;
+  line_item: string;
+  amount: number;
+  as_of_date: string;
+  note: string | null;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type CommissionAccrual = {
+  beneficiary_type: CommissionBeneficiaryType;
+  beneficiary_id: string;
+  batch_date: string;
+  amount: number;
+};
+
+export type CommissionOwed = {
+  beneficiary_type: CommissionBeneficiaryType;
+  beneficiary_id: string;
+  accrued: number;
+  paid: number;
+  owed: number;
+};
+
+export type CashBankMovement = {
+  category: string;
+  amount: number;
+  method: PaymentOrExpenseMethod | null;
+  reference: string | null;
+  movement_date: string;
+  reference_type: string;
+  reference_id: string;
+  created_at: string;
+  created_by: string | null;
 };
 
 export type Database = {
@@ -970,10 +1053,46 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      commission_payments: {
+        Row: CommissionPayment;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      expenses: {
+        Row: Expense;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      capital_movements: {
+        Row: CapitalMovement;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      opening_balances: {
+        Row: OpeningBalance;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: {
       audit_masked: {
         Row: AuditLogRow;
+        Relationships: [];
+      };
+      commission_accrual: {
+        Row: CommissionAccrual;
+        Relationships: [];
+      };
+      commission_owed: {
+        Row: CommissionOwed;
+        Relationships: [];
+      };
+      cash_bank_movements: {
+        Row: CashBankMovement;
         Relationships: [];
       };
       rm_stock_summary: {
@@ -1080,6 +1199,8 @@ export type Database = {
           p_location?: FgLocation | null;
           p_quantity: number;
           p_note?: string | null;
+          p_unit_cost?: number | null;
+          p_fg_unit_cost?: number | null;
         };
         Returns: string;
       };
@@ -1302,6 +1423,43 @@ export type Database = {
       set_minimum_stock_level: {
         Args: { p_entity_type: "raw_material" | "product"; p_entity_id: string; p_minimum: number | null };
         Returns: undefined;
+      };
+      record_commission_payment: {
+        Args: {
+          p_beneficiary_type: "worker" | "profile";
+          p_beneficiary_id: string;
+          p_amount: number;
+          p_period_start: string;
+          p_period_end: string;
+          p_method: "cash" | "bank_transfer";
+          p_reference?: string | null;
+          p_note?: string | null;
+        };
+        Returns: string;
+      };
+      record_expense: {
+        Args: {
+          p_category: "electricity_water" | "rent" | "machine_maintenance" | "fuel_transport";
+          p_amount: number;
+          p_expense_date: string;
+          p_method: "cash" | "bank_transfer";
+          p_reference?: string | null;
+          p_description?: string | null;
+        };
+        Returns: string;
+      };
+      record_capital_movement: {
+        Args: {
+          p_movement_type: "contribution" | "withdrawal" | "loan";
+          p_amount: number;
+          p_movement_date: string;
+          p_note?: string | null;
+        };
+        Returns: string;
+      };
+      record_opening_balance: {
+        Args: { p_line_item: string; p_amount: number; p_as_of_date: string; p_note?: string | null };
+        Returns: string;
       };
       create_customer_order: {
         Args: {

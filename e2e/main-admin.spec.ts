@@ -168,6 +168,22 @@ test.describe("Main Admin", () => {
     });
     if (stockError) throw stockError;
 
+    // This direct insert bypasses save_batch/record_opening_stock, so it
+    // has to seed its own FG cost layer alongside the movement above --
+    // otherwise fg_cost_layers.remaining_qty_bags falls out of sync with
+    // fg_movements (the invariant 0103 documents), and test 5's sale
+    // fails with "FIFO layers ... cannot cover N bags" even though the
+    // movement balance looks sufficient.
+    const { error: layerError } = await db.from("fg_cost_layers").insert({
+      product_id: productId,
+      source_type: "opening_stock",
+      source_reference_id: `e2e-setup-${RUN_TAG}`,
+      original_qty_bags: 20,
+      remaining_qty_bags: 20,
+      cost_per_bag: 1000,
+    });
+    if (layerError) throw layerError;
+
     // Test 5 needs a customer to sell to; created once here (not inside
     // that test) so test 4's customer-specific price proposal can use
     // the same customer. customers has an insert grant for service_role
