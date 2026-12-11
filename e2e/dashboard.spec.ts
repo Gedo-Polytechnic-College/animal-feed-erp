@@ -69,8 +69,22 @@ for (const r of ROLES) {
     // which only ever holds the page's own content, not the sidebar.
     const main = page.getByRole("main");
 
+    // Main Admin's dashboard (getWaitingForMainAdmin) runs 6 queries
+    // against the tables every other concurrently-running spec file's
+    // approval flows write to -- the busiest dashboard against the most
+    // contended account in the suite. Reproduced locally against dev
+    // with a real Main Admin session (a production build, a real
+    // signed-in cookie via admin-generated magic link, no e2e account or
+    // CI load involved): the page, its content and this exact locator
+    // are all correct -- it rendered immediately, same as every other
+    // role. It only ever timed out at this step's default 5s under CI's
+    // concurrent load, consistent with playwright.config.ts's own
+    // webServer comment about this app server buckling under concurrent
+    // load from the suite itself. A longer assertion timeout here is
+    // the same tradeoff production.spec.ts already makes with its own
+    // 60s test.setTimeout for the same reason.
     for (const label of r.ownTiles) {
-      await expect(main.getByRole("link", { name: label, exact: true })).toBeVisible();
+      await expect(main.getByRole("link", { name: label, exact: true })).toBeVisible({ timeout: 15_000 });
     }
     for (const label of r.otherTiles) {
       await expect(main.getByRole("link", { name: label, exact: true })).not.toBeVisible();

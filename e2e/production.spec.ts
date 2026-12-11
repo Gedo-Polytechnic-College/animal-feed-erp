@@ -30,6 +30,15 @@ function adminDb() {
  * rm_movements has no insert policy for any role -- see
  * supabase/migrations/0015_rm_movements.sql) under a real e2e_mainadmin
  * session, never a raw insert.
+ *
+ * Idempotent: record_opening_stock can only ever run once per
+ * (raw_material_id, bucket) -- a second call raises "Opening stock
+ * already recorded" (0064_opening_stock_once_and_formula_stock_read.sql).
+ * Found running the suite: a retry re-runs this setup from scratch, so
+ * without this check a retry after any attempt-1 failure (even one
+ * unrelated to stock) fails immediately on that error instead of the
+ * test's real assertion. The stock recorded by attempt 1 is still
+ * there and still sufficient, so retries just skip straight past it.
  */
 async function topUpRawMaterialStock(page: Page, multiplier: number) {
   const db = adminDb();
@@ -43,6 +52,15 @@ async function topUpRawMaterialStock(page: Page, multiplier: number) {
   const { data: materials, error } = await db.from("raw_materials").select("id, name").in("name", names);
   if (error || !materials) throw error ?? new Error("Could not look up raw materials by name.");
 
+  const { data: alreadyRecorded, error: movementsError } = await db
+    .from("rm_movements")
+    .select("raw_material_id")
+    .eq("bucket", "available")
+    .eq("movement_type", "opening_stock")
+    .in("raw_material_id", materials.map((m) => m.id));
+  if (movementsError) throw movementsError;
+  const alreadyRecordedIds = new Set((alreadyRecorded ?? []).map((m) => m.raw_material_id));
+
   const mainAdmin = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
   await signInAnonAccountRaceSafe(mainAdmin, "e2e_mainadmin", "mainadmin", process.env.E2E_MAINADMIN_PASSWORD!);
 
@@ -50,7 +68,7 @@ async function topUpRawMaterialStock(page: Page, multiplier: number) {
     const expectedText = await rows.nth(i).locator("td").nth(1).innerText();
     const expectedKg = parseFloat(expectedText.replace(/[^0-9.]/g, "")) || 0;
     const material = materials.find((m) => m.name === names[i]);
-    if (!material || expectedKg <= 0) continue;
+    if (!material || expectedKg <= 0 || alreadyRecordedIds.has(material.id)) continue;
 
     const { error: stockError } = await mainAdmin.rpc("record_opening_stock", {
       p_ledger: "raw_material",
