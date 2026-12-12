@@ -575,6 +575,10 @@ export type Sale = {
   total_amount: number;
   created_at: string;
   created_by: string | null;
+  commission_seller_rate: number | null;
+  commission_management_rate: number | null;
+  commission_seller_profile_id: string | null;
+  commission_management_profile_id: string | null;
 };
 
 export type CustomerOrderStatus = "open" | "fulfilled" | "cancelled";
@@ -901,6 +905,7 @@ export type IncomeStatement = {
   loss_on_damaged_returns: number;
   stock_adjustment_net: number;
   wastage_loss: number;
+  sales_commission: number;
   net_income: number;
 };
 
@@ -1762,6 +1767,7 @@ export type Database = {
           loss_on_damaged_returns: number;
           stock_adjustment_net: number;
           wastage_loss: number;
+          sales_commission: number;
           net_income: number;
         }[];
       };

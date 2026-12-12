@@ -36,6 +36,8 @@ describe("mapSettingsRows", () => {
       { key: "production.variance_limit_percent", value: 2 },
       { key: "production.normal_loss_percent", value: 2 },
       { key: "auditor.access_days", value: 30 },
+      { key: "commission.seller_per_bag_sold", value: 25 },
+      { key: "commission.management_per_bag_sold", value: 20 },
     ]);
 
     expect(settings).toEqual({
@@ -52,6 +54,8 @@ describe("mapSettingsRows", () => {
       varianceLimitPercent: 2,
       normalLossPercent: 2,
       auditorAccessDays: 30,
+      commissionSellerPerBagSold: 25,
+      commissionManagementPerBagSold: 20,
     });
   });
 
@@ -74,5 +78,11 @@ describe("mapSettingsRows", () => {
   it("Phase 7A item 2: normal production loss limit defaults to 2% even when the row is missing", () => {
     const settings = mapSettingsRows([]);
     expect(settings.normalLossPercent).toBe(2);
+  });
+
+  it("sales commission rates default to the approved 25 (Seller) and 20 (Management) when the rows are missing", () => {
+    const settings = mapSettingsRows([]);
+    expect(settings.commissionSellerPerBagSold).toBe(25);
+    expect(settings.commissionManagementPerBagSold).toBe(20);
   });
 });

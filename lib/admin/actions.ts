@@ -170,6 +170,8 @@ export interface SettingsFormValues {
   fiscalYearStartDay: number | null;
   varianceLimitPercent: number;
   normalLossPercent: number;
+  commissionSellerPerBagSold: number;
+  commissionManagementPerBagSold: number;
 }
 
 /** MM-26: edit the approved/pending settings (never a hard-coded value). */
@@ -190,6 +192,8 @@ export async function updateSettings(
     { key: "fiscal_year.start_day", value: values.fiscalYearStartDay },
     { key: "production.variance_limit_percent", value: values.varianceLimitPercent },
     { key: "production.normal_loss_percent", value: values.normalLossPercent },
+    { key: "commission.seller_per_bag_sold", value: values.commissionSellerPerBagSold },
+    { key: "commission.management_per_bag_sold", value: values.commissionManagementPerBagSold },
   ];
 
   for (const row of rows) {
