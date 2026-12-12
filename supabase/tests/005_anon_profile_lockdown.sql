@@ -2,13 +2,15 @@
 -- flag that register_sign_in_attempt() sets around its own writes.
 -- These tests prove that bypass is narrowly scoped: (a) anon still has
 -- no read access to profiles at all; (b) anon still cannot write to
--- profiles directly, despite the base grant 0007_grants.sql gave it
--- (RLS, not the bypass flag, is what blocks it); (c)
--- register_sign_in_attempt only ever changes failed_attempts,
--- locked_until and last_sign_in_at -- never role, username, user_no,
--- active, email_status or must_change_password.
+-- profiles directly -- 0135 revoked anon's base UPDATE grant entirely,
+-- so this is now a table-level permission error rather than RLS
+-- silently matching zero rows (0007_grants.sql's original grant is
+-- gone, not just gated); (c) register_sign_in_attempt only ever
+-- changes failed_attempts, locked_until and last_sign_in_at -- never
+-- role, username, user_no, active, email_status or
+-- must_change_password.
 begin;
-select plan(10);
+select plan(9);
 
 select set_config('test.seller_id', (select id::text from pg_temp.real_profiles where role = 'seller'), false);
 select set_config('test.before_role', (select role from pg_temp.real_profiles where role = 'seller'), false);
@@ -26,16 +28,14 @@ select is(
   '(a) anon has no read access to any profile row'
 );
 
--- (b) anon cannot write to profiles directly, even though it holds the
--- base UPDATE grant (0007_grants.sql) -- RLS still filters every row.
-select lives_ok(
+-- (b) anon cannot write to profiles directly -- 0135 revoked the base
+-- UPDATE grant 0007_grants.sql used to give anon, so this is now a
+-- table-level permission error, not RLS matching zero rows.
+select throws_ok(
   $$ update public.profiles set phone = 'anon-attempted-write' $$,
-  '(b) anon''s direct update attempt runs without erroring'
-);
-
-select is(
-  (select count(*) from public.profiles where phone = 'anon-attempted-write')::int, 0,
-  '(b) but it changed zero rows -- RLS has no matching row for anon'
+  '42501',
+  null,
+  '(b) anon''s direct update attempt is rejected outright -- no write grant at all'
 );
 
 -- (c) register_sign_in_attempt only touches the fields it should.

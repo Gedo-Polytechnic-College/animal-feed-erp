@@ -14,7 +14,15 @@ import { ConfirmationDialog } from "@/components/states/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { saveFormulaDraft, approveFormulaVersion } from "@/lib/formulas/actions";
 import { sumInclusionPercent, isFormulaTotalValid } from "@/lib/formulas/calc";
-import type { FormulaLine, RawMaterial, UserRole } from "@/lib/supabase/types";
+import { computeWeightedNutrientTotals, nutrientTargetStatus } from "@/lib/formulas/nutrition-calc";
+import type {
+  FormulaLine,
+  RawMaterial,
+  UserRole,
+  NutrientDefinition,
+  IngredientNutrient,
+  ProductNutrientTarget,
+} from "@/lib/supabase/types";
 
 type Row = { raw_material_id: string; inclusion_percent: string };
 
@@ -25,6 +33,9 @@ export function FormulaBuilderClient({
   formulaVersionId,
   initialLines,
   role,
+  nutrientDefinitions,
+  ingredientNutrients,
+  nutrientTargets,
 }: {
   productId: string;
   productName: string;
@@ -32,6 +43,9 @@ export function FormulaBuilderClient({
   formulaVersionId: string | null;
   initialLines: FormulaLine[];
   role: UserRole | null;
+  nutrientDefinitions: NutrientDefinition[];
+  ingredientNutrients: IngredientNutrient[];
+  nutrientTargets: ProductNutrientTarget[];
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -54,6 +68,20 @@ export function FormulaBuilderClient({
   );
   const total = sumInclusionPercent(parsedLines);
   const isValidTotal = isFormulaTotalValid(parsedLines);
+
+  const targetByCode = useMemo(() => new Map(nutrientTargets.map((x) => [x.nutrient_code, x])), [nutrientTargets]);
+  const weightedTotals = useMemo(
+    () =>
+      computeWeightedNutrientTotals(
+        rows.filter((r) => r.raw_material_id && r.inclusion_percent).map((r) => ({
+          raw_material_id: r.raw_material_id,
+          inclusion_percent: Number(r.inclusion_percent) || 0,
+        })),
+        nutrientDefinitions.map((d) => d.code),
+        ingredientNutrients,
+      ),
+    [rows, nutrientDefinitions, ingredientNutrients],
+  );
 
   function updateRow(i: number, patch: Partial<Row>) {
     setRows((prev) => prev.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
@@ -192,6 +220,35 @@ export function FormulaBuilderClient({
           {!isValidTotal && <p className="text-sm text-status-error">{t("app.formulaTotalMustBe100")}</p>}
         </CardContent>
       </Card>
+
+      {nutrientDefinitions.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm">{t("app.nutrientTargetsTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            <p className="text-xs text-foreground/60">{t("app.nutrientAdvisoryNote")}</p>
+            {nutrientDefinitions.map((d) => {
+              const totalValue = weightedTotals[d.code] ?? null;
+              const target = targetByCode.get(d.code);
+              const status = nutrientTargetStatus(totalValue, target?.min_value ?? null, target?.max_value ?? null);
+              return (
+                <div key={d.code} className="flex items-center justify-between gap-2 text-sm">
+                  <span>
+                    {d.label_en} ({d.unit})
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span>{totalValue === null ? "—" : totalValue.toFixed(3)}</span>
+                    {status === "below_min" && <Badge status="error">{t("app.nutrientBelowMinLabel")}</Badge>}
+                    {status === "above_max" && <Badge status="error">{t("app.nutrientAboveMaxLabel")}</Badge>}
+                    {status === "ok" && <Badge status="approved">{t("app.varianceStatus.ok")}</Badge>}
+                  </div>
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+      )}
 
       {role === "main_admin" && (
         <Card>

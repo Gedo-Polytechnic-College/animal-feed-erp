@@ -37,6 +37,8 @@ import {
   Gauge,
   Inbox,
   Trash2,
+  Package,
+  Target,
 } from "lucide-react";
 
 export interface NavItem {
@@ -83,6 +85,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/formulas/batch-scaling", labelKey: "menuFormulaManager.batchScaling", icon: Scale },
     { href: "/formulas/cost-analysis", labelKey: "menuFormulaManager.costAnalysis", icon: Calculator },
     { href: "/formulas/nutrition", labelKey: "menuFormulaManager.nutrition", icon: Leaf },
+    { href: "/formulas/nutrient-targets", labelKey: "app.nutrientTargetsTitle", icon: Target },
     { href: "/formulas/versions", labelKey: "menuFormulaManager.versionHistory", icon: History },
     { href: "/raw-materials/stock", labelKey: "menuProduction.rawMaterialStock", icon: Boxes },
     { href: "/reports", labelKey: "navigationGeneral.reports", icon: BarChart3 },
@@ -114,6 +117,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/main-management/waiting-for-me", labelKey: "menuMainManagement.waitingForMe", icon: Inbox },
     { href: "/main-management/workers", labelKey: "menuMainManagement.workers", icon: Users },
     { href: "/main-management/stock-settings", labelKey: "menuMainManagement.minimumStockLevels", icon: Gauge },
+    { href: "/main-management/products", labelKey: "menuMainManagement.products", icon: Package },
     { href: "/orders", labelKey: "menuSeller.customerOrders", icon: ClipboardCheck },
     { href: "/main-management/opening-stock", labelKey: "menuMainManagement.openingStock", icon: Boxes },
     { href: "/main-management/purchases", labelKey: "menuMainManagement.purchaseManagement", icon: ClipboardList },

@@ -40,3 +40,23 @@ export const nutrientDefinitionSchema = z.object({
 });
 
 export type NutrientDefinitionFormValues = z.infer<typeof nutrientDefinitionSchema>;
+
+/** Phase 7B item 3: a target range entered by the Formula Manager or
+ * Main Admin -- never invented by this system. Blank clears that
+ * nutrient's target; at least one of min/max must be given when set. */
+export const nutrientTargetValueSchema = z
+  .object({
+    nutrient_code: z.string().min(1),
+    min_value: z.coerce.number().min(0, "Numbers must be zero or more.").optional().nullable(),
+    max_value: z.coerce.number().min(0, "Numbers must be zero or more.").optional().nullable(),
+  })
+  .refine((v) => v.min_value == null || v.max_value == null || v.min_value <= v.max_value, {
+    message: "The minimum cannot be greater than the maximum.",
+  });
+
+export const productNutrientTargetsSchema = z.object({
+  product_id: z.string().uuid(),
+  values: z.array(nutrientTargetValueSchema),
+});
+
+export type ProductNutrientTargetsFormValues = z.infer<typeof productNutrientTargetsSchema>;

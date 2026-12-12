@@ -154,7 +154,8 @@
     "transferDifferences": "Transfer Differences",
     "openingStock": "Opening Stock",
     "minimumStockLevels": "Minimum Stock Levels",
-    "waitingForMe": "Waiting for Me"
+    "waitingForMe": "Waiting for Me",
+    "products": "Products"
   },
   "buttonsAndActions": {
     "save": "Save",
@@ -305,7 +306,8 @@
     "transferNo": "Transfer No.",
     "location": "Location",
     "govReceiptNo": "Government receipt number",
-    "neededByDate": "Needed by"
+    "neededByDate": "Needed by",
+    "productName": "Product name"
   },
   "statusLabels": {
     "draft": "Draft",
@@ -902,6 +904,23 @@
     "profitByProductCogsRmLabour": "COGS (raw material & labour)",
     "profitByProductCogsOverhead": "COGS (overhead)",
     "profitByProductGrossProfit": "Gross profit",
-    "profitByProductNoProducts": "No product activity in this period."
+    "profitByProductNoProducts": "No product activity in this period.",
+    "addProductLabel": "Add product",
+    "editProductLabel": "Edit product",
+    "deactivateProductLabel": "Deactivate product",
+    "activateProductLabel": "Activate product",
+    "animalCategoryLabel": "Animal category",
+    "animalBreedTypeLabel": "Breed / type",
+    "animalStageLabel": "Stage",
+    "animalStagePendingNote": "Stages for this animal category are not decided yet.",
+    "bagWeightKgLabel": "Bag weight (kg)",
+    "bagWeightLockedNote": "Bag weight cannot change: this product already has recorded batches.",
+    "descriptionKeyLabel": "Description key",
+    "nutrientTargetsTitle": "Nutrient targets",
+    "nutrientTargetMinLabel": "Min",
+    "nutrientTargetMaxLabel": "Max",
+    "nutrientAdvisoryNote": "Advisory only -- a nutrient outside its target range never blocks saving or approving.",
+    "nutrientBelowMinLabel": "Below minimum",
+    "nutrientAboveMaxLabel": "Above maximum"
   }
 }

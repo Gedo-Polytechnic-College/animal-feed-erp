@@ -2,36 +2,30 @@
 -- product (pack_kg) instead of a hardcoded 50, and computes
 -- output_kg/loss_kg/loss_percent/loss_value_etb/loss_over_limit.
 --
--- products has a trigger that blocks every insert/update/delete for
--- every role without exception (0010 -- "exactly 7 fixed rows"), so
--- there is no granted way to vary one product's pack_kg away from the
--- 50 every real row already has. This test disables that trigger for
--- a moment, inside its own begin/rollback transaction only -- the
--- disable itself rolls back with everything else, so no other test or
--- session ever observes it off.
+-- Phase 7B replaced products' old blanket-immutable trigger with
+-- create_product (0133), so a bag weight other than 50 no longer
+-- needs any trigger workaround -- this test creates its own throwaway
+-- product at 25 kg/bag directly, through the normal main_admin path.
 begin;
 select plan(9);
 
-select set_config('test.product_id', (select id::text from public.products where name = 'Horii Foonii'), false);
 select set_config('test.main_admin_id', (select id::text from pg_temp.real_profiles where role = 'main_admin'), false);
 select set_config('test.production_id', (select id::text from pg_temp.real_profiles where role = 'production'), false);
 select set_config('test.formula_id_role', (select id::text from pg_temp.real_profiles where role = 'formula'), false);
 
--- ALTER TABLE ... DISABLE TRIGGER needs table ownership, not just the
--- authenticated role -- done here, as the table owner, before the
--- switch to authenticated below (same reasoning as 042's Part A doing
--- its owner-only calls before that file's own role switch).
-alter table public.products disable trigger products_block_write;
-update public.products set pack_kg = 25 where id = current_setting('test.product_id')::uuid;
-alter table public.products enable trigger products_block_write;
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
+
+select set_config(
+  'test.product_id',
+  (select public.create_product('7A loss-tracking test fixture product', '7aLossTrackingFixtureKey', 25::smallint, 'fish', 'fish_general', null))::text,
+  false
+);
 
 select is(
   (select pack_kg from public.products where id = current_setting('test.product_id')::uuid),
-  25::smallint, 'this product''s bag weight is now 25 kg, not the usual 50 (transaction-scoped only)'
+  25::smallint, 'this throwaway product''s bag weight is 25 kg, not the usual 50'
 );
-
-set local role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
 
 insert into public.raw_materials (name) values ('7A loss-tracking test fixture ingredient');
 select set_config('test.rm_id', (select id::text from public.raw_materials where name = '7A loss-tracking test fixture ingredient'), false);

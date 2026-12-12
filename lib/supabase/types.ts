@@ -94,8 +94,61 @@ export type Product = {
   description_key: string;
   pack_kg: number;
   display_order: number;
+  animal_category_code: string;
+  animal_breed_type_code: string | null;
+  animal_stage_code: string | null;
+  active: boolean;
   created_at: string;
   created_by: string | null;
+};
+
+/** Phase 7B item 1: admin-editable taxonomy lookups (label_om left null
+ * until a human translates it, same convention as NutrientDefinition). */
+export type AnimalCategory = {
+  code: string;
+  label_en: string;
+  label_om: string | null;
+  display_order: number;
+  active: boolean;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type AnimalBreedType = {
+  code: string;
+  animal_category_code: string;
+  label_en: string;
+  label_om: string | null;
+  display_order: number;
+  active: boolean;
+  created_at: string;
+  created_by: string | null;
+};
+
+export type AnimalStage = {
+  code: string;
+  animal_category_code: string;
+  label_en: string;
+  label_om: string | null;
+  display_order: number;
+  active: boolean;
+  created_at: string;
+  created_by: string | null;
+};
+
+/** Phase 7B item 3: a missing row means no target set yet for that
+ * nutrient -- never a guessed range, same "blank means unknown" rule
+ * IngredientNutrient uses. */
+export type ProductNutrientTarget = {
+  id: string;
+  product_id: string;
+  nutrient_code: string;
+  min_value: number | null;
+  max_value: number | null;
+  created_at: string;
+  created_by: string | null;
+  updated_at: string;
+  updated_by: string | null;
 };
 
 /** Phase 4.2 item 2, bugfix (0071): products itself can never be
@@ -893,6 +946,30 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      animal_categories: {
+        Row: AnimalCategory;
+        Insert: Partial<AnimalCategory> & Pick<AnimalCategory, "code" | "label_en" | "display_order">;
+        Update: Partial<AnimalCategory>;
+        Relationships: [];
+      };
+      animal_breed_types: {
+        Row: AnimalBreedType;
+        Insert: Partial<AnimalBreedType> & Pick<AnimalBreedType, "code" | "animal_category_code" | "label_en" | "display_order">;
+        Update: Partial<AnimalBreedType>;
+        Relationships: [];
+      };
+      animal_stages: {
+        Row: AnimalStage;
+        Insert: Partial<AnimalStage> & Pick<AnimalStage, "code" | "animal_category_code" | "label_en" | "display_order">;
+        Update: Partial<AnimalStage>;
+        Relationships: [];
+      };
+      product_nutrient_targets: {
+        Row: ProductNutrientTarget;
+        Insert: Partial<ProductNutrientTarget> & Pick<ProductNutrientTarget, "product_id" | "nutrient_code">;
+        Update: Partial<ProductNutrientTarget>;
+        Relationships: [];
+      };
       raw_materials: {
         Row: RawMaterial;
         Insert: Partial<RawMaterial> & Pick<RawMaterial, "name">;
@@ -1527,6 +1604,33 @@ export type Database = {
       };
       decide_wastage: {
         Args: { p_wastage_id: string; p_approved: boolean; p_decision_reason: string };
+        Returns: undefined;
+      };
+      create_product: {
+        Args: {
+          p_name: string;
+          p_description_key: string;
+          p_pack_kg: number;
+          p_animal_category_code: string;
+          p_animal_breed_type_code?: string | null;
+          p_animal_stage_code?: string | null;
+        };
+        Returns: string;
+      };
+      update_product: {
+        Args: {
+          p_product_id: string;
+          p_name: string;
+          p_description_key: string;
+          p_pack_kg: number;
+          p_animal_category_code: string;
+          p_animal_breed_type_code?: string | null;
+          p_animal_stage_code?: string | null;
+        };
+        Returns: undefined;
+      };
+      set_product_active: {
+        Args: { p_product_id: string; p_active: boolean };
         Returns: undefined;
       };
       set_minimum_stock_level: {

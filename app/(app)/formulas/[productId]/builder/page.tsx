@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { FormulaBuilderClient } from "./formula-builder-client";
-import type { FormulaLine, RawMaterial } from "@/lib/supabase/types";
+import type { FormulaLine, RawMaterial, NutrientDefinition, IngredientNutrient, ProductNutrientTarget } from "@/lib/supabase/types";
 
 /** F-06/F-07/F-08/F-09: add/remove ingredients, live validation, approve. */
 export default async function FormulaBuilderPage({
@@ -28,7 +28,12 @@ export default async function FormulaBuilderPage({
   // -- the builder is the one write screen under it, so it gates itself.
   if (profile?.role === "auditor") redirect("/access-denied");
 
-  const { data: rawMaterials } = await supabase.from("raw_materials").select("*").eq("active", true).order("name");
+  const [{ data: rawMaterials }, { data: definitions }, { data: ingredientNutrients }, { data: targets }] = await Promise.all([
+    supabase.from("raw_materials").select("*").eq("active", true).order("name"),
+    supabase.from("nutrient_definitions").select("*").eq("active", true).order("display_order"),
+    supabase.from("ingredient_nutrients").select("*"),
+    supabase.from("product_nutrient_targets").select("*").eq("product_id", productId),
+  ]);
 
   let draftVersionId = version ?? null;
   if (!draftVersionId) {
@@ -63,6 +68,9 @@ export default async function FormulaBuilderPage({
       formulaVersionId={draftVersionId}
       initialLines={existingLines}
       role={profile?.role ?? null}
+      nutrientDefinitions={(definitions ?? []) as NutrientDefinition[]}
+      ingredientNutrients={(ingredientNutrients ?? []) as IngredientNutrient[]}
+      nutrientTargets={(targets ?? []) as ProductNutrientTarget[]}
     />
   );
 }
