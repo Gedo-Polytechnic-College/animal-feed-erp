@@ -1,13 +1,20 @@
--- Catalog sweep for 0090_write_privilege_hardening.sql: compares
--- anon/authenticated's actual INSERT/UPDATE/DELETE privilege on every
--- public table against an explicit expected list, instead of trusting
--- that no later migration silently re-widens (or narrows) one. Catches
--- exactly the class of bug 0090 fixed -- a fresh database ending up
--- with broader default grants than this project intends -- the moment
--- it reoccurs, on dev or on a fresh/CI database alike, rather than only
--- showing up the next time someone replays the migrations from empty.
+-- Catalog sweep for 0090_write_privilege_hardening.sql and
+-- 0135_revoke_anon_write.sql: compares anon/authenticated's actual
+-- INSERT/UPDATE/DELETE privilege on every public table against an
+-- explicit expected list, instead of trusting that no later migration
+-- silently re-widens (or narrows) one. Catches exactly the class of bug
+-- 0090 fixed -- a fresh database ending up with broader default grants
+-- than this project intends -- the moment it reoccurs, on dev or on a
+-- fresh/CI database alike, rather than only showing up the next time
+-- someone replays the migrations from empty.
+--
+-- anon never needs a write grant at all (0135 -- sign-in runs
+-- server-side with the service role, every other write happens after a
+-- real session exists), so authenticated's own intended privileges
+-- (the single values(...) list below) apply only to authenticated; the
+-- anon row for every table is always false/false/false.
 begin;
-select plan(3);
+select plan(4);
 
 create temp table expected_privs (
   table_name text,
@@ -17,10 +24,7 @@ create temp table expected_privs (
   can_delete boolean
 );
 
-insert into expected_privs (table_name, role_name, can_insert, can_update, can_delete)
-select t.table_name, r.role_name, t.can_insert, t.can_update, t.can_delete
-from (values ('anon'), ('authenticated')) as r(role_name)
-cross join (values
+with t (table_name, can_insert, can_update, can_delete) as (values
   ('active_prices', false, false, false),
   ('animal_breed_types', true, true, false),
   ('animal_categories', true, true, false),
@@ -80,7 +84,13 @@ cross join (values
   ('worker_attendance', false, false, false),
   ('worker_pay', true, true, false),
   ('workers', true, true, false)
-) as t(table_name, can_insert, can_update, can_delete);
+)
+insert into expected_privs (table_name, role_name, can_insert, can_update, can_delete)
+select table_name, 'authenticated', can_insert, can_update, can_delete
+from t
+union all
+select table_name, 'anon', false, false, false
+from t;
 
 -- (a) every public table has an explicit expectation declared -- a new
 -- migration that adds a table without anyone deciding its write policy
@@ -119,6 +129,23 @@ select is(
   ),
   0,
   '(c) anon/authenticated INSERT/UPDATE/DELETE privileges match the expected list exactly, on every public table'
+);
+
+-- (d) anon specifically has zero write privilege anywhere -- independent
+-- of the expected-list comparison above, since nothing in this app
+-- should ever rely on anon being able to write (0135).
+select is(
+  (
+    select count(*)::int from pg_tables
+    where schemaname = 'public'
+      and (
+        has_table_privilege('anon', 'public.' || tablename, 'INSERT')
+        or has_table_privilege('anon', 'public.' || tablename, 'UPDATE')
+        or has_table_privilege('anon', 'public.' || tablename, 'DELETE')
+      )
+  ),
+  0,
+  '(d) anon has zero INSERT/UPDATE/DELETE privilege on every public table'
 );
 
 select * from finish();
