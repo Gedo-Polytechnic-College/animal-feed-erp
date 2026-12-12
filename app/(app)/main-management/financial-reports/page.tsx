@@ -249,6 +249,7 @@ async function IncomeStatementSection({
     { label: t("app.incomeStatementLossOnDamaged"), value: -stmt.loss_on_damaged_returns },
     { label: t("app.incomeStatementStockAdjustmentNet"), value: stmt.stock_adjustment_net },
     { label: t("app.incomeStatementWastageLoss"), value: -stmt.wastage_loss },
+    { label: t("app.incomeStatementSalesCommission"), value: -stmt.sales_commission },
     { label: t("app.incomeStatementNetIncome"), value: stmt.net_income, bold: true },
   ];
 

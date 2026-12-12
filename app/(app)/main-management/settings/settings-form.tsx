@@ -129,6 +129,22 @@ export function SettingsForm({ initial }: { initial: SettingsFormValues }) {
             />
           </section>
 
+          <section className="grid gap-4 sm:grid-cols-2">
+            <h2 className="text-sm font-semibold sm:col-span-2">{t("app.salesCommissionSettings")}</h2>
+            <NumberField
+              label={t("app.commissionSellerPerBagSoldLabel")}
+              value={values.commissionSellerPerBagSold}
+              onChange={field("commissionSellerPerBagSold")}
+              min={0}
+            />
+            <NumberField
+              label={t("app.commissionManagementPerBagSoldLabel")}
+              value={values.commissionManagementPerBagSold}
+              onChange={field("commissionManagementPerBagSold")}
+              min={0}
+            />
+          </section>
+
           {error && <p className="text-sm text-status-error">{error}</p>}
 
           <Button type="submit" disabled={isPending} className="self-start">

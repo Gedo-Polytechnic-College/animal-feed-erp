@@ -14,6 +14,8 @@ export interface AppSettings {
   varianceLimitPercent: number;
   normalLossPercent: number;
   auditorAccessDays: number;
+  commissionSellerPerBagSold: number;
+  commissionManagementPerBagSold: number;
 }
 
 export interface SettingRow {
@@ -56,5 +58,7 @@ export function mapSettingsRows(rows: SettingRow[]): AppSettings {
     varianceLimitPercent: num("production.variance_limit_percent", 2),
     normalLossPercent: num("production.normal_loss_percent", 2),
     auditorAccessDays: num("auditor.access_days", 30),
+    commissionSellerPerBagSold: num("commission.seller_per_bag_sold", 25),
+    commissionManagementPerBagSold: num("commission.management_per_bag_sold", 20),
   };
 }

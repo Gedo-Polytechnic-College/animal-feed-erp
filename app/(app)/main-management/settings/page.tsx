@@ -22,6 +22,8 @@ export default async function SystemSettingsPage() {
     fiscalYearStartDay: settings.fiscalYearStartDay,
     varianceLimitPercent: settings.varianceLimitPercent,
     normalLossPercent: settings.normalLossPercent,
+    commissionSellerPerBagSold: settings.commissionSellerPerBagSold,
+    commissionManagementPerBagSold: settings.commissionManagementPerBagSold,
   };
 
   return (

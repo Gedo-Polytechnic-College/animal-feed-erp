@@ -248,7 +248,7 @@ export function ProductsListClient({
                   </option>
                 ))}
               </select>
-              {stagesForCategory.length === 0 && <p className="text-xs text-foreground/60">{t("app.animalStagePendingNote")}</p>}
+              {stagesForCategory.length === 0 && <p className="text-xs text-foreground/60">{t("app.animalStageNoneNote")}</p>}
             </div>
             {formError && <p className="text-sm text-status-error">{formError}</p>}
           </div>
