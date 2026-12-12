@@ -16,6 +16,7 @@ export const saveBatchSchema = z.object({
   bags_planned: z.coerce.number().positive("Bags planned must be greater than zero."),
   lines: z.array(batchLineInputSchema).min(1, "At least one ingredient quantity is required."),
   bags_produced: z.coerce.number().min(0, "Bags produced is required."),
+  leftover_kg: z.coerce.number().min(0, "Leftover kg must be zero or more.").default(0),
   kan_daaku_used: z.boolean().default(false),
   kan_waliiti_maku_used: z.boolean().default(false),
   machine_note: z.string().trim().max(2000).optional().nullable(),

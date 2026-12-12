@@ -34,6 +34,7 @@ describe("mapSettingsRows", () => {
       { key: "purchase.transport_cost_mode", value: null },
       { key: "wac_restricted_timing", value: null },
       { key: "production.variance_limit_percent", value: 2 },
+      { key: "production.normal_loss_percent", value: 2 },
       { key: "auditor.access_days", value: 30 },
     ]);
 
@@ -49,6 +50,7 @@ describe("mapSettingsRows", () => {
       purchaseTransportCostMode: null,
       wacRestrictedTiming: null,
       varianceLimitPercent: 2,
+      normalLossPercent: 2,
       auditorAccessDays: 30,
     });
   });
@@ -67,5 +69,10 @@ describe("mapSettingsRows", () => {
   it("Q14 (Phase 3, decided): variance limit defaults to the approved 2% even when the row is missing", () => {
     const settings = mapSettingsRows([]);
     expect(settings.varianceLimitPercent).toBe(2);
+  });
+
+  it("Phase 7A item 2: normal production loss limit defaults to 2% even when the row is missing", () => {
+    const settings = mapSettingsRows([]);
+    expect(settings.normalLossPercent).toBe(2);
   });
 });

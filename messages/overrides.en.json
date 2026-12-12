@@ -42,6 +42,9 @@
     "fiscalYearStartMonth": "Fiscal year start month",
     "fiscalYearStartDay": "Fiscal year start day",
     "securitySettings": "Security",
+    "productionSettings": "Production",
+    "varianceLimitPercentLabel": "Ingredient variance warning limit (%)",
+    "normalLossPercentLabel": "Normal production loss limit (%)",
     "lockAttempts": "Failed sign-in attempts before lock",
     "lockMinutes": "Lockout duration (minutes)",
     "idleTimeoutMinutes": "Idle session timeout (minutes)",
@@ -135,6 +138,11 @@
     "bagsExpectedLabel": "Bags expected",
     "bagsPlannedLabel": "Bags planned",
     "bagsShortfallReasonLabel": "Reason for fewer bags",
+    "leftoverKgLabel": "Leftover kg (partial bag)",
+    "outputKgLabel": "Output kg",
+    "outputLossLabel": "Output loss",
+    "lossOverLimitLabel": "Over normal loss",
+    "lossOverLimitNote": "Output loss is over the {n}% normal-loss limit — the batch is saved normally, flagged \"Over normal loss\".",
     "chooseProductLabel": "Choose a product",
     "continueEditingDraft": "Continue editing draft",
     "costsPendingConfirmationNote": "Costing method pending confirmation — shown for comparison only.",
@@ -193,6 +201,21 @@
     "adjustmentRequestDialogBody": "Request a stock count adjustment for User 5 to approve.",
     "adjustmentRequestSubmitted": "Adjustment request submitted",
     "adjustmentRequestsTabLabel": "Adjustment requests",
+    "requestWastageLabel": "Record wastage",
+    "noWastageRecordsYet": "No wastage records yet",
+    "wastageRequestDialogBody": "Record a wastage write-off for User 5 to approve.",
+    "wastageRequestSubmitted": "Wastage request submitted",
+    "wastageRequestsTabLabel": "Wastage requests",
+    "noPendingWastageRequests": "No pending wastage requests",
+    "wastageDecisionDialogBody": "Record this decision. Approving writes off the quantity at FIFO cost.",
+    "wastageDecisionRecorded": "Decision recorded",
+    "wastageReason": {
+      "moisture_mould": "Moisture / mould",
+      "rodents_pests": "Rodents / pests",
+      "torn_bag": "Torn bag",
+      "expired": "Expired",
+      "other": "Other"
+    },
     "adminOverrideLabel": "Admin override",
     "adminOverrideReasonBody": "You proposed this price yourself. Give a reason to activate it as an Admin override.",
     "amountReceivedLabel": "Amount",
@@ -210,6 +233,7 @@
     "countMatchesLabel": "Count matches",
     "countNoteLabel": "How it was counted",
     "countedQuantityLabel": "Counted quantity",
+    "quantityLabel": "Quantity",
     "daysOutstandingLabel": "Days outstanding",
     "decisionReasonLabel": "Decision reason",
     "deliveryTitle": "Delivery",
@@ -417,6 +441,8 @@
     "incomeStatementUnallocatedOverhead": "Unallocated overhead (no bags produced that month)",
     "incomeStatementCogsReversal": "Returned-goods cost reversal",
     "incomeStatementLossOnDamaged": "Loss on damaged returns",
+    "incomeStatementStockAdjustmentNet": "Stock adjustment gains/losses",
+    "incomeStatementWastageLoss": "Wastage loss",
     "incomeStatementNetIncome": "Net income",
 
     "cashFlowOperatingTitle": "Operating activities",
@@ -483,6 +509,7 @@
   },
   "menuSeller": {
     "stockAdjustments": "Stock Adjustments",
+    "wastage": "Wastage",
     "stock": "Stock",
     "customerOrders": "Customer Orders",
     "newOrder": "New Order"
@@ -494,7 +521,8 @@
   },
   "menuProduction": {
     "todaysWorkers": "Today's Workers",
-    "sendToSeller": "Send to Seller"
+    "sendToSeller": "Send to Seller",
+    "wastage": "Wastage"
   },
   "menuFormulaManager": {
     "newVersion": "New Version"

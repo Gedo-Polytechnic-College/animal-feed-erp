@@ -47,6 +47,15 @@ export function BatchDetailClient({
           <p>{t("app.bagsExpectedLabel")}: {batch.bags_expected}</p>
           <p>{t("dashboardAndReports.bagsProduced")}: {batch.bags_produced}</p>
           {batch.bags_shortfall_reason && <p className="sm:col-span-3">{t("app.bagsShortfallReasonLabel")}: {batch.bags_shortfall_reason}</p>}
+          <p>{t("app.leftoverKgLabel")}: {Number(batch.leftover_kg).toLocaleString()} kg</p>
+          <p>{t("app.outputKgLabel")}: {batch.output_kg === null ? "—" : Number(batch.output_kg).toLocaleString()} kg</p>
+          <p className="flex items-center gap-2">
+            {t("app.outputLossLabel")}:{" "}
+            {batch.loss_kg === null
+              ? "—"
+              : `${Number(batch.loss_kg).toLocaleString()} kg (${Number(batch.loss_percent).toFixed(1)}%, ${Number(batch.loss_value_etb ?? 0).toLocaleString()} ETB)`}
+            {batch.loss_over_limit && <Badge status="error">{t("app.lossOverLimitLabel")}</Badge>}
+          </p>
         </CardContent>
       </Card>
 

@@ -20,6 +20,8 @@ export default async function SystemSettingsPage() {
     passwordRequireNumber: settings.passwordPolicy.requireNumber,
     fiscalYearStartMonth: settings.fiscalYearStartMonth,
     fiscalYearStartDay: settings.fiscalYearStartDay,
+    varianceLimitPercent: settings.varianceLimitPercent,
+    normalLossPercent: settings.normalLossPercent,
   };
 
   return (

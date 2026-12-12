@@ -36,6 +36,7 @@ import {
   CalendarCheck,
   Gauge,
   Inbox,
+  Trash2,
 } from "lucide-react";
 
 export interface NavItem {
@@ -56,6 +57,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/transfers/incoming", labelKey: "menuSeller.incomingTransfers", icon: Truck },
     { href: "/orders", labelKey: "menuSeller.customerOrders", icon: ClipboardCheck },
     { href: "/stock-adjustments", labelKey: "menuSeller.stockAdjustments", icon: SlidersHorizontal },
+    { href: "/wastage", labelKey: "menuSeller.wastage", icon: Trash2 },
     { href: "/reports", labelKey: "navigationGeneral.reports", icon: BarChart3 },
     { href: "/messages", labelKey: "navigationGeneral.messages", icon: MessageSquare },
   ],
@@ -69,6 +71,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/finished-goods", labelKey: "menuProduction.finishedGoods", icon: Boxes },
     { href: "/orders", labelKey: "menuSeller.customerOrders", icon: ClipboardCheck },
     { href: "/stock-adjustments", labelKey: "menuProduction.stockAdjustments", icon: SlidersHorizontal },
+    { href: "/wastage", labelKey: "menuProduction.wastage", icon: Trash2 },
     { href: "/reports", labelKey: "navigationGeneral.reports", icon: BarChart3 },
     { href: "/messages", labelKey: "navigationGeneral.messages", icon: MessageSquare },
   ],

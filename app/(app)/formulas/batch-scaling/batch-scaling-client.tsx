@@ -40,6 +40,7 @@ export function BatchScalingClient({
   );
 
   const bags = Number(bagsPlanned) || 0;
+  const bagWeightKg = products.find((p) => p.id === productId)?.pack_kg ?? 50;
 
   return (
     <div className="flex flex-col gap-4">
@@ -83,13 +84,13 @@ export function BatchScalingClient({
               <TableRow key={line.id}>
                 <TableCell>{rmById.get(line.raw_material_id)?.name ?? "—"}</TableCell>
                 <TableCell>{Number(line.inclusion_percent).toFixed(3)}%</TableCell>
-                <TableCell>{expectedKg(bags, Number(line.inclusion_percent)).toLocaleString()} kg</TableCell>
+                <TableCell>{expectedKg(bags, Number(line.inclusion_percent), bagWeightKg).toLocaleString()} kg</TableCell>
               </TableRow>
             ))}
             <TableRow>
               <TableCell className="font-semibold">{t("formLabels.total")}</TableCell>
               <TableCell />
-              <TableCell className="font-semibold">{(bags * 50).toLocaleString()} kg</TableCell>
+              <TableCell className="font-semibold">{(bags * bagWeightKg).toLocaleString()} kg</TableCell>
             </TableRow>
           </TableBody>
         </Table>

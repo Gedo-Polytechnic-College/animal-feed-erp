@@ -247,6 +247,8 @@ async function IncomeStatementSection({
     { label: t("app.incomeStatementUnallocatedOverhead"), value: -stmt.unallocated_overhead },
     { label: t("app.incomeStatementCogsReversal"), value: stmt.cogs_reversal },
     { label: t("app.incomeStatementLossOnDamaged"), value: -stmt.loss_on_damaged_returns },
+    { label: t("app.incomeStatementStockAdjustmentNet"), value: stmt.stock_adjustment_net },
+    { label: t("app.incomeStatementWastageLoss"), value: -stmt.wastage_loss },
     { label: t("app.incomeStatementNetIncome"), value: stmt.net_income, bold: true },
   ];
 

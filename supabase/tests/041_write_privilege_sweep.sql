@@ -72,6 +72,7 @@ cross join (values
   ('transfers', false, false, false),
   ('transport_fees', false, false, false),
   ('void_requests', false, false, false),
+  ('wastage_records', false, false, false),
   ('worker_attendance', false, false, false),
   ('worker_pay', true, true, false),
   ('workers', true, true, false)

@@ -1,0 +1,78 @@
+"use client";
+
+import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDate } from "@/lib/i18n/format-date";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { EmptyState } from "@/components/states/empty-state";
+import { RequestWastageDialog } from "./request-wastage-dialog";
+import type { WastageRecord, RawMaterial, Product } from "@/lib/supabase/types";
+
+const STATUS_BADGE = { pending: "pending", approved: "approved", rejected: "error" } as const;
+
+export function WastageListClient({
+  role,
+  records,
+  rawMaterials,
+  products,
+}: {
+  role: "production" | "seller";
+  records: WastageRecord[];
+  rawMaterials: RawMaterial[];
+  products: Product[];
+}) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const [open, setOpen] = useState(false);
+  const rmById = new Map(rawMaterials.map((m) => [m.id, m]));
+  const productById = new Map(products.map((p) => [p.id, p]));
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex justify-end">
+        <Button onClick={() => setOpen(true)}>{t("app.requestWastageLabel")}</Button>
+      </div>
+
+      <Card>
+        <CardContent className="pt-6">
+          {records.length === 0 ? (
+            <EmptyState title={t("app.noWastageRecordsYet")} />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("formLabels.date")}</TableHead>
+                  <TableHead>{t("app.itemTypeLabel")}</TableHead>
+                  <TableHead>{t("app.quantityLabel")}</TableHead>
+                  <TableHead>{t("formLabels.reason")}</TableHead>
+                  <TableHead>{t("statusLabels.status")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {records.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell>{formatDate(r.requested_at, locale)}</TableCell>
+                    <TableCell>
+                      {r.item_type === "raw_material" ? rmById.get(r.raw_material_id ?? "")?.name : productById.get(r.product_id ?? "")?.name}
+                      {r.location && <Badge status="neutral" className="ml-1">{t(`app.location.${r.location}`)}</Badge>}
+                    </TableCell>
+                    <TableCell>{r.quantity}</TableCell>
+                    <TableCell>{t(`app.wastageReason.${r.reason}`)}</TableCell>
+                    <TableCell>
+                      <Badge status={STATUS_BADGE[r.status]}>{t(`statusLabels.${r.status}`)}</Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      <RequestWastageDialog role={role} rawMaterials={rawMaterials} products={products} open={open} onOpenChange={setOpen} />
+    </div>
+  );
+}

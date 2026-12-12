@@ -401,6 +401,12 @@ export type Batch = {
   rm_cost_total: number | null;
   labour_cost_total: number | null;
   cost_per_bag: number | null;
+  leftover_kg: number;
+  output_kg: number | null;
+  loss_kg: number | null;
+  loss_percent: number | null;
+  loss_value_etb: number | null;
+  loss_over_limit: boolean;
   created_at: string;
   created_by: string | null;
 };
@@ -436,6 +442,8 @@ export type ReturnStatus = "pending_verification" | "verified";
 export type StockAdjustmentItemType = "raw_material" | "finished_goods";
 export type StockAdjustmentLocation = "production_area" | "seller_warehouse";
 export type StockAdjustmentStatus = "pending" | "approved" | "rejected";
+export type WastageReason = "moisture_mould" | "rodents_pests" | "torn_bag" | "expired" | "other";
+export type WastageStatus = "pending" | "approved" | "rejected";
 
 export type Transfer = {
   id: string;
@@ -649,6 +657,26 @@ export type StockAdjustment = {
   decided_at: string | null;
   decision_reason: string | null;
   posted_delta: number | null;
+  valued_amount: number | null;
+  created_at: string;
+};
+
+export type WastageRecord = {
+  id: string;
+  item_type: StockAdjustmentItemType;
+  raw_material_id: string | null;
+  product_id: string | null;
+  location: StockAdjustmentLocation | null;
+  quantity: number;
+  reason: WastageReason;
+  note: string | null;
+  status: WastageStatus;
+  requested_by: string | null;
+  requested_at: string;
+  decided_by: string | null;
+  decided_at: string | null;
+  decision_reason: string | null;
+  valued_amount: number | null;
   created_at: string;
 };
 
@@ -818,6 +846,8 @@ export type IncomeStatement = {
   unallocated_overhead: number;
   cogs_reversal: number;
   loss_on_damaged_returns: number;
+  stock_adjustment_net: number;
+  wastage_loss: number;
   net_income: number;
 };
 
@@ -1091,6 +1121,12 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      wastage_records: {
+        Row: WastageRecord;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       messages: {
         Row: Message;
         Insert: never;
@@ -1354,6 +1390,7 @@ export type Database = {
           p_kan_waliiti_maku_used?: boolean;
           p_machine_note?: string | null;
           p_bags_shortfall_reason?: string | null;
+          p_leftover_kg?: number;
         };
         Returns: string;
       };
@@ -1474,6 +1511,22 @@ export type Database = {
       };
       approve_adjustment: {
         Args: { p_adjustment_id: string; p_approved: boolean; p_decision_reason: string };
+        Returns: undefined;
+      };
+      request_wastage: {
+        Args: {
+          p_item_type: StockAdjustmentItemType;
+          p_quantity: number;
+          p_reason: WastageReason;
+          p_note?: string | null;
+          p_raw_material_id?: string | null;
+          p_product_id?: string | null;
+          p_location?: StockAdjustmentLocation | null;
+        };
+        Returns: string;
+      };
+      decide_wastage: {
+        Args: { p_wastage_id: string; p_approved: boolean; p_decision_reason: string };
         Returns: undefined;
       };
       set_minimum_stock_level: {
@@ -1603,6 +1656,8 @@ export type Database = {
           unallocated_overhead: number;
           cogs_reversal: number;
           loss_on_damaged_returns: number;
+          stock_adjustment_net: number;
+          wastage_loss: number;
           net_income: number;
         }[];
       };
