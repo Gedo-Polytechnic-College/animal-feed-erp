@@ -40,6 +40,9 @@
     "reasonRequired": "Sababa galchi.",
     "resetLinkMinutes": "Yeroo liinkiin jecha iccitii haaromsu hojii irra turu (daqiiqaa)",
     "securitySettings": "Nageenya",
+    "productionSettings": "Oomisha",
+    "varianceLimitPercentLabel": "Daangaa akeekkachiisa garaagarummaa wantoota makamanii (%)",
+    "normalLossPercentLabel": "Daangaa hir'ina oomishaa idilee (%)",
     "sessionExpiredBody": "Daqiiqaa {n}f waan sochii hin gooneef, keessaa baafamteetta.",
     "settingsSaved": "Qindaaʼinoonni olkaaʼamaniiru",
     "signInToContinue": "Itti fufuuf seeni",
@@ -108,6 +111,11 @@
     "bagsExpectedLabel": "Kuntaala eegaman",
     "bagsPlannedLabel": "Kuntaala karoorfaman",
     "bagsShortfallReasonLabel": "Sababa baay'inni kuntaalaa hir'ateef",
+    "leftoverKgLabel": "Kg hafe (kuntaala guutuu hin taane)",
+    "outputKgLabel": "Kg oomishame",
+    "outputLossLabel": "Hir'ina oomishaa",
+    "lossOverLimitLabel": "Hir'ina idilee darbe",
+    "lossOverLimitNote": "Hir'inni oomishaa daangaa hir'ina idilee {n}% darbeera — tuutni akka idileetti olkaa'ama, \"Hir'ina idilee darbe\" jedhamee mallattaa'a.",
     "chooseProductLabel": "Oomisha filadhu",
     "continueEditingDraft": "Wixinee gulaaluu itti fufi",
     "costsPendingConfirmationNote": "Malli baasii ittiin shallagamu mirkanaa'uu eeggata — walbira qabuuf qofa agarsiifama.",
@@ -155,6 +163,21 @@
     "adjustmentRequestDialogBody": "Fayyadamaan 5 akka raggaasisuuf sirreeffama lakkoofsa kuusaa gaafadhu.",
     "adjustmentRequestSubmitted": "Gaaffiin sirreeffamaa ergameera",
     "adjustmentRequestsTabLabel": "Gaaffiiwwan Sirreeffamaa",
+    "requestWastageLabel": "Qisaasa'uu galmeessi",
+    "noWastageRecordsYet": "Hanga ammaatti galmeen qisaasa'uu hin jiru",
+    "wastageRequestDialogBody": "Fayyadamaa 5n akka raggaasisuuf qisaasa'uu galmeessi.",
+    "wastageRequestSubmitted": "Gaaffiin qisaasa'uu ergameera",
+    "wastageRequestsTabLabel": "Gaaffiiwwan Qisaasa'uu",
+    "noPendingWastageRequests": "Gaaffiin qisaasa'uu eeggataa jiru hin jiru",
+    "wastageDecisionDialogBody": "Murtii kana galmeessi. Yoo raggaasifte, hammi kun gatii FIFO tiin akka kasaaraatti haqama.",
+    "wastageDecisionRecorded": "Murtiin galmaa'eera",
+    "wastageReason": {
+      "moisture_mould": "Jiidhina / moofaa'uu",
+      "rodents_pests": "Hantuuta / ilbiisota",
+      "torn_bag": "Kuntaalli ciccite",
+      "expired": "Yeroon isaa darbe",
+      "other": "Kan biraa"
+    },
     "adminOverrideLabel": "Murtii Bulchaa Sirnaa",
     "adminOverrideReasonBody": "Gatii kana ofii keetiin dhiyeessite. Akka Murtii Bulchaa Sirnaatti hojii irra oolchuuf sababa galchi.",
     "amountReceivedLabel": "Hamma Maallaqaa",
@@ -172,6 +195,7 @@
     "countMatchesLabel": "Lakkoofsi wal sima",
     "countNoteLabel": "Akkamitti akka lakkaa'ame",
     "countedQuantityLabel": "Hamma Lakkaa'ame",
+    "quantityLabel": "Hamma",
     "daysOutstandingLabel": "Guyyoota Liqiin Hafe",
     "decisionReasonLabel": "Sababa Murtii",
     "deliveryTitle": "Geessuu",
@@ -401,6 +425,8 @@
     "incomeStatementCogsReversal": "Baasii oomisha deebi'ee haqame",
     "incomeStatementCogsRmLabour": "Baasii oomisha gurguramee (meeshaa dheedhii fi humna namaa)",
     "incomeStatementLossOnDamaged": "Kasaaraa oomisha miidhamee deebi'e",
+    "incomeStatementStockAdjustmentNet": "Bu'aa/kasaaraa sirreeffama kuusaa",
+    "incomeStatementWastageLoss": "Kasaaraa qisaasa'uu",
     "incomeStatementNetIncome": "Bu'aa qulqulluu",
     "incomeStatementRefunds": "Maallaqa Deebi'e",
     "incomeStatementRevenue": "Galii",
@@ -475,6 +501,7 @@
   },
   "menuSeller": {
     "stockAdjustments": "Sirreeffama Kuusaa",
+    "wastage": "Qisaasa'uu",
     "stock": "Kuusaa",
     "customerOrders": "Ajajawwan Maamiltootaa",
     "newOrder": "Ajaja Haaraa"
@@ -489,7 +516,8 @@
   },
   "menuProduction": {
     "sendToSeller": "Gurguraatti Ergi",
-    "todaysWorkers": "Hojjettoota Har'aa"
+    "todaysWorkers": "Hojjettoota Har'aa",
+    "wastage": "Qisaasa'uu"
   },
   "roles": {
     "auditor": "Odiitara"
