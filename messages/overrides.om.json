@@ -43,6 +43,9 @@
     "productionSettings": "Oomisha",
     "varianceLimitPercentLabel": "Daangaa akeekkachiisa garaagarummaa wantoota makamanii (%)",
     "normalLossPercentLabel": "Daangaa hir'ina oomishaa idilee (%)",
+    "salesCommissionSettings": "Komishinii gurgurtaa",
+    "commissionSellerPerBagSoldLabel": "Komishinii Gurgurtaa (qarshii kuntaala gurgurame tokkoof)",
+    "commissionManagementPerBagSoldLabel": "Komishinii Bulchiinsaa (qarshii kuntaala gurgurame tokkoof)",
     "sessionExpiredBody": "Daqiiqaa {n}f waan sochii hin gooneef, keessaa baafamteetta.",
     "settingsSaved": "Qindaaʼinoonni olkaaʼamaniiru",
     "signInToContinue": "Itti fufuuf seeni",
@@ -446,7 +449,25 @@
     "profitByProductProduct": "Oomisha",
     "profitByProductRevenue": "Galii",
     "recordButton": "Galmeessi",
-    "varianceOverLimitNote": "Wantoonni makaman tokko ykn isaa ol daangaa garaagarummaa {n}% darbaniiru — tuutni olkaa'amee battaluma gadhiifama, \"Daangaa Darbe\" jedhamee mallattaa'a."
+    "varianceOverLimitNote": "Wantoonni makaman tokko ykn isaa ol daangaa garaagarummaa {n}% darbaniiru — tuutni olkaa'amee battaluma gadhiifama, \"Daangaa Darbe\" jedhamee mallattaa'a.",
+    "activateProductLabel": "Oomisha hojii irra oolchi",
+    "addProductLabel": "Oomisha dabali",
+    "animalBreedTypeLabel": "Sanyii / gosa",
+    "animalCategoryLabel": "Gosa beelladaa",
+    "animalStageLabel": "Sadarkaa umurii",
+    "animalStageNoneNote": "Gosti beelladaa kun sadarkaa umurii hin qabu.",
+    "bagWeightKgLabel": "Ulfaatina kuntaalaa (kg)",
+    "bagWeightLockedNote": "Ulfaatinni kuntaalaa jijjiiramuu hin danda'u: oomishni kun tuutaawwan galmaa'an qaba.",
+    "deactivateProductLabel": "Oomisha dhaabi",
+    "descriptionKeyLabel": "Furtuu ibsaa",
+    "editProductLabel": "Oomisha gulaali",
+    "nutrientAboveMaxLabel": "Olaanaa caala",
+    "nutrientAdvisoryNote": "Gorsa qofa -- nyaata-qabeessi daangaa isaa ala ta'e olkaa'uu ykn raggaasisuu gonkumaa hin dhorku.",
+    "nutrientBelowMinLabel": "Gadi-aanaa gadi",
+    "nutrientTargetMaxLabel": "Olaanaa",
+    "nutrientTargetMinLabel": "Gadi-aanaa",
+    "nutrientTargetsTitle": "Daangaa nyaata-qabeessaa",
+    "incomeStatementSalesCommission": "Komishinii gurgurtaa"
   },
   "buttonsAndActions": {
     "closeDelivery": "Geessuu cufi",
@@ -486,7 +507,8 @@
     "govReceiptNo": "Lakkoofsa Nagahee Mootummaa",
     "neededByDate": "Hanga guyyaa kanaatti barbaachisa",
     "lineItem": "Qabiyyee",
-    "type": "Gosa"
+    "type": "Gosa",
+    "productName": "Maqaa oomishaa"
   },
   "statusLabels": {
     "advance": "Kaffaltii duraa dhiyeessaa",
@@ -509,7 +531,8 @@
   "menuMainManagement": {
     "openingStock": "Kuusaa Jalqabaa",
     "minimumStockLevels": "Sadarkaa Kuusaa Xiqqaa",
-    "waitingForMe": "Kan Na Eeggatan"
+    "waitingForMe": "Kan Na Eeggatan",
+    "products": "Oomishaalee"
   },
   "menuFormulaManager": {
     "newVersion": "Fooyya'iinsa Haaraa"
