@@ -8,14 +8,14 @@ export default async function NewBatchPage() {
   const t = await getTranslations();
   const supabase = await createClient();
 
-  const [{ data: products }, { data: formulas }, { data: versions }, { data: rawMaterials }, { data: attendance }, { data: settingRow }] =
+  const [{ data: products }, { data: formulas }, { data: versions }, { data: rawMaterials }, { data: attendance }, { data: settingRows }] =
     await Promise.all([
       supabase.from("products").select("*").order("display_order"),
       supabase.from("formulas").select("*"),
       supabase.from("formula_versions").select("*").eq("state", "approved_latest"),
       supabase.from("raw_materials").select("*"),
       supabase.from("worker_attendance").select("worker_id").eq("attendance_date", new Date().toISOString().slice(0, 10)),
-      supabase.from("settings").select("*").eq("key", "production.variance_limit_percent").maybeSingle(),
+      supabase.from("settings").select("*").in("key", ["production.variance_limit_percent", "production.normal_loss_percent"]),
     ]);
 
   const versionIds = (versions ?? []).map((v) => v.id);
@@ -28,7 +28,9 @@ export default async function NewBatchPage() {
     ? await supabase.from("production_worker_names").select("*").in("id", presentIds).order("full_name")
     : { data: [] as ProductionWorkerName[] };
 
-  const varianceLimit = Number((settingRow as Setting | null)?.value ?? 2);
+  const rowsByKey = new Map(((settingRows ?? []) as Setting[]).map((s) => [s.key, s.value]));
+  const varianceLimit = Number(rowsByKey.get("production.variance_limit_percent") ?? 2);
+  const normalLossLimit = Number(rowsByKey.get("production.normal_loss_percent") ?? 2);
 
   return (
     <div className="flex flex-col gap-4">
@@ -41,6 +43,7 @@ export default async function NewBatchPage() {
         rawMaterials={(rawMaterials ?? []) as RawMaterial[]}
         todaysWorkers={(workers ?? []) as ProductionWorkerName[]}
         varianceLimitPercent={varianceLimit}
+        normalLossLimitPercent={normalLossLimit}
       />
     </div>
   );

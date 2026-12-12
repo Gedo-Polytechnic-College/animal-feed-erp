@@ -12,7 +12,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { saveBatch } from "@/lib/production/actions";
-import { expectedKg, variancePercent, isOutOfVariance, bagsExpectedFromActualKg } from "@/lib/production/calc";
+import {
+  expectedKg,
+  variancePercent,
+  isOutOfVariance,
+  bagsExpectedFromActualKg,
+  outputKg,
+  lossKg,
+  lossPercent,
+  isOverNormalLoss,
+} from "@/lib/production/calc";
 import type { Product, Formula, FormulaVersion, FormulaLine, RawMaterial, ProductionWorkerName } from "@/lib/supabase/types";
 
 export function NewBatchClient({
@@ -23,6 +32,7 @@ export function NewBatchClient({
   rawMaterials,
   todaysWorkers,
   varianceLimitPercent,
+  normalLossLimitPercent,
 }: {
   products: Product[];
   formulas: Formula[];
@@ -31,6 +41,7 @@ export function NewBatchClient({
   rawMaterials: RawMaterial[];
   todaysWorkers: ProductionWorkerName[];
   varianceLimitPercent: number;
+  normalLossLimitPercent: number;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -47,6 +58,7 @@ export function NewBatchClient({
   const [bagsPlanned, setBagsPlanned] = useState("10");
   const [actualKg, setActualKg] = useState<Record<string, string>>({});
   const [bagsProduced, setBagsProduced] = useState("");
+  const [leftoverKg, setLeftoverKg] = useState("");
   const [shortfallReason, setShortfallReason] = useState("");
   const [kanDaaku, setKanDaaku] = useState(false);
   const [kanWaliitiMaku, setKanWaliitiMaku] = useState(false);
@@ -66,19 +78,26 @@ export function NewBatchClient({
     [lines, version],
   );
 
+  const bagWeightKg = productsWithFormula.find((p) => p.id === productId)?.pack_kg ?? 50;
   const bags = Number(bagsPlanned) || 0;
   const rows = versionLines.map((line) => {
-    const expected = expectedKg(bags, Number(line.inclusion_percent));
+    const expected = expectedKg(bags, Number(line.inclusion_percent), bagWeightKg);
     const actual = Number(actualKg[line.raw_material_id]) || 0;
     const pct = variancePercent(actual, expected);
     const outOfVariance = isOutOfVariance(actual, expected, varianceLimitPercent);
     return { line, expected, actual, pct, outOfVariance };
   });
   const totalActualKg = rows.reduce((sum, r) => sum + r.actual, 0);
-  const bagsExpected = bagsExpectedFromActualKg(totalActualKg);
+  const bagsExpected = bagsExpectedFromActualKg(totalActualKg, bagWeightKg);
   const anyOutOfVariance = rows.some((r) => r.outOfVariance);
   const producedNum = Number(bagsProduced) || 0;
+  const leftoverNum = Number(leftoverKg) || 0;
   const needsShortfallReason = bagsProduced !== "" && producedNum < bagsExpected;
+
+  const liveOutputKg = outputKg(producedNum, bagWeightKg, leftoverNum);
+  const liveLossKg = lossKg(totalActualKg, liveOutputKg);
+  const liveLossPercent = lossPercent(liveLossKg, totalActualKg);
+  const liveOverNormalLoss = bagsProduced !== "" && isOverNormalLoss(liveLossPercent, normalLossLimitPercent);
 
   function handleSave() {
     setError(null);
@@ -89,6 +108,7 @@ export function NewBatchClient({
         bags_planned: bags,
         lines: versionLines.map((l) => ({ raw_material_id: l.raw_material_id, actual_kg: Number(actualKg[l.raw_material_id]) || 0 })),
         bags_produced: producedNum,
+        leftover_kg: leftoverNum,
         kan_daaku_used: kanDaaku,
         kan_waliiti_maku_used: kanWaliitiMaku,
         machine_note: machineNote || undefined,
@@ -184,10 +204,24 @@ export function NewBatchClient({
             <Input id="batch-bags-produced" type="number" min="0" step="1" value={bagsProduced} onChange={(e) => setBagsProduced(e.target.value)} />
             <p className="text-xs text-foreground/60">{t("app.bagsExpectedLabel")}: {bagsExpected}</p>
           </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="batch-leftover-kg">{t("app.leftoverKgLabel")}</Label>
+            <Input id="batch-leftover-kg" type="number" min="0" step="0.001" value={leftoverKg} onChange={(e) => setLeftoverKg(e.target.value)} />
+          </div>
           {needsShortfallReason && (
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="batch-shortfall-reason">{t("app.bagsShortfallReasonLabel")} <span aria-hidden>*</span></Label>
               <Input id="batch-shortfall-reason" value={shortfallReason} onChange={(e) => setShortfallReason(e.target.value)} />
+            </div>
+          )}
+          {bagsProduced !== "" && (
+            <div className="flex flex-col gap-1 sm:col-span-2">
+              <p className="text-sm text-foreground/80">
+                {t("app.outputLossLabel")}: {liveLossKg.toFixed(1)} kg ({liveLossPercent.toFixed(1)}%)
+              </p>
+              {liveOverNormalLoss && (
+                <p className="text-sm text-status-error">{t("app.lossOverLimitNote", { n: normalLossLimitPercent })}</p>
+              )}
             </div>
           )}
         </CardContent>

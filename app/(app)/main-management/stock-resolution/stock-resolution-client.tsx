@@ -11,26 +11,30 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/states/empty-state";
 import { TransferDetailClient } from "../../transfers/[id]/transfer-detail-client";
 import { DecideAdjustmentDialog } from "../../stock-adjustments/decide-adjustment-dialog";
-import type { Transfer, TransferCase, StockAdjustment, Product, RawMaterial } from "@/lib/supabase/types";
+import { DecideWastageDialog } from "../../wastage/decide-wastage-dialog";
+import type { Transfer, TransferCase, StockAdjustment, WastageRecord, Product, RawMaterial } from "@/lib/supabase/types";
 
-/** MM-29: open transfer cases and pending stock adjustments, both
- * decided only by User 5. */
+/** MM-29: open transfer cases, pending stock adjustments, and pending
+ * wastage requests (Phase 7A item 4), all decided only by User 5. */
 export function StockResolutionClient({
   openCases,
   transfersById,
   pendingAdjustments,
+  pendingWastage,
   rawMaterials,
   products,
 }: {
   openCases: TransferCase[];
   transfersById: Map<string, Transfer>;
   pendingAdjustments: StockAdjustment[];
+  pendingWastage: WastageRecord[];
   rawMaterials: RawMaterial[];
   products: Product[];
 }) {
   const t = useTranslations();
   const locale = useLocale();
   const [decision, setDecision] = useState<{ adjustment: StockAdjustment; approved: boolean } | null>(null);
+  const [wastageDecision, setWastageDecision] = useState<{ record: WastageRecord; approved: boolean } | null>(null);
   const rmById = new Map(rawMaterials.map((m) => [m.id, m]));
   const productById = new Map(products.map((p) => [p.id, p]));
 
@@ -39,6 +43,7 @@ export function StockResolutionClient({
       <TabsList>
         <TabsTrigger value="transfers">{t("app.transferCasesTabLabel")} ({openCases.length})</TabsTrigger>
         <TabsTrigger value="adjustments">{t("app.adjustmentRequestsTabLabel")} ({pendingAdjustments.length})</TabsTrigger>
+        <TabsTrigger value="wastage">{t("app.wastageRequestsTabLabel")} ({pendingWastage.length})</TabsTrigger>
       </TabsList>
 
       <TabsContent value="transfers">
@@ -111,11 +116,68 @@ export function StockResolutionClient({
         )}
       </TabsContent>
 
+      <TabsContent value="wastage">
+        {pendingWastage.length === 0 ? (
+          <EmptyState title={t("app.noPendingWastageRequests")} />
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-sm">{t("app.wastageRequestsTabLabel")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("formLabels.date")}</TableHead>
+                    <TableHead>{t("app.itemTypeLabel")}</TableHead>
+                    <TableHead>{t("app.quantityLabel")}</TableHead>
+                    <TableHead>{t("formLabels.reason")}</TableHead>
+                    <TableHead />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pendingWastage.map((r) => (
+                    <TableRow key={r.id}>
+                      <TableCell>{formatDate(r.requested_at, locale)}</TableCell>
+                      <TableCell>
+                        {r.item_type === "raw_material" ? rmById.get(r.raw_material_id ?? "")?.name : productById.get(r.product_id ?? "")?.name}
+                        {r.location && <Badge status="neutral" className="ml-1">{t(`app.location.${r.location}`)}</Badge>}
+                      </TableCell>
+                      <TableCell>{r.quantity}</TableCell>
+                      <TableCell>
+                        {t(`app.wastageReason.${r.reason}`)}
+                        {r.note && <span className="ml-1 text-foreground/60">({r.note})</span>}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex gap-2">
+                          <Button size="sm" onClick={() => setWastageDecision({ record: r, approved: true })}>
+                            {t("buttonsAndActions.approve")}
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => setWastageDecision({ record: r, approved: false })}>
+                            {t("buttonsAndActions.reject")}
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        )}
+      </TabsContent>
+
       <DecideAdjustmentDialog
         adjustment={decision?.adjustment ?? null}
         approved={decision?.approved ?? true}
         open={decision !== null}
         onOpenChange={(open) => !open && setDecision(null)}
+      />
+      <DecideWastageDialog
+        record={wastageDecision?.record ?? null}
+        approved={wastageDecision?.approved ?? true}
+        open={wastageDecision !== null}
+        onOpenChange={(open) => !open && setWastageDecision(null)}
       />
     </Tabs>
   );

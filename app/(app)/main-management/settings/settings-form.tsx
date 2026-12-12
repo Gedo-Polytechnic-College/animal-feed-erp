@@ -113,6 +113,22 @@ export function SettingsForm({ initial }: { initial: SettingsFormValues }) {
             />
           </section>
 
+          <section className="grid gap-4 sm:grid-cols-2">
+            <h2 className="text-sm font-semibold sm:col-span-2">{t("app.productionSettings")}</h2>
+            <NumberField
+              label={t("app.varianceLimitPercentLabel")}
+              value={values.varianceLimitPercent}
+              onChange={field("varianceLimitPercent")}
+              min={0}
+            />
+            <NumberField
+              label={t("app.normalLossPercentLabel")}
+              value={values.normalLossPercent}
+              onChange={field("normalLossPercent")}
+              min={0}
+            />
+          </section>
+
           {error && <p className="text-sm text-status-error">{error}</p>}
 
           <Button type="submit" disabled={isPending} className="self-start">

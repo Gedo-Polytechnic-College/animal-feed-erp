@@ -12,6 +12,7 @@ export interface AppSettings {
   purchaseTransportCostMode: "unit_cost" | "separate_expense" | null;
   wacRestrictedTiming: "at_receipt" | "at_release" | null;
   varianceLimitPercent: number;
+  normalLossPercent: number;
   auditorAccessDays: number;
 }
 
@@ -53,6 +54,7 @@ export function mapSettingsRows(rows: SettingRow[]): AppSettings {
       (byKey.get("purchase.transport_cost_mode") as "unit_cost" | "separate_expense" | null) ?? null,
     wacRestrictedTiming: (byKey.get("wac_restricted_timing") as "at_receipt" | "at_release" | null) ?? null,
     varianceLimitPercent: num("production.variance_limit_percent", 2),
+    normalLossPercent: num("production.normal_loss_percent", 2),
     auditorAccessDays: num("auditor.access_days", 30),
   };
 }

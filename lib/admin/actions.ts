@@ -168,6 +168,8 @@ export interface SettingsFormValues {
   passwordRequireNumber: boolean;
   fiscalYearStartMonth: number | null;
   fiscalYearStartDay: number | null;
+  varianceLimitPercent: number;
+  normalLossPercent: number;
 }
 
 /** MM-26: edit the approved/pending settings (never a hard-coded value). */
@@ -186,6 +188,8 @@ export async function updateSettings(
     { key: "password.require_number", value: values.passwordRequireNumber },
     { key: "fiscal_year.start_month", value: values.fiscalYearStartMonth },
     { key: "fiscal_year.start_day", value: values.fiscalYearStartDay },
+    { key: "production.variance_limit_percent", value: values.varianceLimitPercent },
+    { key: "production.normal_loss_percent", value: values.normalLossPercent },
   ];
 
   for (const row of rows) {
