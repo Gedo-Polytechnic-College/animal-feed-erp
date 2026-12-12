@@ -98,6 +98,12 @@ const ACCOUNTS = {
 } as const;
 
 async function signInAs(page: Page, role: keyof typeof ACCOUNTS): Promise<void> {
+  // Unlike every other spec file, this one switches roles *within* a
+  // single test on the same page (e.g. Management then Main Admin in
+  // test 3) -- resolveRouteGuardRedirect bounces an already-authenticated
+  // session straight from /sign-in to /dashboard, so #identifier never
+  // appears unless the previous session's cookies are cleared first.
+  await page.context().clearCookies();
   const a = ACCOUNTS[role];
   await signInHandlingForcedChange(page, a.username, process.env[a.envVar]!, testPassword(a.roleKey));
   await page.waitForURL(/\/dashboard/);
