@@ -168,10 +168,18 @@ select is(
   (select cash_and_bank from public.balance_sheet_as_of(current_date - 1)),
   40000::numeric, 'cash moved by exactly +60,000 (the cash sale) - 20,000 (the rent expense) = 40,000 on the fixture''s own day'
 );
+-- Before 0126, this delta was asserted as 0: rm_inventory_value_as_of
+-- qualified both the opening-stock layer and the batch's consumption of
+-- it by created_at (both "now", regardless of d vs d-1), so the
+-- consumption always counted on both sides and the delta was a
+-- coincidental 0. 0126 resolves the consumption's business date through
+-- the batch's own batch_date (test.d) -- as of d-1 (before the batch),
+-- the consumption does not count yet and the full 10,000 kg still
+-- shows; as of d (the day of the batch), it is fully consumed.
 select is(
   (select raw_material_inventory from public.balance_sheet_as_of(current_setting('test.d')::date)) -
   (select raw_material_inventory from public.balance_sheet_as_of(current_setting('test.d')::date - 1)),
-  0::numeric, 'the RM opening stock (10,000 kg) was fully consumed by the batch -- no net RM inventory change'
+  -10000::numeric, 'the RM opening stock (10,000 kg @ 1/kg) is consumed by the batch exactly on test.d, not before -- inventory drops by 10,000 between d-1 and d'
 );
 select is(
   (select finished_goods_inventory from public.balance_sheet_as_of(current_setting('test.d')::date)) -
