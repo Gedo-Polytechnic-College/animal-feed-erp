@@ -134,14 +134,25 @@ select is(
 -- (d) anon specifically has zero write privilege anywhere -- independent
 -- of the expected-list comparison above, since nothing in this app
 -- should ever rely on anon being able to write (0135).
+--
+-- Resolves each table by oid (via pg_class/pg_namespace) rather than
+-- building a schema-qualified name string for has_table_privilege to
+-- re-resolve: on a just-booted stack, a table can be renamed or moved
+-- to another schema (e.g. auth's own "instances" bootstrap) between
+-- one lookup and the next, which the name form re-resolves and the
+-- oid form does not -- a transient relation can still vanish between
+-- the pg_class scan and the privilege check, but it can no longer be
+-- a *different* table's rename/move racing the name string.
 select is(
   (
-    select count(*)::int from pg_tables
-    where schemaname = 'public'
+    select count(*)::int
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind = 'r'
       and (
-        has_table_privilege('anon', 'public.' || tablename, 'INSERT')
-        or has_table_privilege('anon', 'public.' || tablename, 'UPDATE')
-        or has_table_privilege('anon', 'public.' || tablename, 'DELETE')
+        has_table_privilege('anon', c.oid, 'INSERT')
+        or has_table_privilege('anon', c.oid, 'UPDATE')
+        or has_table_privilege('anon', c.oid, 'DELETE')
       )
   ),
   0,
