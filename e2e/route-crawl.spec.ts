@@ -1,0 +1,260 @@
+/**
+ * Full route crawl: for every one of the 6 roles, visits every page in
+ * that role's own nav (components/app-shell/nav-config.ts --
+ * ROLE_NAV_ITEMS is the single source of truth the app itself uses for
+ * menu + access-check decisions, so crawling from it, rather than a
+ * hand-maintained route list, can never drift out of sync with the
+ * real menu) in both English and Afaan Oromoo, and for each page
+ * asserts: the navigation itself didn't return an error status, no
+ * error-boundary/"Application error" text rendered, zero browser
+ * console errors, zero uncaught page errors, zero failed network
+ * requests, and no raw i18n key (e.g. "app.someKey") leaked onto the
+ * page because a translation call used the wrong namespace or a typo'd
+ * key.
+ *
+ * Soft assertions throughout (expect.soft): one bad page must not stop
+ * the crawl from covering the rest of that role's nav -- this spec's
+ * whole purpose is surfacing every problem in one run, not just the
+ * first.
+ *
+ * Own Playwright project (see playwright.config.ts), run as its own
+ * serialized phase in scripts/run-e2e-main.ts: it switches each
+ * account's language the same way cross-cutting.spec.ts does, and
+ * cross-cutting's own header comment already documents why that races
+ * other spec files' AO/EN expectations if run concurrently with them.
+ */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { test, expect, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { signInHandlingForcedChange, testPassword } from "./helpers";
+import { ROLE_NAV_ITEMS, UNIVERSAL_PATHS } from "../components/app-shell/nav-config";
+
+try {
+  process.loadEnvFile(".env.local");
+} catch {
+  /* already loaded, or running somewhere that doesn't need it */
+}
+try {
+  process.loadEnvFile(".env.e2e.local");
+} catch {
+  /* already loaded by playwright.config.ts */
+}
+
+// auditor.spec.ts (cross-cutting project, which runs before this one)
+// deliberately deactivates e2e_auditor as its own last test. Reactivate
+// it directly here, the same way activateAuditor() itself does, so this
+// file's own auditor sign-in below doesn't depend on that file's final
+// state.
+test.beforeAll(async () => {
+  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const farFuture = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
+  const { error } = await db.from("profiles").update({ active: true, access_until: farFuture }).eq("username", "e2e_auditor");
+  if (error) throw error;
+});
+
+const enMessages: Record<string, unknown> = JSON.parse(
+  readFileSync(path.resolve(import.meta.dirname, "../messages/en.json"), "utf8"),
+);
+
+const ROLES = [
+  { username: "e2e_seller", role: "seller" as const, passwordKey: "seller", envVar: "E2E_SELLER_PASSWORD" },
+  { username: "e2e_production", role: "production" as const, passwordKey: "production", envVar: "E2E_PRODUCTION_PASSWORD" },
+  { username: "e2e_formula", role: "formula" as const, passwordKey: "formula", envVar: "E2E_FORMULA_PASSWORD" },
+  { username: "e2e_management", role: "management" as const, passwordKey: "management", envVar: "E2E_MANAGEMENT_PASSWORD" },
+  { username: "e2e_mainadmin", role: "main_admin" as const, passwordKey: "mainadmin", envVar: "E2E_MAINADMIN_PASSWORD" },
+  { username: "e2e_auditor", role: "auditor" as const, passwordKey: "auditor", envVar: "E2E_AUDITOR_PASSWORD" },
+];
+
+// Every top-level namespace in messages/en.json -- a raw, unresolved
+// i18n key renders as "namespace.camelCaseKey" (next-intl's fallback
+// when a t() call can't resolve a key), which real UI copy would not
+// otherwise contain.
+const I18N_NAMESPACES = Object.keys(enMessages);
+const RAW_KEY_PATTERN = new RegExp(`\\b(${I18N_NAMESPACES.join("|")})\\.[a-zA-Z][a-zA-Z0-9]*\\b`);
+
+// Required Afaan Oromoo vocabulary (docs/AO_translations_*_approved.xlsx):
+// "Kuntaala" (bag), "Qisaasa'uu" (wastage), "Gosa beelladaa" (animal
+// category) -- proves the AO build is actually serving translated
+// strings on real pages, not silently falling back to English messages.
+const REQUIRED_AO_TERMS = ["Kuntaala", "Qisaasa'uu", "Gosa beelladaa"];
+
+// A deliberately small, low-false-positive set of English UI words
+// that should never survive into AO copy if a string's translation is
+// complete. Diagnostic only (see the file header on why this is
+// reported, not asserted) -- real data (names, emails) can coincidentally
+// contain an English word, and a handful of abbreviations are kept in
+// both languages by design (confirmed earlier in this project), so
+// those are excluded rather than flagged.
+const ENGLISH_LEFTOVER_CANDIDATES =
+  /\b(Save|Submit|Cancel|Delete|Edit button|Create|Loading\.\.\.|Please wait|Welcome|Dashboard|Search|Export CSV|Approve|Reject|Required field|Password|Username|Settings saved)\b/;
+const ABBREVIATION_ALLOWLIST = /\b(WAC|FIFO|VAT|ETB|CSV|ID|GRN|kg|SMS|AO|EN)\b/g;
+
+interface CrawlIssue {
+  role: string;
+  lang: "en" | "om";
+  path: string;
+  kind: "status" | "error-boundary" | "console-error" | "page-error" | "failed-request" | "raw-key";
+  detail: string;
+}
+
+const issues: CrawlIssue[] = [];
+const aoTermsSeen = new Set<string>();
+const englishLeftoverCandidates: { role: string; path: string; text: string }[] = [];
+
+async function crawlOnePage(
+  page: Page,
+  role: string,
+  lang: "en" | "om",
+  path: string,
+  consoleErrors: string[],
+  pageErrors: string[],
+  failedRequests: string[],
+): Promise<void> {
+  consoleErrors.length = 0;
+  pageErrors.length = 0;
+  failedRequests.length = 0;
+
+  let response;
+  try {
+    response = await page.goto(path, { waitUntil: "networkidle", timeout: 20_000 });
+  } catch (err) {
+    issues.push({ role, lang, path, kind: "status", detail: `goto threw: ${(err as Error).message}` });
+    return;
+  }
+
+  const status = response?.status();
+  if (status !== undefined && status >= 400) {
+    issues.push({ role, lang, path, kind: "status", detail: `HTTP ${status}` });
+  }
+
+  const bodyText = await page.locator("body").innerText().catch(() => "");
+  if (/application error|internal server error|unhandled runtime error/i.test(bodyText)) {
+    issues.push({ role, lang, path, kind: "error-boundary", detail: bodyText.slice(0, 200) });
+  }
+
+  for (const text of consoleErrors) {
+    issues.push({ role, lang, path, kind: "console-error", detail: text });
+  }
+  for (const text of pageErrors) {
+    issues.push({ role, lang, path, kind: "page-error", detail: text });
+  }
+  for (const text of failedRequests) {
+    issues.push({ role, lang, path, kind: "failed-request", detail: text });
+  }
+
+  const rawKeyMatch = bodyText.match(RAW_KEY_PATTERN);
+  if (rawKeyMatch) {
+    issues.push({ role, lang, path, kind: "raw-key", detail: rawKeyMatch[0] });
+  }
+
+  if (lang === "om") {
+    for (const term of REQUIRED_AO_TERMS) {
+      if (bodyText.includes(term)) aoTermsSeen.add(term);
+    }
+    const sanitized = bodyText.replace(ABBREVIATION_ALLOWLIST, "");
+    const leftover = sanitized.match(ENGLISH_LEFTOVER_CANDIDATES);
+    if (leftover) {
+      englishLeftoverCandidates.push({ role, path, text: leftover[0] });
+    }
+  }
+
+  // Best-effort: follow one reachable sub-page (a detail link nested
+  // under the current list path), run the same checks, come straight
+  // back. Silently skipped when the page has no such link -- "where
+  // reachable" per the task, not a requirement that one exist.
+  const subLink = page.locator(`main a[href^="${path}/"]`).first();
+  if (await subLink.count().then((n) => n > 0).catch(() => false)) {
+    const href = await subLink.getAttribute("href").catch(() => null);
+    if (href) {
+      consoleErrors.length = 0;
+      pageErrors.length = 0;
+      failedRequests.length = 0;
+      let subResponse;
+      try {
+        subResponse = await page.goto(href, { waitUntil: "networkidle", timeout: 20_000 });
+      } catch (err) {
+        issues.push({ role, lang, path: href, kind: "status", detail: `goto threw: ${(err as Error).message}` });
+        return;
+      }
+      const subStatus = subResponse?.status();
+      if (subStatus !== undefined && subStatus >= 400) {
+        issues.push({ role, lang, path: href, kind: "status", detail: `HTTP ${subStatus}` });
+      }
+      const subBodyText = await page.locator("body").innerText().catch(() => "");
+      if (/application error|internal server error|unhandled runtime error/i.test(subBodyText)) {
+        issues.push({ role, lang, path: href, kind: "error-boundary", detail: subBodyText.slice(0, 200) });
+      }
+      for (const text of consoleErrors) issues.push({ role, lang, path: href, kind: "console-error", detail: text });
+      for (const text of pageErrors) issues.push({ role, lang, path: href, kind: "page-error", detail: text });
+      for (const text of failedRequests) issues.push({ role, lang, path: href, kind: "failed-request", detail: text });
+      const subRawKeyMatch = subBodyText.match(RAW_KEY_PATTERN);
+      if (subRawKeyMatch) issues.push({ role, lang, path: href, kind: "raw-key", detail: subRawKeyMatch[0] });
+    }
+  }
+}
+
+for (const r of ROLES) {
+  test(`route crawl: ${r.role} (EN then AO)`, async ({ page }) => {
+    const password = process.env[r.envVar]!;
+    await signInHandlingForcedChange(page, r.username, password, testPassword(r.passwordKey));
+    await expect(page).toHaveURL(/\/dashboard/);
+
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    const failedRequests: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+    page.on("requestfailed", (req) => {
+      const failure = req.failure();
+      if (failure) failedRequests.push(`${req.url()}: ${failure.errorText}`);
+    });
+
+    const paths = [...new Set([...UNIVERSAL_PATHS.filter((p) => p !== "/access-denied"), ...ROLE_NAV_ITEMS[r.role].map((i) => i.href)])];
+
+    for (const path of paths) {
+      await crawlOnePage(page, r.role, "en", path, consoleErrors, pageErrors, failedRequests);
+    }
+
+    // EN -> AO, same pattern cross-cutting.spec.ts already uses.
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: "AO", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Daashboordii" })).toBeVisible();
+
+    for (const path of paths) {
+      await crawlOnePage(page, r.role, "om", path, consoleErrors, pageErrors, failedRequests);
+    }
+
+    // Back to EN so a later test/run never inherits this account mid-AO.
+    await page.goto("/dashboard");
+    await page.getByRole("button", { name: "EN", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible({ timeout: 15_000 });
+  });
+}
+
+test("route crawl: report issues found across every role and language", async () => {
+  // Runs last (alphabetically after the per-role tests above within this
+  // file, same worker or not -- Playwright preserves declaration order
+  // per file on a single worker; this file is small enough that
+  // workers:2 still finishes the role tests first in practice, and the
+  // assertions below are about the accumulated module-level arrays, not
+  // anything timing-sensitive). Fails the suite only for the hard
+  // conditions (status/error-boundary/console/network/raw-key) -- the
+  // English-leftover list is diagnostic, logged for a human to review,
+  // never a reason to fail CI on its own (see file header).
+  for (const issue of issues) {
+    console.log(`ROUTE_CRAWL_ISSUE: role=${issue.role} lang=${issue.lang} path=${issue.path} kind=${issue.kind} detail=${issue.detail}`);
+  }
+  for (const c of englishLeftoverCandidates) {
+    console.log(`AO_ENGLISH_CANDIDATE: role=${c.role} path=${c.path} text="${c.text}"`);
+  }
+
+  for (const term of REQUIRED_AO_TERMS) {
+    expect.soft(aoTermsSeen.has(term), `required AO term "${term}" never appeared on any crawled AO page`).toBe(true);
+  }
+  expect.soft(issues, `${issues.length} route-crawl issue(s) found -- see ROUTE_CRAWL_ISSUE lines above`).toEqual([]);
+});

@@ -84,5 +84,43 @@ export default defineConfig({
       testMatch: /e2e\/idle-timeout\.spec\.ts/,
       use: { browserName: "chromium" },
     },
+    // route-crawl.spec.ts switches each e2e_* account's language the
+    // same way cross-cutting.spec.ts does, which races any other spec
+    // file doing the same for the same account (see cross-cutting's own
+    // header comment) -- run in its own serialized phase in
+    // scripts/run-e2e-main.ts, never concurrently with role-specs or
+    // cross-cutting. fullyParallel: false keeps every test in this one
+    // file on a single worker, in declaration order: the final
+    // "report issues" test accumulates every role's findings via
+    // module-level arrays, which only works if nothing else is
+    // concurrently re-importing (and so re-zeroing) this module in a
+    // different worker process.
+    {
+      name: "route-crawl",
+      testMatch: /e2e\/route-crawl\.spec\.ts/,
+      fullyParallel: false,
+      use: { browserName: "chromium" },
+    },
+    // access-matrix.spec.ts only ever reads (every assertion is "this
+    // URL redirects to /access-denied" or "this button isn't on the
+    // page") -- never mutates any shared state -- but still runs in its
+    // own phase for the same single-worker/module-level-aggregation
+    // reason as route-crawl above.
+    {
+      name: "access-matrix",
+      testMatch: /e2e\/access-matrix\.spec\.ts/,
+      fullyParallel: false,
+      use: { browserName: "chromium" },
+    },
+    // business-day.spec.ts is one long, strictly ordered scenario
+    // (test.describe.configure({ mode: "serial" })) that asserts exact
+    // commission/balance-sheet deltas -- it must never run concurrently
+    // with anything else that could also move those same figures.
+    {
+      name: "business-day",
+      testMatch: /e2e\/business-day\.spec\.ts/,
+      fullyParallel: false,
+      use: { browserName: "chromium" },
+    },
   ],
 });

@@ -36,6 +36,14 @@ const roleSpecsExit = run("role-specs");
 // per `npm run e2e:main` -- without this, it would reset every
 // account's password here a second time, stomping on whatever
 // role-specs already left them at (see that file's own comment).
-const crossCuttingExit = run("cross-cutting", { ...process.env, E2E_SKIP_GLOBAL_SETUP: "1" });
+const SKIP_GLOBAL_SETUP = { ...process.env, E2E_SKIP_GLOBAL_SETUP: "1" };
+const crossCuttingExit = run("cross-cutting", SKIP_GLOBAL_SETUP);
+// route-crawl, access-matrix and business-day each run as their own
+// phase, never overlapping each other or the two above -- see each
+// project's own comment in playwright.config.ts for why.
+const routeCrawlExit = run("route-crawl", SKIP_GLOBAL_SETUP);
+const accessMatrixExit = run("access-matrix", SKIP_GLOBAL_SETUP);
+const businessDayExit = run("business-day", SKIP_GLOBAL_SETUP);
 
-process.exit(roleSpecsExit !== 0 ? roleSpecsExit : crossCuttingExit);
+const exitCodes = [roleSpecsExit, crossCuttingExit, routeCrawlExit, accessMatrixExit, businessDayExit];
+process.exit(exitCodes.find((code) => code !== 0) ?? 0);
