@@ -6,9 +6,11 @@ import {
   saveFormulaDraftSchema,
   ingredientNutrientsSchema,
   nutrientDefinitionSchema,
+  productNutrientTargetsSchema,
   type SaveFormulaDraftFormValues,
   type IngredientNutrientsFormValues,
   type NutrientDefinitionFormValues,
+  type ProductNutrientTargetsFormValues,
 } from "./validators";
 
 type ActionResult<T = { ok: true }> = { error: string } | T;
@@ -179,5 +181,45 @@ export async function createNutrientDefinition(input: NutrientDefinitionFormValu
     .from("nutrient_definitions")
     .insert({ code: v.code, label_en: v.label_en, unit: v.unit, display_order: nextOrder, created_by: profile.id });
   if (error) return { error: error.message };
+  return { ok: true };
+}
+
+/** Phase 7B item 3: upsert target ranges for one product; a blank
+ * min and max together clears that nutrient's target. */
+export async function saveProductNutrientTargets(input: ProductNutrientTargetsFormValues): Promise<ActionResult> {
+  const parsed = productNutrientTargetsSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid input." };
+  }
+  const { supabase, profile } = await requireRole(["formula", "main_admin"]);
+  const v = parsed.data;
+
+  const toUpsert = v.values.filter((x) => x.min_value != null || x.max_value != null);
+  const toClear = v.values.filter((x) => x.min_value == null && x.max_value == null).map((x) => x.nutrient_code);
+
+  if (toUpsert.length > 0) {
+    const { error } = await supabase.from("product_nutrient_targets").upsert(
+      toUpsert.map((x) => ({
+        product_id: v.product_id,
+        nutrient_code: x.nutrient_code,
+        min_value: x.min_value ?? null,
+        max_value: x.max_value ?? null,
+        updated_by: profile.id,
+        updated_at: new Date().toISOString(),
+      })),
+      { onConflict: "product_id,nutrient_code" },
+    );
+    if (error) return { error: error.message };
+  }
+
+  if (toClear.length > 0) {
+    const { error } = await supabase
+      .from("product_nutrient_targets")
+      .delete()
+      .eq("product_id", v.product_id)
+      .in("nutrient_code", toClear);
+    if (error) return { error: error.message };
+  }
+
   return { ok: true };
 }

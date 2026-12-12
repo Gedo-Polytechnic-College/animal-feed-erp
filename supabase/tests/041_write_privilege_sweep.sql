@@ -22,6 +22,9 @@ select t.table_name, r.role_name, t.can_insert, t.can_update, t.can_delete
 from (values ('anon'), ('authenticated')) as r(role_name)
 cross join (values
   ('active_prices', false, false, false),
+  ('animal_breed_types', true, true, false),
+  ('animal_categories', true, true, false),
+  ('animal_stages', true, true, false),
   ('audit_log', true, false, false),
   ('batch_lines', false, false, false),
   ('batch_workers', false, false, false),
@@ -48,6 +51,7 @@ cross join (values
   ('opening_balances', false, false, false),
   ('price_proposals', false, false, false),
   ('product_stock_settings', false, false, false),
+  ('product_nutrient_targets', true, true, true),
   ('products', false, false, false),
   ('profiles', true, true, false),
   ('purchase_approvals', false, false, false),
