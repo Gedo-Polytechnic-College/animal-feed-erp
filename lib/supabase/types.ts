@@ -780,6 +780,62 @@ export type CashBankMovement = {
   created_by: string | null;
 };
 
+export type FgOverheadAllocation = {
+  month_start: string;
+  month_end: string;
+  bags_produced: number;
+  total_overhead: number;
+  overhead_per_bag: number | null;
+  remaining_overhead: number;
+  sold_overhead: number;
+  other_overhead: number;
+};
+
+export type BalanceSheetAsOf = {
+  cash_and_bank: number;
+  customer_receivables: number;
+  raw_material_inventory: number;
+  finished_goods_inventory: number;
+  total_assets: number;
+  accounts_payable: number;
+  commission_payable: number;
+  loans_outstanding: number;
+  vat_payable: number;
+  total_liabilities: number;
+  capital_equity: number;
+  retained_earnings: number;
+  opening_balance_equity: number;
+  total_equity: number;
+  opening_balances_set: boolean;
+};
+
+export type IncomeStatement = {
+  revenue: number;
+  vat_collected: number;
+  refunds: number;
+  cogs_rm_labour: number;
+  cogs_overhead: number;
+  unallocated_overhead: number;
+  cogs_reversal: number;
+  loss_on_damaged_returns: number;
+  net_income: number;
+};
+
+export type CashFlowStatementLine = {
+  category: string;
+  activity_type: "operating" | "financing";
+  total_amount: number;
+};
+
+export type ProfitByProductLine = {
+  product_id: string;
+  product_name: string;
+  revenue: number;
+  cogs_rm_labour: number;
+  cogs_overhead: number;
+  gross_profit: number;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -1494,6 +1550,80 @@ export type Database = {
       get_main_admin_id: {
         Args: Record<string, never>;
         Returns: string | null;
+      };
+      ethiopian_month_bounds: {
+        Args: { p_date: string };
+        Returns: { month_start: string; month_end: string }[];
+      };
+      fg_overhead_allocation: {
+        Args: {
+          p_sold_period_start: string | null;
+          p_sold_period_end: string | null;
+          p_as_of_date: string;
+        };
+        Returns: {
+          month_start: string;
+          month_end: string;
+          bags_produced: number;
+          total_overhead: number;
+          overhead_per_bag: number | null;
+          remaining_overhead: number;
+          sold_overhead: number;
+          other_overhead: number;
+        }[];
+      };
+      balance_sheet_as_of: {
+        Args: { p_as_of_date: string };
+        Returns: {
+          cash_and_bank: number;
+          customer_receivables: number;
+          raw_material_inventory: number;
+          finished_goods_inventory: number;
+          total_assets: number;
+          accounts_payable: number;
+          commission_payable: number;
+          loans_outstanding: number;
+          vat_payable: number;
+          total_liabilities: number;
+          capital_equity: number;
+          retained_earnings: number;
+          opening_balance_equity: number;
+          total_equity: number;
+          opening_balances_set: boolean;
+        }[];
+      };
+      income_statement: {
+        Args: { p_period_start: string; p_period_end: string };
+        Returns: {
+          revenue: number;
+          vat_collected: number;
+          refunds: number;
+          cogs_rm_labour: number;
+          cogs_overhead: number;
+          unallocated_overhead: number;
+          cogs_reversal: number;
+          loss_on_damaged_returns: number;
+          net_income: number;
+        }[];
+      };
+      net_income: {
+        Args: { p_period_start: string | null; p_period_end: string | null };
+        Returns: number;
+      };
+      cash_flow_statement: {
+        Args: { p_period_start: string; p_period_end: string };
+        Returns: { category: string; activity_type: "operating" | "financing"; total_amount: number }[];
+      };
+      profit_by_product: {
+        Args: { p_period_start: string; p_period_end: string };
+        Returns: {
+          product_id: string;
+          product_name: string;
+          revenue: number;
+          cogs_rm_labour: number;
+          cogs_overhead: number;
+          gross_profit: number;
+        }[];
       };
     };
   };

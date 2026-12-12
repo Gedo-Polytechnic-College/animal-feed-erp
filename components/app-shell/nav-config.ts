@@ -139,6 +139,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/main-management/audit", labelKey: "menuMainManagement.auditUserActivity", icon: ShieldCheck },
     { href: "/purchases", labelKey: "menuManagement.purchases", icon: ClipboardList },
     { href: "/main-management/purchases/payables", labelKey: "app.payablesTitle", icon: Banknote },
+    { href: "/main-management/financial-reports", labelKey: "menuMainManagement.financialReports", icon: FileBarChart },
     { href: "/suppliers", labelKey: "menuManagement.suppliers", icon: Building2 },
     { href: "/raw-materials/stock", labelKey: "menuProduction.rawMaterialStock", icon: Boxes },
     { href: "/finished-goods", labelKey: "menuProduction.finishedGoods", icon: Boxes },
