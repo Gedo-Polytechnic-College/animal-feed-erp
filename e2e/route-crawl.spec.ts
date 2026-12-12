@@ -55,6 +55,22 @@ test.beforeAll(async () => {
   if (error) throw error;
 });
 
+// setLocale() (lib/i18n/actions.ts) persists profiles.language, which
+// lib/auth/actions.ts then reads at the *next* sign-in to seed the
+// NEXT_LOCALE cookie -- so a role's AO half left incomplete (a timeout,
+// a crash) leaves that e2e_* account signing in to AO on every later
+// run until something sets it back. Force every e2e_* account back to
+// "en" once this file is done, pass or fail, so a bad run here can
+// never make access-matrix.spec.ts or business-day.spec.ts open to a
+// role stuck in Afaan Oromoo.
+test.afterAll(async () => {
+  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const { error } = await db.from("profiles").update({ language: "en" }).like("username", "e2e_%");
+  if (error) throw error;
+});
+
 const enMessages: Record<string, unknown> = JSON.parse(
   readFileSync(path.resolve(import.meta.dirname, "../messages/en.json"), "utf8"),
 );
@@ -198,6 +214,13 @@ async function crawlOnePage(
 
 for (const r of ROLES) {
   test(`route crawl: ${r.role} (EN then AO)`, async ({ page }) => {
+    // Crawls every page in this role's nav twice (EN, then AO), each
+    // with a networkidle wait and an occasional sub-page follow -- the
+    // default 30s test timeout isn't enough for roles with a larger
+    // nav (observed: every role but the smallest timed out on this at
+    // 30s). 6 minutes comfortably covers even main_admin's ~20 pages.
+    test.setTimeout(360_000);
+
     const password = process.env[r.envVar]!;
     await signInHandlingForcedChange(page, r.username, password, testPassword(r.passwordKey));
     await expect(page).toHaveURL(/\/dashboard/);

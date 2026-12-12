@@ -51,6 +51,15 @@ test.beforeAll(async () => {
   const farFuture = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
   const { error } = await db.from("profiles").update({ active: true, access_until: farFuture }).eq("username", "e2e_auditor");
   if (error) throw error;
+
+  // route-crawl.spec.ts (the previous phase) persists profiles.language
+  // while crawling each role in AO, and only resets it back to "en"
+  // once that file's own tests finish -- a timeout or crash there could
+  // in principle still leave an account on "om". This file's own
+  // locators are all in English, so make sure of it here too rather
+  // than depending on that other file's cleanup.
+  const { error: langError } = await db.from("profiles").update({ language: "en" }).like("username", "e2e_%");
+  if (langError) throw langError;
 });
 
 const ROLES: { username: string; role: Exclude<UserRole, "main_admin">; passwordKey: string; envVar: string }[] = [
@@ -85,9 +94,9 @@ for (const r of ROLES) {
         failures.push(`${path} -> ${url} (expected a redirect to /access-denied)`);
         continue;
       }
-      const deniedHeadingVisible = await page
-        .getByRole("heading", { name: "Access denied" })
-        .isVisible()
+      const deniedHeadingVisible = await expect(page.getByRole("heading", { name: "Access denied" }))
+        .toBeVisible({ timeout: 5_000 })
+        .then(() => true)
         .catch(() => false);
       if (!deniedHeadingVisible) {
         failures.push(`${path} -> /access-denied, but the "Access denied" heading never rendered`);

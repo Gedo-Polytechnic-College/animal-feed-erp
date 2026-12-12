@@ -115,6 +115,18 @@ test.describe("Business day", () => {
 
   const db = adminDb();
 
+  // setLocale() (lib/i18n/actions.ts) persists profiles.language, read
+  // back at the next sign-in to seed the NEXT_LOCALE cookie (lib/auth/
+  // actions.ts) -- so if route-crawl.spec.ts (an earlier phase) left
+  // any e2e_* account on "om" (its own cleanup should prevent this, but
+  // this file's every locator below is in English and must not depend
+  // on that other file's success), force every one of them back to
+  // "en" before this file signs in as any of them.
+  test.beforeAll(async () => {
+    const { error } = await db.from("profiles").update({ language: "en" }).like("username", "e2e_%");
+    if (error) throw error;
+  });
+
   let ingredientName: string;
   let supplierName: string;
   let productId: string;
@@ -181,7 +193,10 @@ test.describe("Business day", () => {
     await signInAs(page, "management");
     supplierName = `E2E-${RUN_TAG}-supplier`;
     await page.goto("/suppliers");
-    await page.getByRole("button", { name: t("app.addSupplier"), exact: true }).click();
+    // On a brand-new stack the suppliers table is empty, so the empty-state's
+    // own "Add supplier" action renders alongside the toolbar's -- .first()
+    // avoids a strict-mode violation over two controls with the same name.
+    await page.getByRole("button", { name: t("app.addSupplier"), exact: true }).first().click();
     const supplierDialog = page.getByRole("dialog");
     await supplierDialog.locator("#supplier-name").fill(supplierName);
     await supplierDialog.getByRole("button", { name: t("buttonsAndActions.save"), exact: true }).click();
@@ -268,7 +283,10 @@ test.describe("Business day", () => {
 
     for (const name of [worker1Name, worker2Name]) {
       await page.goto("/main-management/workers");
-      await page.getByRole("button", { name: t("app.addWorker"), exact: true }).click();
+      // .first(): on the first iteration the list is still empty, so the
+      // empty-state's own "Add worker" action renders alongside the
+      // toolbar's (same dual-control pattern as /suppliers above).
+      await page.getByRole("button", { name: t("app.addWorker"), exact: true }).first().click();
       const dialog = page.getByRole("dialog");
       await dialog.locator("#worker-name").fill(name);
       await dialog.getByRole("button", { name: t("buttonsAndActions.save"), exact: true }).click();
