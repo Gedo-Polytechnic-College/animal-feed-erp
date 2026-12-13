@@ -317,6 +317,10 @@ test.describe("Business day", () => {
     await page.getByLabel(worker1Name, { exact: true }).check();
     await page.getByLabel(worker2Name, { exact: true }).check();
     await page.getByRole("button", { name: t("buttonsAndActions.save"), exact: true }).click();
+    // Wait for the save's own confirmation toast (a `status` live region, distinct
+    // from the static "Today's Workers" heading already on the page) before reading
+    // back the DB -- otherwise the query can race the pending server action.
+    await expect(page.getByRole("status")).toContainText(t("menuProduction.todaysWorkers"));
 
     const { data: attendance, error } = await db
       .from("worker_attendance")

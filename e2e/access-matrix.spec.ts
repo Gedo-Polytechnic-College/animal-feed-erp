@@ -23,7 +23,7 @@
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { signInHandlingForcedChange, testPassword } from "./helpers";
-import { ROLE_NAV_ITEMS, UNIVERSAL_PATHS, type NavItem } from "../components/app-shell/nav-config";
+import { ROLE_NAV_ITEMS, UNIVERSAL_PATHS, canAccessPath, type NavItem } from "../components/app-shell/nav-config";
 import type { UserRole } from "../lib/supabase/types";
 
 try {
@@ -73,9 +73,13 @@ const ROLES: { username: string; role: Exclude<UserRole, "main_admin">; password
 const ALL_ROLES = Object.keys(ROLE_NAV_ITEMS) as UserRole[];
 const ALL_HREFS = new Set<string>(ALL_ROLES.flatMap((role) => ROLE_NAV_ITEMS[role].map((item: NavItem) => item.href)));
 
+// canAccessPath, not just this role's own ROLE_NAV_ITEMS, is the real
+// source of truth: it also covers non-nav grants like the Auditor's
+// read-only EXTRA_STATIC_PATHS (/formulas/versions, /formulas/nutrition,
+// /formulas/nutrient-targets), which a plain "own nav item" check would
+// wrongly still call foreign.
 function foreignPathsFor(role: UserRole): string[] {
-  const own = new Set(ROLE_NAV_ITEMS[role].map((item) => item.href));
-  return [...ALL_HREFS].filter((href) => !own.has(href) && !UNIVERSAL_PATHS.includes(href));
+  return [...ALL_HREFS].filter((href) => !UNIVERSAL_PATHS.includes(href) && !canAccessPath(role, href));
 }
 
 for (const r of ROLES) {
