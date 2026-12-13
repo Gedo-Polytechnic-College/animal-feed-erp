@@ -165,26 +165,29 @@ test.describe("Business day", () => {
   // this file -- never adminDb(), which current_user_role() would see
   // as no session at all.
   let lastBalanceCheck: number | undefined;
-  test.afterEach(async ({}, testInfo) => {
+  async function logBalanceCheck(label: string, status?: string): Promise<void> {
     const mainAdminDb = await signedInDb(ACCOUNTS.mainadmin.username, ACCOUNTS.mainadmin.roleKey, ACCOUNTS.mainadmin.envVar);
     const today = new Date().toISOString().slice(0, 10);
     const { data, error } = await mainAdminDb.rpc("balance_sheet_as_of", { p_as_of_date: today });
     await mainAdminDb.auth.signOut();
     if (error) {
-      console.log(`BALANCE_CHECK: step="${testInfo.title}" ERROR=${error.message}`);
+      console.log(`BALANCE_CHECK: step="${label}" ERROR=${error.message}`);
       return;
     }
     const bs = (data ?? [])[0];
     if (!bs) {
-      console.log(`BALANCE_CHECK: step="${testInfo.title}" ERROR=no row returned`);
+      console.log(`BALANCE_CHECK: step="${label}" ERROR=no row returned`);
       return;
     }
     const check = Number(bs.total_assets) - (Number(bs.total_liabilities) + Number(bs.total_equity));
     const delta = lastBalanceCheck === undefined ? 0 : check - lastBalanceCheck;
     console.log(
-      `BALANCE_CHECK: step="${testInfo.title}" status=${testInfo.status} check=${check.toFixed(4)} deltaFromPrevStep=${delta.toFixed(4)} assets=${bs.total_assets} liabilities=${bs.total_liabilities} equity=${bs.total_equity}`,
+      `BALANCE_CHECK: step="${label}"${status ? ` status=${status}` : ""} check=${check.toFixed(4)} deltaFromPrevStep=${delta.toFixed(4)} assets=${bs.total_assets} liabilities=${bs.total_liabilities} equity=${bs.total_equity}`,
     );
     lastBalanceCheck = check;
+  }
+  test.afterEach(async ({}, testInfo) => {
+    await logBalanceCheck(testInfo.title, testInfo.status);
   });
 
   test("0. baseline: capture the Balance Sheet check before this file does anything", async () => {
@@ -674,6 +677,11 @@ test.describe("Business day", () => {
     await page.getByRole("button", { name: t("buttonsAndActions.submit"), exact: true }).click();
     await page.waitForURL(/\/sales\/[0-9a-f-]+$/, { timeout: 15000 });
     throwawaySaleId = page.url().match(/\/sales\/([0-9a-f-]+)/)![1];
+    // Diagnostic only (step-19 drift investigation): sub-step logging,
+    // breaking this serial test's single lump-sum afterEach reading into
+    // one checkpoint per sub-action, so whichever one posts the
+    // unbalanced entry shows up directly instead of only in the total.
+    await logBalanceCheck("19a. after sale created");
 
     await page.getByRole("button", { name: t("app.requestVoidTitle"), exact: true }).click();
     const voidDialog = page.getByRole("dialog");
@@ -681,6 +689,7 @@ test.describe("Business day", () => {
     await voidDialog.locator('input[type="checkbox"]').check();
     await voidDialog.getByRole("button", { name: t("buttonsAndActions.submit"), exact: true }).click();
     await expect(voidDialog).not.toBeVisible();
+    await logBalanceCheck("19b. after void requested (not yet approved)");
 
     const { data: vr, error: vrError } = await db.from("void_requests").select("id").eq("sale_id", throwawaySaleId).single();
     if (vrError || !vr) throw vrError ?? new Error("void request not found");
@@ -692,6 +701,8 @@ test.describe("Business day", () => {
     const decideDialog = page.getByRole("dialog");
     await decideDialog.locator("#void-decision-reason").fill(`E2E-${RUN_TAG}-void-approved`);
     await decideDialog.getByRole("button", { name: t("buttonsAndActions.approve"), exact: true }).click();
+    await expect(decideDialog).not.toBeVisible();
+    await logBalanceCheck("19c. after void approved");
 
     await page.getByRole("button", { name: t("app.recordRefundTitle") ?? "Record refund", exact: true }).click();
     const refundDialog = page.getByRole("dialog");
@@ -699,6 +710,7 @@ test.describe("Business day", () => {
     await refundDialog.locator("#refund-note").fill(`E2E-${RUN_TAG}-refund`);
     await refundDialog.getByRole("button", { name: t("buttonsAndActions.submit"), exact: true }).click();
     await expect(refundDialog).not.toBeVisible();
+    await logBalanceCheck("19d. after refund recorded");
 
     const sellerDb = await signedInDb(ACCOUNTS.seller.username, ACCOUNTS.seller.roleKey, ACCOUNTS.seller.envVar);
     const { data: returnData, error: returnError } = await sellerDb.rpc("record_physical_return", {
@@ -709,6 +721,7 @@ test.describe("Business day", () => {
     await sellerDb.auth.signOut();
     if (returnError || !returnData) throw returnError ?? new Error("record_physical_return returned no id");
     returnId = returnData as string;
+    await logBalanceCheck("19e. after physical return requested (not yet verified)");
 
     await page.reload();
     await page.getByRole("button", { name: t("app.verifyLabel") ?? "Verify", exact: true }).click();
