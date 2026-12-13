@@ -905,6 +905,7 @@ export type BalanceSheetAsOf = {
   total_assets: number;
   accounts_payable: number;
   commission_payable: number;
+  refund_payable: number;
   loans_outstanding: number;
   vat_payable: number;
   total_liabilities: number;
@@ -918,7 +919,6 @@ export type BalanceSheetAsOf = {
 export type IncomeStatement = {
   revenue: number;
   vat_collected: number;
-  refunds: number;
   cogs_rm_labour: number;
   cogs_overhead: number;
   unallocated_overhead: number;
@@ -1782,6 +1782,7 @@ export type Database = {
           total_assets: number;
           accounts_payable: number;
           commission_payable: number;
+          refund_payable: number;
           loans_outstanding: number;
           vat_payable: number;
           total_liabilities: number;
@@ -1797,7 +1798,6 @@ export type Database = {
         Returns: {
           revenue: number;
           vat_collected: number;
-          refunds: number;
           cogs_rm_labour: number;
           cogs_overhead: number;
           unallocated_overhead: number;

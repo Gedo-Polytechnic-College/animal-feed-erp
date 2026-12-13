@@ -877,6 +877,7 @@
     "balanceSheetTotalAssets": "Qabeenya waliigalaa",
     "balanceSheetAccountsPayable": "Kaffaltii hafe (dhiyeessitootaaf)",
     "balanceSheetCommissionPayable": "Komishinii kaffalamuu qabu",
+    "balanceSheetRefundPayable": "Maallaqa deebi'uu qabu",
     "balanceSheetLoansOutstanding": "Liqii hin kaffalamin",
     "balanceSheetVatPayable": "VAT kaffalamuu qabu",
     "balanceSheetTotalLiabilities": "Idaa waliigalaa",

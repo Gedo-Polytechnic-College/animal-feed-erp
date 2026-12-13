@@ -426,6 +426,7 @@
     "balanceSheetTotalAssets": "Total assets",
     "balanceSheetAccountsPayable": "Accounts payable (suppliers)",
     "balanceSheetCommissionPayable": "Commission payable",
+    "balanceSheetRefundPayable": "Refund payable",
     "balanceSheetLoansOutstanding": "Loans outstanding",
     "balanceSheetVatPayable": "VAT payable",
     "balanceSheetTotalLiabilities": "Total liabilities",

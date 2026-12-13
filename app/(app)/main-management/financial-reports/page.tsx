@@ -144,6 +144,7 @@ async function BalanceSheetSection({
     { line_item: t("app.balanceSheetTotalAssets"), amount: bs.total_assets },
     { line_item: t("app.balanceSheetAccountsPayable"), amount: bs.accounts_payable },
     { line_item: t("app.balanceSheetCommissionPayable"), amount: bs.commission_payable },
+    { line_item: t("app.balanceSheetRefundPayable"), amount: bs.refund_payable },
     { line_item: t("app.balanceSheetLoansOutstanding"), amount: bs.loans_outstanding },
     { line_item: t("app.balanceSheetVatPayable"), amount: bs.vat_payable },
     { line_item: t("app.balanceSheetTotalLiabilities"), amount: bs.total_liabilities },
@@ -181,6 +182,7 @@ async function BalanceSheetSection({
             <dl className="flex flex-col gap-1 text-sm">
               <Row label={t("app.balanceSheetAccountsPayable")} value={bs.accounts_payable} />
               <Row label={t("app.balanceSheetCommissionPayable")} value={bs.commission_payable} />
+              <Row label={t("app.balanceSheetRefundPayable")} value={bs.refund_payable} />
               <Row label={t("app.balanceSheetLoansOutstanding")} value={bs.loans_outstanding} />
               <Row label={t("app.balanceSheetVatPayable")} value={bs.vat_payable} />
               <Row label={t("app.balanceSheetTotalLiabilities")} value={bs.total_liabilities} bold />
@@ -241,7 +243,6 @@ async function IncomeStatementSection({
   const rows: { label: string; value: number; bold?: boolean }[] = [
     { label: t("app.incomeStatementRevenue"), value: stmt.revenue },
     { label: t("app.incomeStatementVatCollected"), value: stmt.vat_collected },
-    { label: t("app.incomeStatementRefunds"), value: -stmt.refunds },
     { label: t("app.incomeStatementCogsRmLabour"), value: -stmt.cogs_rm_labour },
     { label: t("app.incomeStatementCogsOverhead"), value: -stmt.cogs_overhead },
     { label: t("app.incomeStatementUnallocatedOverhead"), value: -stmt.unallocated_overhead },

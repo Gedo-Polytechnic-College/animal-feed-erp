@@ -158,31 +158,39 @@ test.describe("Main Admin", () => {
       if (decideError) throw decideError;
     }
 
-    const { error: stockError } = await db.from("fg_movements").insert({
-      product_id: productId,
-      location: "seller_warehouse",
-      movement_type: "opening_stock",
-      quantity_bags: 20,
-      reference_type: "e2e_setup",
-      note: `E2E-${RUN_TAG}-opening-stock-setup`,
-    });
-    if (stockError) throw stockError;
+    // record_opening_stock (0106) does both the fg_movements row and its
+    // matching fg_cost_layer atomically, through the app's own double-
+    // entry-respecting path -- unlike a raw insert of each separately,
+    // it can never leave fg_cost_layers.remaining_qty_bags out of sync
+    // with fg_movements, and (being a real sale with a real cost basis)
+    // it leaves no unexplained gap in the Balance Sheet invariant when
+    // this spec runs alongside every other one. It needs a real
+    // main_admin session (current_user_role()), not the service-role
+    // client. Guarded the same way the price setup above is: this
+    // product's seller-warehouse opening stock is recorded at most
+    // once, since record_opening_stock itself rejects a second attempt.
+    const { data: existingStock } = await db
+      .from("fg_movements")
+      .select("id")
+      .eq("product_id", productId)
+      .eq("location", "seller_warehouse")
+      .eq("movement_type", "opening_stock")
+      .maybeSingle();
 
-    // This direct insert bypasses save_batch/record_opening_stock, so it
-    // has to seed its own FG cost layer alongside the movement above --
-    // otherwise fg_cost_layers.remaining_qty_bags falls out of sync with
-    // fg_movements (the invariant 0103 documents), and test 5's sale
-    // fails with "FIFO layers ... cannot cover N bags" even though the
-    // movement balance looks sufficient.
-    const { error: layerError } = await db.from("fg_cost_layers").insert({
-      product_id: productId,
-      source_type: "opening_stock",
-      source_reference_id: `e2e-setup-${RUN_TAG}`,
-      original_qty_bags: 20,
-      remaining_qty_bags: 20,
-      cost_per_bag: 1000,
-    });
-    if (layerError) throw layerError;
+    if (!existingStock) {
+      const mainAdminStockSetup = anonDb();
+      await signInAnonAccountRaceSafe(mainAdminStockSetup, "e2e_mainadmin", "mainadmin", process.env.E2E_MAINADMIN_PASSWORD!);
+      const { error: stockError } = await mainAdminStockSetup.rpc("record_opening_stock", {
+        p_ledger: "finished_good",
+        p_product_id: productId,
+        p_location: "seller_warehouse",
+        p_quantity: 20,
+        p_note: `E2E-${RUN_TAG}-opening-stock-setup`,
+        p_fg_unit_cost: 1000,
+      });
+      await mainAdminStockSetup.auth.signOut();
+      if (stockError) throw stockError;
+    }
 
     // Test 5 needs a customer to sell to; created once here (not inside
     // that test) so test 4's customer-specific price proposal can use
