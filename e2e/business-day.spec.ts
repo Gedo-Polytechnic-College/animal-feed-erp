@@ -684,6 +684,10 @@ test.describe("Business day", () => {
     await page.getByRole("button", { name: t("app.verifyLabel") ?? "Verify", exact: true }).click();
     const verifyDialog = page.getByRole("dialog");
     await verifyDialog.getByRole("button", { name: t("app.verifyLabel") ?? "Verify", exact: true }).click();
+    // Same fix as step 7: wait for the dialog's own close (as the void and
+    // refund dialogs above already do) before reading the DB back, or the
+    // query can race the pending verify action.
+    await expect(verifyDialog).not.toBeVisible();
 
     const { data: ret, error } = await db.from("returns").select("status").eq("id", returnId).single();
     if (error || !ret) throw error ?? new Error("return not found");
