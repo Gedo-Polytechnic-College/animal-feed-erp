@@ -695,7 +695,17 @@ test.describe("Business day", () => {
   });
 
   test("20. Low stock warning appears once the material drops below its minimum", async ({ page }) => {
-    const { error } = await db.from("raw_materials").update({ min_stock_kg: 999999 }).eq("id", rawMaterialId);
+    // 0066_minimum_stock_levels.sql's own trigger rejects any update to
+    // min_stock_kg -- even from the service-role client -- unless
+    // current_user_role() is main_admin; set_minimum_stock_level is the
+    // only sanctioned way in, called here as a real signed-in Main Admin.
+    const mainAdminSetupDb = await signedInDb(ACCOUNTS.mainadmin.username, ACCOUNTS.mainadmin.roleKey, ACCOUNTS.mainadmin.envVar);
+    const { error } = await mainAdminSetupDb.rpc("set_minimum_stock_level", {
+      p_entity_type: "raw_material",
+      p_entity_id: rawMaterialId,
+      p_minimum: 999999,
+    });
+    await mainAdminSetupDb.auth.signOut();
     if (error) throw error;
 
     await signInAs(page, "mainadmin");
