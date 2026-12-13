@@ -14,6 +14,15 @@
 import { test, expect } from "@playwright/test";
 import { signInHandlingForcedChange, submitSignIn, testPassword } from "./helpers";
 
+// TEMPORARY, deliberately failing -- verifies that the "Run e2e suite"
+// CI step's `set -o pipefail` (0141/36dd76a) now correctly propagates
+// a real test failure through `| tee e2e-run.log` instead of always
+// reporting tee's own exit code (0). Remove this test once that CI
+// run has been observed failing.
+test("TEMP pipefail verification -- deliberately fails, do not merge", async () => {
+  expect(1).toBe(2);
+});
+
 test.describe("Formula", () => {
   test.describe.configure({ mode: "serial" });
 
