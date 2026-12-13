@@ -141,19 +141,13 @@ jobs:
       # used"). Removed; the env vars it set now live on the step below,
       # since that's the process Playwright spawns its own webServer
       # command from.
-      # TEMPORARY (balance-sheet drift diagnosis): business-day alone,
-      # workers=1, skipping role-specs/cross-cutting/route-crawl/
-      # access-matrix entirely so none of their own direct service-role
-      # fixtures (e.g. main-admin.spec.ts's and seller.spec.ts's raw
-      # fg_cost_layers/fg_movements inserts) exist in this stack at all.
-      # Revert to `npm run e2e:main` once the drift investigation is done.
       - name: Run e2e suite
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.ANON_KEY }}
           NEXT_PUBLIC_SITE_URL: http://localhost:3100
           SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
-        run: npx playwright test --project=business-day --workers=1 --output=test-results/business-day
+        run: npm run e2e:main
 
       # playwright.config.ts's reporter writes the HTML report to
       # e2e-report/ and screenshots/traces/error-context.md to
