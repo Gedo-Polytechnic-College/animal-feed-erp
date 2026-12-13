@@ -211,7 +211,12 @@ test.describe("Business day", () => {
     await page.goto("/purchases/new");
     await page.locator("#purchase-material").selectOption({ label: ingredientName });
     await page.locator("#purchase-supplier").selectOption({ label: supplierName });
-    await page.locator("#purchase-qty").fill("1000");
+    // 2600 kg, not just enough for batch A's own ~500 kg: steps 14-16 each
+    // draw another ~500-520 kg from this same receipt (14 deliberately
+    // over-uses by 4%), and save_batch hard-blocks a batch whose actual_kg
+    // would exceed what's still in stock -- a separate, intentional check
+    // from the "over variance limit" flag itself, which only warns.
+    await page.locator("#purchase-qty").fill("2600");
     await page.locator("#purchase-price").fill("10");
     await page.locator("#purchase-note").fill(RUN_TAG);
     await page.getByRole("button", { name: t("buttonsAndActions.submitAndApprove"), exact: true }).click();
@@ -233,8 +238,8 @@ test.describe("Business day", () => {
   test("4. Production records the receipt", async ({ page }) => {
     await signInAs(page, "production");
     await page.goto("/raw-materials/receipts/new");
-    await page.locator("#receipt-purchase").selectOption({ label: `${ingredientName} — ${supplierName} (1000 kg)` });
-    await page.locator("#receipt-qty").fill("1000");
+    await page.locator("#receipt-purchase").selectOption({ label: `${ingredientName} — ${supplierName} (2600 kg)` });
+    await page.locator("#receipt-qty").fill("2600");
     await page.getByRole("button", { name: t("buttonsAndActions.recordReceipt"), exact: true }).click();
     await expect(page.getByText(t("buttonsAndActions.recordReceipt"))).toBeVisible();
 

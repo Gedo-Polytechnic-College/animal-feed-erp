@@ -199,6 +199,14 @@ async function crawlOnePage(
         aoTermNearMisses.set(term, { role, path, snippet });
       }
     }
+    // Forensic-only: /wastage (menuProduction.wastage/menuSeller.wastage
+    // h1, "Qisaasa'uu") and /main-management/products (its table header,
+    // "Gosa beelladaa") are supposedly unconditional -- neither term nor
+    // even its stem has ever been seen there. Dump what's actually
+    // rendered so the next CI run shows ground truth instead of a guess.
+    if (path === "/wastage" || path === "/main-management/products") {
+      console.log(`AO_ANCHOR_PAGE_DUMP: role=${role} path=${path} body="${bodyText.slice(0, 400).replace(/\s+/g, " ")}"`);
+    }
     const sanitized = bodyText.replace(ABBREVIATION_ALLOWLIST, "");
     const leftover = sanitized.match(ENGLISH_LEFTOVER_CANDIDATES);
     if (leftover) {
@@ -263,7 +271,16 @@ for (const r of ROLES) {
     page.on("pageerror", (err) => pageErrors.push(err.message));
     page.on("requestfailed", (req) => {
       const failure = req.failure();
-      if (failure) failedRequests.push(`${req.url()}: ${failure.errorText}`);
+      if (!failure) return;
+      // A Next.js <Link> prefetches its own RSC payload (url carries
+      // "_rsc=") as soon as it mounts; this crawler's own page.goto to
+      // the next path cancels it mid-flight, and the browser reports
+      // that as net::ERR_ABORTED. That's collateral from navigating
+      // fast, not a real request failure -- observed here, absent on an
+      // earlier run against the same build, confirming it's a timing
+      // artifact rather than anything deterministic about the app.
+      if (failure.errorText === "net::ERR_ABORTED" && req.url().includes("_rsc=")) return;
+      failedRequests.push(`${req.url()}: ${failure.errorText}`);
     });
 
     const paths = [...new Set([...UNIVERSAL_PATHS.filter((p) => p !== "/access-denied"), ...ROLE_NAV_ITEMS[r.role].map((i) => i.href)])];
