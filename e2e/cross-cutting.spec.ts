@@ -65,6 +65,18 @@ for (const r of ROLES) {
       test(`${r.role}: cannot open another role's page directly`, async ({ page }) => {
         const password = process.env[r.envVar]!;
         await signInHandlingForcedChange(page, r.username, password, testPassword(r.passwordKey));
+        // Found by investigating an intermittent failure (both observed
+        // occurrences landed on /sign-in, never on the other role's own
+        // page -- an under-, never an over-privileged outcome, so not an
+        // access-control leak): signInHandlingForcedChange only waits
+        // for the dashboard/reset-password URL to resolve, which can
+        // happen before the sign-in server action's Set-Cookie has
+        // actually been written by the browser. Waiting for a real,
+        // authenticated render (the dashboard heading, same signal the
+        // sibling "sign in" test already asserts) before navigating
+        // again guarantees the auth cookie is in place for proxy.ts's
+        // next request.
+        await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
         await page.goto(r.otherRolePath!);
         await expect(page).toHaveURL(/\/access-denied/);
       });

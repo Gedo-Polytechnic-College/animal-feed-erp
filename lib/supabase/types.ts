@@ -1770,6 +1770,8 @@ export type Database = {
           remaining_overhead: number;
           sold_overhead: number;
           other_overhead: number;
+          wastage_overhead: number;
+          adjustment_overhead: number;
         }[];
       };
       balance_sheet_as_of: {
@@ -1794,7 +1796,14 @@ export type Database = {
         }[];
       };
       income_statement: {
-        Args: { p_period_start: string; p_period_end: string };
+        Args: {
+          p_period_start: string;
+          p_period_end: string;
+          p_cogs_overhead_override?: number | null;
+          p_unallocated_overhead_override?: number | null;
+          p_wastage_overhead_override?: number | null;
+          p_adjustment_overhead_override?: number | null;
+        };
         Returns: {
           revenue: number;
           vat_collected: number;
@@ -1811,7 +1820,14 @@ export type Database = {
         }[];
       };
       net_income: {
-        Args: { p_period_start: string | null; p_period_end: string | null };
+        Args: {
+          p_period_start: string | null;
+          p_period_end: string | null;
+          p_cogs_overhead_override?: number | null;
+          p_unallocated_overhead_override?: number | null;
+          p_wastage_overhead_override?: number | null;
+          p_adjustment_overhead_override?: number | null;
+        };
         Returns: number;
       };
       cash_flow_statement: {

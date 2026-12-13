@@ -6,8 +6,8 @@
 -- with reference_type='stock_adjustment' -- exactly the same code
 -- path as 059's wastage write-off, and the same gap: the missing
 -- bags' overhead share moves into fg_overhead_allocation's "other"
--- bucket, which income_statement never reads, breaking Assets =
--- Liabilities + Equity by that exact amount.
+-- bucket (now split out as adjustment_overhead). 0142 folds that share
+-- into stock_adjustment_net (deepening its loss), fixing the break.
 --
 -- A POSITIVE adjustment (counted MORE bags than the ledger says)
 -- instead creates a brand-new 'adjustment'-sourced layer (0109/0127),
@@ -84,14 +84,14 @@ select set_config('test.neg_adj_id', (select public.request_stock_adjustment(
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
 select public.approve_adjustment(current_setting('test.neg_adj_id')::uuid, true, '060 fixture approve negative');
 
--- Asserts the ACTUAL (broken) value, same mechanism and magnitude as
--- 059's wastage write-off: the 2 missing bags' 200 ETB of overhead
--- share leaves remaining_overhead with no matching expense.
+-- Fixed (0142): stock_adjustment_net now absorbs the 2 missing bags'
+-- 200 ETB overhead share (same mechanism as wastage), so remaining_
+-- overhead's drop is matched by stock_adjustment_net's deeper loss.
 select is(
   (select round(total_assets - total_liabilities - total_equity, 2) from public.balance_sheet_as_of(current_setting('test.d')::date)) -
   (select round(total_assets - total_liabilities - total_equity, 2) from public.balance_sheet_as_of(current_date - 1)),
-  -200::numeric,
-  'BROKEN: after the negative adjustment (-2 bags), Assets = Liabilities + Equity is off by exactly -200, same mechanism as wastage'
+  0::numeric,
+  'FIXED: after the negative adjustment (-2 bags), Assets = Liabilities + Equity still balances'
 );
 
 -- ===== Positive adjustment: a recount finds 9 bags instead of 8 =====
@@ -111,7 +111,7 @@ select is(
 select is(
   (select round(total_assets - total_liabilities - total_equity, 2) from public.balance_sheet_as_of(current_setting('test.d')::date)) -
   (select round(total_assets - total_liabilities - total_equity, 2) from public.balance_sheet_as_of(current_date - 1)),
-  -200::numeric,
+  0::numeric,
   'FINE: the positive adjustment introduces NO additional drift -- stock_adjustment_net recognizes the found bag''s full (RM+labour-only) value, matching the new layer exactly'
 );
 

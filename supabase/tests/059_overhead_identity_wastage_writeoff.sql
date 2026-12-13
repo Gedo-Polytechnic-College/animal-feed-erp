@@ -7,16 +7,14 @@
 -- "remaining" bucket into its "other" bucket (0119/0124: "other" is
 -- any non-'sale' consumption within the period). fg_overhead_
 -- allocation's own internal identity (total_overhead = remaining +
--- sold + other) holds perfectly -- but income_statement (0141) never
--- reads "other_overhead" at all: only cogs_overhead (= sum(sold_
--- overhead)) and unallocated_overhead are wired into net_income. The
--- wasted bags' RM+labour cost IS recognized, via wastage_records.
--- valued_amount -> wastage_loss -- but their overhead share simply
--- vanishes: fg_inventory_value_as_of's remaining_overhead drops by
--- exactly that amount, with no matching expense anywhere. This is a
--- real, deterministic break of Assets = Liabilities + Equity -- no
--- race or concurrent writer needed, confirmed with a single session's
--- consistent reads throughout.
+-- sold + other) holds perfectly. 0142 fixes the real gap this test
+-- caught: "other_overhead" is now split at the source into
+-- wastage_overhead/adjustment_overhead, and income_statement folds
+-- wastage_overhead into wastage_loss (on top of the RM+labour cost
+-- already recognized via wastage_records.valued_amount), so the wasted
+-- bags' overhead share is expensed instead of silently vanishing from
+-- fg_inventory_value_as_of's remaining_overhead with no matching
+-- expense.
 begin;
 select plan(4);
 
@@ -99,17 +97,14 @@ select is(
   'the wasted bags'' overhead share (200 = 2 bags x 100/bag) lands in "other_overhead" -- a bucket income_statement never reads'
 );
 
--- Asserts the ACTUAL (broken) value: this documents and pins the gap
--- without permanently red-failing the committed suite. The real fix
--- is for income_statement/fg_overhead_allocation to recognize
--- "other_overhead" as an expense (e.g. folding it into wastage_loss/
--- stock_adjustment_net, proportional to the overhead-bearing bags
--- each write-off actually consumed) instead of letting it vanish.
+-- Fixed (0142): wastage_loss now includes the wasted bags' overhead
+-- share, so the drop in remaining_overhead (asset) is matched by an
+-- equal rise in wastage_loss (equity), and the invariant holds.
 select is(
   (select round(total_assets - total_liabilities - total_equity, 2) from public.balance_sheet_as_of(current_setting('test.d')::date)) -
   (select round(total_assets - total_liabilities - total_equity, 2) from public.balance_sheet_as_of(current_date - 1)),
-  -200::numeric,
-  'BROKEN: after the 2-bag wastage write-off, Assets = Liabilities + Equity is off by exactly -200 -- the overhead share of the wasted bags left fg_inventory_value_as_of (asset) with no matching expense in net_income'
+  0::numeric,
+  'FIXED: after the 2-bag wastage write-off, Assets = Liabilities + Equity still balances -- wastage_loss now absorbs the wasted bags'' overhead share'
 );
 
 select * from finish();
