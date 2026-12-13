@@ -77,6 +77,7 @@ insert into public.formula_lines (formula_version_id, raw_material_id, inclusion
   (current_setting('test.version_id')::uuid, current_setting('test.rm_id')::uuid, 100);
 select public.approve_version(current_setting('test.version_id')::uuid);
 
+select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
 select set_config('test.check_before', (select (total_assets - total_liabilities - total_equity)::text from public.balance_sheet_as_of(current_date)), false);
 
 -- ===== the exact business-day step 14/15 shape: all 260 kg consumed,
@@ -103,6 +104,7 @@ select is(
   0, 'bags_produced = 0 means no FG cost layer is ever created -- nothing exists for the loss to ride inside'
 );
 
+select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
 select set_config('test.check_after', (select (total_assets - total_liabilities - total_equity)::text from public.balance_sheet_as_of(current_date)), false);
 
 -- THE BUG: this should be 0 (saving a batch, however it turns out,
