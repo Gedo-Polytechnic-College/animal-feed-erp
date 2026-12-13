@@ -152,9 +152,17 @@ jobs:
         # playwright.config.ts's webServer.stdout/stderr) flows all the
         # way out to this step's log already -- tee also saves it to a
         # file so a server-side exception survives as an artifact, not
-        # just scrollback. ubuntu-latest's default `bash -eo pipefail`
-        # keeps this step's exit code as npm run e2e:main's, not tee's.
-        run: npm run e2e:main 2>&1 | tee e2e-run.log
+        # just scrollback. GitHub Actions' bash steps do NOT set
+        # pipefail by default (confirmed directly: this step's own
+        # "shell:" line reads "bash -e {0}", no "-o pipefail") -- without
+        # it, `cmd | tee file`'s exit code is tee's (always 0), not
+        # cmd's, so a real e2e failure was silently reported as success
+        # and the job went green with a failing Balance Sheet assertion
+        # inside it. set -o pipefail explicitly rather than relying on
+        # any runner default.
+        run: |
+          set -o pipefail
+          npm run e2e:main 2>&1 | tee e2e-run.log
 
       # playwright.config.ts's reporter writes the HTML report to
       # e2e-report/ and screenshots/traces/error-context.md to
