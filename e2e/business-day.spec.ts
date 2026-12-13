@@ -128,9 +128,27 @@ test.describe("Business day", () => {
   // this file's every locator below is in English and must not depend
   // on that other file's success), force every one of them back to
   // "en" before this file signs in as any of them.
+  // One signed-in main_admin session, reused by every per-step balance
+  // check below (and by tests 0/22's own reads) -- balance_sheet_as_of
+  // is gated by current_user_role(), which resolves through auth.uid(),
+  // so a plain service-role client cannot call it at all (confirmed:
+  // "permission denied for function balance_sheet_as_of" -- it has no
+  // execute grant, unlike authenticated). Signing in once here, instead
+  // of once per check as the earlier diagnostic version of this file
+  // did, removes ~25 redundant Auth sign-in/sign-out round trips from
+  // this file's run -- found to be the cause of step 19's "Verify"
+  // button timeout under CI load once the investigation that needed
+  // per-sub-step granularity was finished and removed.
+  let reportDb: SupabaseClient;
+
   test.beforeAll(async () => {
     const { error } = await db.from("profiles").update({ language: "en" }).like("username", "e2e_%");
     if (error) throw error;
+    reportDb = await signedInDb(ACCOUNTS.mainadmin.username, ACCOUNTS.mainadmin.roleKey, ACCOUNTS.mainadmin.envVar);
+  });
+
+  test.afterAll(async () => {
+    await reportDb.auth.signOut();
   });
 
   let ingredientName: string;
@@ -157,19 +175,14 @@ test.describe("Business day", () => {
   let rawMaterialId: string;
   let balanceSheetCheckBefore: number;
 
-  // Diagnostic only (balance-sheet drift investigation): logs the
-  // invariant and its change after every single step, so the exact
-  // step that introduces a drift is visible in the CI log instead of
-  // only showing up as a lump sum at step 22. Uses its own signed-in
-  // client, same reasoning as every other financial-report read in
-  // this file -- never adminDb(), which current_user_role() would see
-  // as no session at all.
+  // Logs the invariant and its change after every main step (not
+  // within one), via the single shared reportDb session above -- so a
+  // step that introduces a drift is visible directly in the CI log
+  // instead of only showing up as a lump sum at step 22.
   let lastBalanceCheck: number | undefined;
   async function logBalanceCheck(label: string, status?: string): Promise<void> {
-    const mainAdminDb = await signedInDb(ACCOUNTS.mainadmin.username, ACCOUNTS.mainadmin.roleKey, ACCOUNTS.mainadmin.envVar);
     const today = new Date().toISOString().slice(0, 10);
-    const { data, error } = await mainAdminDb.rpc("balance_sheet_as_of", { p_as_of_date: today });
-    await mainAdminDb.auth.signOut();
+    const { data, error } = await reportDb.rpc("balance_sheet_as_of", { p_as_of_date: today });
     if (error) {
       console.log(`BALANCE_CHECK: step="${label}" ERROR=${error.message}`);
       return;
@@ -191,14 +204,12 @@ test.describe("Business day", () => {
   });
 
   test("0. baseline: capture the Balance Sheet check before this file does anything", async () => {
-    const mainAdminDb = await signedInDb(ACCOUNTS.mainadmin.username, ACCOUNTS.mainadmin.roleKey, ACCOUNTS.mainadmin.envVar);
     const today = new Date().toISOString().slice(0, 10);
-    const { data, error } = await mainAdminDb.rpc("balance_sheet_as_of", { p_as_of_date: today });
+    const { data, error } = await reportDb.rpc("balance_sheet_as_of", { p_as_of_date: today });
     if (error) throw error;
     const bs = (data ?? [])[0];
     if (!bs) throw new Error("balance_sheet_as_of returned no row");
     balanceSheetCheckBefore = Number(bs.total_assets) - (Number(bs.total_liabilities) + Number(bs.total_equity));
-    await mainAdminDb.auth.signOut();
 
     const { data: product, error: productError } = await db.from("products").select("id").eq("name", PRODUCT_NAME).single();
     if (productError || !product) throw productError ?? new Error(`Product "${PRODUCT_NAME}" not found`);
@@ -677,11 +688,6 @@ test.describe("Business day", () => {
     await page.getByRole("button", { name: t("buttonsAndActions.submit"), exact: true }).click();
     await page.waitForURL(/\/sales\/[0-9a-f-]+$/, { timeout: 15000 });
     throwawaySaleId = page.url().match(/\/sales\/([0-9a-f-]+)/)![1];
-    // Diagnostic only (step-19 drift investigation): sub-step logging,
-    // breaking this serial test's single lump-sum afterEach reading into
-    // one checkpoint per sub-action, so whichever one posts the
-    // unbalanced entry shows up directly instead of only in the total.
-    await logBalanceCheck("19a. after sale created");
 
     await page.getByRole("button", { name: t("app.requestVoidTitle"), exact: true }).click();
     const voidDialog = page.getByRole("dialog");
@@ -689,7 +695,6 @@ test.describe("Business day", () => {
     await voidDialog.locator('input[type="checkbox"]').check();
     await voidDialog.getByRole("button", { name: t("buttonsAndActions.submit"), exact: true }).click();
     await expect(voidDialog).not.toBeVisible();
-    await logBalanceCheck("19b. after void requested (not yet approved)");
 
     const { data: vr, error: vrError } = await db.from("void_requests").select("id").eq("sale_id", throwawaySaleId).single();
     if (vrError || !vr) throw vrError ?? new Error("void request not found");
@@ -702,7 +707,6 @@ test.describe("Business day", () => {
     await decideDialog.locator("#void-decision-reason").fill(`E2E-${RUN_TAG}-void-approved`);
     await decideDialog.getByRole("button", { name: t("buttonsAndActions.approve"), exact: true }).click();
     await expect(decideDialog).not.toBeVisible();
-    await logBalanceCheck("19c. after void approved");
 
     await page.getByRole("button", { name: t("app.recordRefundTitle") ?? "Record refund", exact: true }).click();
     const refundDialog = page.getByRole("dialog");
@@ -710,7 +714,6 @@ test.describe("Business day", () => {
     await refundDialog.locator("#refund-note").fill(`E2E-${RUN_TAG}-refund`);
     await refundDialog.getByRole("button", { name: t("buttonsAndActions.submit"), exact: true }).click();
     await expect(refundDialog).not.toBeVisible();
-    await logBalanceCheck("19d. after refund recorded");
 
     const sellerDb = await signedInDb(ACCOUNTS.seller.username, ACCOUNTS.seller.roleKey, ACCOUNTS.seller.envVar);
     const { data: returnData, error: returnError } = await sellerDb.rpc("record_physical_return", {
@@ -721,7 +724,6 @@ test.describe("Business day", () => {
     await sellerDb.auth.signOut();
     if (returnError || !returnData) throw returnError ?? new Error("record_physical_return returned no id");
     returnId = returnData as string;
-    await logBalanceCheck("19e. after physical return requested (not yet verified)");
 
     await page.reload();
     await page.getByRole("button", { name: t("app.verifyLabel") ?? "Verify", exact: true }).click();
@@ -795,14 +797,12 @@ test.describe("Business day", () => {
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/\.csv$/);
 
-    const mainAdminDb = await signedInDb(ACCOUNTS.mainadmin.username, ACCOUNTS.mainadmin.roleKey, ACCOUNTS.mainadmin.envVar);
     const today = new Date().toISOString().slice(0, 10);
-    const { data, error } = await mainAdminDb.rpc("balance_sheet_as_of", { p_as_of_date: today });
+    const { data, error } = await reportDb.rpc("balance_sheet_as_of", { p_as_of_date: today });
     if (error) throw error;
     const bs = (data ?? [])[0];
     if (!bs) throw new Error("balance_sheet_as_of returned no row");
     const checkAfter = Number(bs.total_assets) - (Number(bs.total_liabilities) + Number(bs.total_equity));
-    await mainAdminDb.auth.signOut();
 
     expect(checkAfter - balanceSheetCheckBefore).toBeCloseTo(0, 2);
   });

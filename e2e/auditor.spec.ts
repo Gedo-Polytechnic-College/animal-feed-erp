@@ -76,7 +76,13 @@ test.describe("Auditor", () => {
     await dialog.getByRole("button", { name: "Activate auditor access", exact: true }).click();
 
     await expect(dialog).toBeHidden();
-    await expect(page.getByText(/Access until/)).toBeVisible();
+    // getByText(/Access until/) matches both this confirmation note and
+    // the unrelated "Access until" field label elsewhere on the page
+    // (auditorAccessEndDateLabel) -- same class of strict-mode
+    // violation as the dialog fix above. "Deactivates" only appears in
+    // the note (auditorAccessUntilNote), so anchoring on both words
+    // together is unambiguous.
+    await expect(page.getByText(/Access until.*Deactivates/)).toBeVisible();
   });
 
   async function signIn(page: Page) {
