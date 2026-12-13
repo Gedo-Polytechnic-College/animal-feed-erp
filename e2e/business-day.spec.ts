@@ -157,6 +157,36 @@ test.describe("Business day", () => {
   let rawMaterialId: string;
   let balanceSheetCheckBefore: number;
 
+  // Diagnostic only (balance-sheet drift investigation): logs the
+  // invariant and its change after every single step, so the exact
+  // step that introduces a drift is visible in the CI log instead of
+  // only showing up as a lump sum at step 22. Uses its own signed-in
+  // client, same reasoning as every other financial-report read in
+  // this file -- never adminDb(), which current_user_role() would see
+  // as no session at all.
+  let lastBalanceCheck: number | undefined;
+  test.afterEach(async ({}, testInfo) => {
+    const mainAdminDb = await signedInDb(ACCOUNTS.mainadmin.username, ACCOUNTS.mainadmin.roleKey, ACCOUNTS.mainadmin.envVar);
+    const today = new Date().toISOString().slice(0, 10);
+    const { data, error } = await mainAdminDb.rpc("balance_sheet_as_of", { p_as_of_date: today });
+    await mainAdminDb.auth.signOut();
+    if (error) {
+      console.log(`BALANCE_CHECK: step="${testInfo.title}" ERROR=${error.message}`);
+      return;
+    }
+    const bs = (data ?? [])[0];
+    if (!bs) {
+      console.log(`BALANCE_CHECK: step="${testInfo.title}" ERROR=no row returned`);
+      return;
+    }
+    const check = Number(bs.total_assets) - (Number(bs.total_liabilities) + Number(bs.total_equity));
+    const delta = lastBalanceCheck === undefined ? 0 : check - lastBalanceCheck;
+    console.log(
+      `BALANCE_CHECK: step="${testInfo.title}" status=${testInfo.status} check=${check.toFixed(4)} deltaFromPrevStep=${delta.toFixed(4)} assets=${bs.total_assets} liabilities=${bs.total_liabilities} equity=${bs.total_equity}`,
+    );
+    lastBalanceCheck = check;
+  });
+
   test("0. baseline: capture the Balance Sheet check before this file does anything", async () => {
     const mainAdminDb = await signedInDb(ACCOUNTS.mainadmin.username, ACCOUNTS.mainadmin.roleKey, ACCOUNTS.mainadmin.envVar);
     const today = new Date().toISOString().slice(0, 10);
