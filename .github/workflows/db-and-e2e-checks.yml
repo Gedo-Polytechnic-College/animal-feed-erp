@@ -147,7 +147,14 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.ANON_KEY }}
           NEXT_PUBLIC_SITE_URL: http://localhost:3100
           SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
-        run: npm run e2e:main
+        # scripts/run-e2e-main.ts spawns each project with stdio:
+        # "inherit", so the Next.js server's own stdout/stderr (piped by
+        # playwright.config.ts's webServer.stdout/stderr) flows all the
+        # way out to this step's log already -- tee also saves it to a
+        # file so a server-side exception survives as an artifact, not
+        # just scrollback. ubuntu-latest's default `bash -eo pipefail`
+        # keeps this step's exit code as npm run e2e:main's, not tee's.
+        run: npm run e2e:main 2>&1 | tee e2e-run.log
 
       # playwright.config.ts's reporter writes the HTML report to
       # e2e-report/ and screenshots/traces/error-context.md to
@@ -162,6 +169,14 @@ jobs:
           path: |
             e2e-report/
             test-results/
+          retention-days: 7
+
+      - name: Upload e2e run log (includes the Next.js server's own output)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-run-log
+          path: e2e-run.log
           retention-days: 7
 
       - name: Stop local stack

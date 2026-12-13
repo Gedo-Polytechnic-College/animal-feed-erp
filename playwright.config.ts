@@ -31,6 +31,14 @@ export default defineConfig({
     url: "http://localhost:3100",
     reuseExistingServer: false,
     timeout: 180_000,
+    // Explicit, not relying on stderr's own "pipe" default: a server-
+    // side exception (the actual cause of a page ever rendering "This
+    // page couldn't load") logs to the Next.js server's own
+    // stdout/stderr, not the browser console -- invisible unless this
+    // is piped into whatever invoked `npx playwright test` (in CI,
+    // the workflow step's own log, see db-and-e2e-checks.yml).
+    stdout: "pipe",
+    stderr: "pipe",
   },
   workers: 2,
   // One retry turns a dev-server-load flake into a pass without hiding
