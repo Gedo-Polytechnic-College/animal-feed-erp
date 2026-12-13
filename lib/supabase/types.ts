@@ -926,6 +926,7 @@ export type IncomeStatement = {
   loss_on_damaged_returns: number;
   stock_adjustment_net: number;
   wastage_loss: number;
+  production_loss_unabsorbed: number;
   sales_commission: number;
   net_income: number;
 };
@@ -1804,6 +1805,7 @@ export type Database = {
           loss_on_damaged_returns: number;
           stock_adjustment_net: number;
           wastage_loss: number;
+          production_loss_unabsorbed: number;
           sales_commission: number;
           net_income: number;
         }[];

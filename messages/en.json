@@ -896,6 +896,7 @@
     "incomeStatementLossOnDamaged": "Loss on damaged returns",
     "incomeStatementStockAdjustmentNet": "Stock adjustment gains/losses",
     "incomeStatementWastageLoss": "Wastage loss",
+    "incomeStatementProductionLossUnabsorbed": "Unabsorbed production loss",
     "incomeStatementSalesCommission": "Sales commission",
     "incomeStatementNetIncome": "Net income",
     "cashFlowOperatingTitle": "Operating activities",
