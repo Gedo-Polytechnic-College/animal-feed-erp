@@ -25,8 +25,10 @@ export function PurchasesListClient({
   const locale = useLocale();
   const [search, setSearch] = useState("");
 
-  const materialName = (id: string) => materials.find((m) => m.id === id)?.name ?? id;
-  const supplierName = (id: string) => suppliers.find((s) => s.id === id)?.name ?? id;
+  // Never fall back to the raw id -- id is only a UUID, meaningless to a
+  // user, and distinguishable from a real name only by looking like one.
+  const materialName = (id: string) => materials.find((m) => m.id === id)?.name ?? t("app.unknownRawMaterial");
+  const supplierName = (id: string) => suppliers.find((s) => s.id === id)?.name ?? t("app.unknownSupplier");
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

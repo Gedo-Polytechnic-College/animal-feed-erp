@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { RecordReceiptClient } from "./record-receipt-client";
-import type { Purchase, PurchaseResolution, RawMaterial, Supplier } from "@/lib/supabase/types";
+import type { Purchase, PurchaseResolution, RawMaterial, SupplierName } from "@/lib/supabase/types";
 
 /** P-04: record a physical delivery against a purchase, or a return after an approved resolution. */
 export default async function RecordReceiptPage() {
@@ -13,7 +13,9 @@ export default async function RecordReceiptPage() {
       supabase.from("purchases").select("*").in("status", ["waiting_u5", "waiting_u4", "fully_approved"]).order("created_at", { ascending: false }),
       supabase.from("purchase_resolutions").select("*").eq("status", "approved").order("decided_at", { ascending: false }),
       supabase.from("raw_materials").select("*"),
-      supabase.from("suppliers").select("*"),
+      // Production has no RLS select on suppliers (management/main_admin/
+      // auditor only) -- this narrow view is id/name only, see 0138.
+      supabase.from("supplier_names").select("*"),
       supabase.from("rm_receipts").select("purchase_id, received_qty_kg"),
     ]);
 
@@ -36,7 +38,7 @@ export default async function RecordReceiptPage() {
         purchases={(purchases as Purchase[] | null) ?? []}
         resolutions={returnable}
         materials={(materials as RawMaterial[] | null) ?? []}
-        suppliers={(suppliers as Supplier[] | null) ?? []}
+        suppliers={(suppliers as SupplierName[] | null) ?? []}
         receivedByPurchase={Object.fromEntries(receivedByPurchase)}
       />
     </div>

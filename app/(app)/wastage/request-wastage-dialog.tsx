@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { requestWastage } from "@/lib/wastage/actions";
-import type { RawMaterial, Product, WastageReason } from "@/lib/supabase/types";
+import type { RawMaterialName, Product, WastageReason } from "@/lib/supabase/types";
 
 const REASONS: WastageReason[] = ["moisture_mould", "rodents_pests", "torn_bag", "expired", "other"];
 
@@ -31,7 +31,7 @@ export function RequestWastageDialog({
   onOpenChange,
 }: {
   role: "production" | "seller";
-  rawMaterials: RawMaterial[];
+  rawMaterials: RawMaterialName[];
   products: Product[];
   open: boolean;
   onOpenChange: (open: boolean) => void;

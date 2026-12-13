@@ -925,6 +925,10 @@
     "nutrientTargetMaxLabel": "Max",
     "nutrientAdvisoryNote": "Advisory only -- a nutrient outside its target range never blocks saving or approving.",
     "nutrientBelowMinLabel": "Below minimum",
-    "nutrientAboveMaxLabel": "Above maximum"
+    "nutrientAboveMaxLabel": "Above maximum",
+    "unknownSupplier": "Unknown supplier",
+    "unknownCustomer": "Unknown customer",
+    "unknownRawMaterial": "Unknown raw material",
+    "unknownUser": "Unknown user"
   }
 }

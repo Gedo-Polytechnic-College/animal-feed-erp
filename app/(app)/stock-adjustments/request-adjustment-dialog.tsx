@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { requestStockAdjustment } from "@/lib/stock-adjustments/actions";
-import type { RawMaterial, Product } from "@/lib/supabase/types";
+import type { RawMaterialName, Product } from "@/lib/supabase/types";
 
 /** P-19/Q11: Production requests a raw-material or production-area
  * count; the Seller requests a seller-warehouse count. Only User 5 approves. */
@@ -28,7 +28,7 @@ export function RequestAdjustmentDialog({
   onOpenChange,
 }: {
   role: "production" | "seller";
-  rawMaterials: RawMaterial[];
+  rawMaterials: RawMaterialName[];
   products: Product[];
   open: boolean;
   onOpenChange: (open: boolean) => void;

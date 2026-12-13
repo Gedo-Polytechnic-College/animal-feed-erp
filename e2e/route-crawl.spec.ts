@@ -97,6 +97,23 @@ const RAW_KEY_PATTERN = new RegExp(`\\b(${I18N_NAMESPACES.join("|")})\\.[a-zA-Z]
 // strings on real pages, not silently falling back to English messages.
 const REQUIRED_AO_TERMS = ["Kuntaala", "Qisaasa'uu", "Gosa beelladaa"];
 
+// Previous runs found zero of these on any crawled AO page despite the
+// exact strings existing in messages/om.json on components that look
+// unconditionally rendered (e.g. the /wastage "Record wastage" button,
+// the /main-management/products table header) -- normalizes case and
+// unifies the straight vs typographic apostrophe (' U+0027 vs '’')
+// so a cosmetic mismatch there doesn't masquerade as a missing
+// translation, and a short "stem" (no apostrophe/suffix) lets a near
+// miss still be logged for forensic comparison instead of just "not found".
+function normalizeAoText(s: string): string {
+  return s.replace(/[‘’]/g, "'").toLowerCase();
+}
+const AO_TERM_STEMS: Record<string, string> = {
+  Kuntaala: "kuntaal",
+  "Qisaasa'uu": "qisaasa",
+  "Gosa beelladaa": "beelladaa",
+};
+
 // A deliberately small, low-false-positive set of English UI words
 // that should never survive into AO copy if a string's translation is
 // complete. Diagnostic only (see the file header on why this is
@@ -119,6 +136,7 @@ interface CrawlIssue {
 const issues: CrawlIssue[] = [];
 const aoTermsSeen = new Set<string>();
 const englishLeftoverCandidates: { role: string; path: string; text: string }[] = [];
+const aoTermNearMisses = new Map<string, { role: string; path: string; snippet: string }>();
 
 async function crawlOnePage(
   page: Page,
@@ -167,8 +185,19 @@ async function crawlOnePage(
   }
 
   if (lang === "om") {
+    const normalizedBody = normalizeAoText(bodyText);
     for (const term of REQUIRED_AO_TERMS) {
-      if (bodyText.includes(term)) aoTermsSeen.add(term);
+      if (normalizedBody.includes(normalizeAoText(term))) {
+        aoTermsSeen.add(term);
+      } else if (normalizedBody.includes(AO_TERM_STEMS[term]) && !aoTermNearMisses.has(term)) {
+        // Exact (even normalized) match failed, but the term's stem
+        // appears somewhere on this page -- capture a snippet around it
+        // so a real formatting/translation difference can be read
+        // straight from the CI log instead of guessed at.
+        const idx = normalizedBody.indexOf(AO_TERM_STEMS[term]);
+        const snippet = bodyText.slice(Math.max(0, idx - 20), idx + 40).replace(/\s+/g, " ");
+        aoTermNearMisses.set(term, { role, path, snippet });
+      }
     }
     const sanitized = bodyText.replace(ABBREVIATION_ALLOWLIST, "");
     const leftover = sanitized.match(ENGLISH_LEFTOVER_CANDIDATES);
@@ -274,6 +303,9 @@ test("route crawl: report issues found across every role and language", async ()
   }
   for (const c of englishLeftoverCandidates) {
     console.log(`AO_ENGLISH_CANDIDATE: role=${c.role} path=${c.path} text="${c.text}"`);
+  }
+  for (const [term, miss] of aoTermNearMisses) {
+    console.log(`AO_TERM_NEAR_MISS: term="${term}" role=${miss.role} path=${miss.path} snippet="${miss.snippet}"`);
   }
 
   for (const term of REQUIRED_AO_TERMS) {

@@ -467,7 +467,11 @@
     "nutrientTargetMaxLabel": "Olaanaa",
     "nutrientTargetMinLabel": "Gadi-aanaa",
     "nutrientTargetsTitle": "Daangaa nyaata-qabeessaa",
-    "incomeStatementSalesCommission": "Komishinii gurgurtaa"
+    "incomeStatementSalesCommission": "Komishinii gurgurtaa",
+    "unknownSupplier": "Dhiyeessaa hin beekamne",
+    "unknownCustomer": "Maamila hin beekamne",
+    "unknownRawMaterial": "Meeshaa Dheedhii hin beekamne",
+    "unknownUser": "Fayyadamaa hin beekamne"
   },
   "buttonsAndActions": {
     "closeDelivery": "Geessuu cufi",

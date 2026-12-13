@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/states/empty-state";
 import { RequestAdjustmentDialog } from "./request-adjustment-dialog";
-import type { StockAdjustment, RawMaterial, Product } from "@/lib/supabase/types";
+import type { StockAdjustment, RawMaterialName, Product } from "@/lib/supabase/types";
 
 const STATUS_BADGE = { pending: "pending", approved: "approved", rejected: "error" } as const;
 
@@ -21,7 +21,7 @@ export function StockAdjustmentsListClient({
 }: {
   role: "production" | "seller";
   adjustments: StockAdjustment[];
-  rawMaterials: RawMaterial[];
+  rawMaterials: RawMaterialName[];
   products: Product[];
 }) {
   const t = useTranslations();
@@ -56,7 +56,9 @@ export function StockAdjustmentsListClient({
                   <TableRow key={a.id}>
                     <TableCell>{formatDate(a.requested_at, locale)}</TableCell>
                     <TableCell>
-                      {a.item_type === "raw_material" ? rmById.get(a.raw_material_id ?? "")?.name : productById.get(a.product_id ?? "")?.name}
+                      {a.item_type === "raw_material"
+                        ? rmById.get(a.raw_material_id ?? "")?.name ?? t("app.unknownRawMaterial")
+                        : productById.get(a.product_id ?? "")?.name}
                     </TableCell>
                     <TableCell>{a.counted_quantity}</TableCell>
                     <TableCell>{a.reason}</TableCell>

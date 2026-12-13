@@ -6,7 +6,7 @@ import { formatDate } from "@/lib/i18n/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { Product, Formula, FormulaVersion, FormulaLine, RawMaterial, Profile } from "@/lib/supabase/types";
+import type { Product, Formula, FormulaVersion, FormulaLine, RawMaterial, ProfileName } from "@/lib/supabase/types";
 
 const STATUS_BADGE = {
   draft: "pending",
@@ -27,7 +27,7 @@ export function VersionsClient({
   versions: FormulaVersion[];
   lines: FormulaLine[];
   rawMaterials: RawMaterial[];
-  profiles: Profile[];
+  profiles: ProfileName[];
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -108,7 +108,9 @@ export function VersionsClient({
                 <Badge status={STATUS_BADGE[v.state]}>{t(`statusLabels.${v.state === "draft" ? "draft" : v.state === "approved_latest" ? "active" : "inactive"}`)}</Badge>
               </TableCell>
               <TableCell>
-                {v.approved_by ? `${profileById.get(v.approved_by)?.full_name ?? "—"} — ${formatDate(v.approved_at ?? "", locale)}` : "—"}
+                {v.approved_by
+                  ? `${profileById.get(v.approved_by)?.full_name ?? t("app.unknownUser")} — ${formatDate(v.approved_at ?? "", locale)}`
+                  : "—"}
               </TableCell>
             </TableRow>
           ))}

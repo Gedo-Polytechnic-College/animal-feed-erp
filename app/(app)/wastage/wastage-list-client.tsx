@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/states/empty-state";
 import { RequestWastageDialog } from "./request-wastage-dialog";
-import type { WastageRecord, RawMaterial, Product } from "@/lib/supabase/types";
+import type { WastageRecord, RawMaterialName, Product } from "@/lib/supabase/types";
 
 const STATUS_BADGE = { pending: "pending", approved: "approved", rejected: "error" } as const;
 
@@ -21,7 +21,7 @@ export function WastageListClient({
 }: {
   role: "production" | "seller";
   records: WastageRecord[];
-  rawMaterials: RawMaterial[];
+  rawMaterials: RawMaterialName[];
   products: Product[];
 }) {
   const t = useTranslations();
@@ -56,7 +56,9 @@ export function WastageListClient({
                   <TableRow key={r.id}>
                     <TableCell>{formatDate(r.requested_at, locale)}</TableCell>
                     <TableCell>
-                      {r.item_type === "raw_material" ? rmById.get(r.raw_material_id ?? "")?.name : productById.get(r.product_id ?? "")?.name}
+                      {r.item_type === "raw_material"
+                        ? rmById.get(r.raw_material_id ?? "")?.name ?? t("app.unknownRawMaterial")
+                        : productById.get(r.product_id ?? "")?.name}
                       {r.location && <Badge status="neutral" className="ml-1">{t(`app.location.${r.location}`)}</Badge>}
                     </TableCell>
                     <TableCell>{r.quantity}</TableCell>

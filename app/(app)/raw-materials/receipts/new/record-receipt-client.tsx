@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { recordRmReceipt, recordSupplierReturn } from "@/lib/purchases/actions";
 import { PURCHASE_STATUS_META } from "@/lib/purchases/status-labels";
-import type { Purchase, PurchaseResolution, RawMaterial, Supplier } from "@/lib/supabase/types";
+import type { Purchase, PurchaseResolution, RawMaterial, SupplierName } from "@/lib/supabase/types";
 
 export function RecordReceiptClient({
   purchases,
@@ -23,7 +23,7 @@ export function RecordReceiptClient({
   purchases: Purchase[];
   resolutions: PurchaseResolution[];
   materials: RawMaterial[];
-  suppliers: Supplier[];
+  suppliers: SupplierName[];
   receivedByPurchase: Record<string, number>;
 }) {
   const t = useTranslations();
@@ -31,8 +31,10 @@ export function RecordReceiptClient({
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
 
-  const materialName = (id: string) => materials.find((m) => m.id === id)?.name ?? id;
-  const supplierName = (id: string) => suppliers.find((s) => s.id === id)?.name ?? id;
+  // Never fall back to the raw id -- id is only a UUID, meaningless to a
+  // user, and distinguishable from a real name only by looking like one.
+  const materialName = (id: string) => materials.find((m) => m.id === id)?.name ?? t("app.unknownRawMaterial");
+  const supplierName = (id: string) => suppliers.find((s) => s.id === id)?.name ?? t("app.unknownSupplier");
 
   // Receipt tab state
   const [purchaseId, setPurchaseId] = useState(purchases[0]?.id ?? "");

@@ -42,10 +42,14 @@ describe("canAccessPath: Phase 1 screens", () => {
 describe("canAccessPath: Phase 2 screens", () => {
   it("/purchases (M-02 to M-06) is management, main_admin and the auditor (read-only)", () => {
     for (const role of ALL_ROLES) {
-      const expected = role === "management" || role === "main_admin" || role === "auditor";
-      expect(canAccessPath(role, "/purchases")).toBe(expected);
-      expect(canAccessPath(role, "/purchases/new")).toBe(expected);
-      expect(canAccessPath(role, "/purchases/some-id")).toBe(expected);
+      const readable = role === "management" || role === "main_admin" || role === "auditor";
+      // /purchases/new is the write screen under this prefix -- auditor
+      // (read-only everywhere, per decision section 17) must not get it
+      // even though it reads the list and detail views just fine.
+      const canCreate = role === "management" || role === "main_admin";
+      expect(canAccessPath(role, "/purchases")).toBe(readable);
+      expect(canAccessPath(role, "/purchases/new")).toBe(canCreate);
+      expect(canAccessPath(role, "/purchases/11111111-1111-1111-1111-111111111111")).toBe(readable);
     }
   });
 
@@ -78,7 +82,7 @@ describe("canAccessPath: Phase 4.1 stock-visibility screens", () => {
       const expected =
         role === "production" || role === "formula" || role === "management" || role === "main_admin" || role === "auditor";
       expect(canAccessPath(role, "/raw-materials/stock")).toBe(expected);
-      expect(canAccessPath(role, "/raw-materials/stock/some-id")).toBe(expected);
+      expect(canAccessPath(role, "/raw-materials/stock/11111111-1111-1111-1111-111111111111")).toBe(expected);
     }
   });
 
@@ -126,12 +130,43 @@ describe("canAccessPath: Phase 6 item 7 -- auditor read-only surfaces", () => {
     expect(canAccessPath("auditor", "/main-management/users")).toBe(false);
   });
 
-  // canAccessPath grants a whole path prefix (e.g. /purchases/*), which is
-  // right for /purchases/some-id (a read-only detail view) but would also
-  // cover /purchases/new, /sales/new and /formulas/:id/builder -- the one
-  // write screen under each of those three prefixes. Those three pages
-  // gate themselves directly (redirect to /access-denied for this role),
-  // the same layered defense the spec already uses elsewhere (menu, then
-  // the page/server action, then RLS) -- not exercised by this pure
-  // function, so it isn't asserted here; see each page's own role check.
+  // auditor may VIEW any read-only page -- including other roles' read-only
+  // formulas/purchases pages that aren't in its own sidebar -- but never a
+  // write control. /purchases/mine is explicitly Management-only.
+  it("auditor can view formulas/versions, formulas/nutrition and formulas/nutrient-targets, but not batch-scaling or purchases/mine", () => {
+    expect(canAccessPath("auditor", "/formulas/versions")).toBe(true);
+    expect(canAccessPath("auditor", "/formulas/nutrition")).toBe(true);
+    expect(canAccessPath("auditor", "/formulas/nutrient-targets")).toBe(true);
+    expect(canAccessPath("auditor", "/formulas/batch-scaling")).toBe(false);
+    expect(canAccessPath("auditor", "/purchases/mine")).toBe(false);
+    expect(canAccessPath("management", "/purchases/mine")).toBe(true);
+  });
+
+  it("auditor can view a specific formula's/purchase's/sale's detail page (a real [id] route) but not its write sub-route", () => {
+    const id = "11111111-1111-1111-1111-111111111111";
+    expect(canAccessPath("auditor", `/formulas/${id}`)).toBe(true);
+    expect(canAccessPath("auditor", `/formulas/${id}/builder`)).toBe(false);
+    expect(canAccessPath("auditor", `/sales/${id}`)).toBe(true);
+    expect(canAccessPath("auditor", "/sales/new")).toBe(false);
+  });
+});
+
+describe("canAccessPath: a role's own nav prefix never grants a different role's distinct sibling page", () => {
+  // The previous implementation matched any pathname starting with
+  // `${href}/`, so a role whose nav has a bare top-level entry (e.g.
+  // production's /transfers) was wrongly granted any OTHER role's
+  // distinct static page nested under that same prefix (e.g. seller's
+  // own /transfers/incoming) -- these pin the fix in place.
+  it("production's bare /transfers nav entry does not grant seller's distinct /transfers/incoming page", () => {
+    expect(canAccessPath("production", "/transfers/incoming")).toBe(false);
+    expect(canAccessPath("seller", "/transfers/incoming")).toBe(true);
+  });
+
+  it("production can still open a real transfer's detail page ([id], a UUID)", () => {
+    expect(canAccessPath("production", "/transfers/11111111-1111-1111-1111-111111111111")).toBe(true);
+  });
+
+  it("formula's bare /formulas nav entry does not also grant management's /purchases/mine or similarly-named siblings", () => {
+    expect(canAccessPath("formula", "/purchases/mine")).toBe(false);
+  });
 });

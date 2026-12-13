@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { EmptyState } from "@/components/states/empty-state";
 import { useToast } from "@/hooks/use-toast";
 import { cancelCustomerOrder } from "@/lib/customer-orders/actions";
-import type { CustomerOrder, Customer, Product, CustomerOrderStatus } from "@/lib/supabase/types";
+import type { CustomerOrder, CustomerName, Product, CustomerOrderStatus } from "@/lib/supabase/types";
 
 const STATUS_BADGE: Record<CustomerOrderStatus, "pending" | "approved" | "neutral"> = {
   open: "pending",
@@ -27,7 +27,7 @@ export function OrdersListClient({
   locale,
 }: {
   orders: CustomerOrder[];
-  customers: Customer[];
+  customers: CustomerName[];
   products: Product[];
   canCancel: boolean;
   locale: string;
@@ -95,7 +95,7 @@ export function OrdersListClient({
           <TableBody>
             {filtered.map((o) => (
               <TableRow key={o.id}>
-                <TableCell>{customerById.get(o.customer_id)?.name ?? "—"}</TableCell>
+                <TableCell>{customerById.get(o.customer_id)?.name ?? t("app.unknownCustomer")}</TableCell>
                 <TableCell>{productById.get(o.product_id)?.name ?? "—"}</TableCell>
                 <TableCell>{o.bags}</TableCell>
                 <TableCell>{o.needed_by_date ? formatDate(o.needed_by_date, locale) : "—"}</TableCell>

@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { ComingSoon } from "@/components/states/coming-soon";
 import { WastageListClient } from "./wastage-list-client";
-import type { WastageRecord, RawMaterial, Product } from "@/lib/supabase/types";
+import type { WastageRecord, RawMaterialName, Product } from "@/lib/supabase/types";
 
 /** Phase 7A item 4: Production requests a raw-material or
  * production-area write-off; the Seller requests a seller-warehouse
@@ -23,7 +23,9 @@ export default async function WastagePage() {
 
   const [{ data: records }, { data: rawMaterials }, { data: products }] = await Promise.all([
     supabase.from("wastage_records").select("*").order("requested_at", { ascending: false }),
-    supabase.from("raw_materials").select("*").eq("active", true).order("name"),
+    // Seller has wastage_records_select but no raw_materials_select --
+    // this narrow view is id/name/active only, see 0138.
+    supabase.from("raw_material_names").select("*").eq("active", true).order("name"),
     supabase.from("products").select("*").order("display_order"),
   ]);
 
@@ -33,7 +35,7 @@ export default async function WastagePage() {
       <WastageListClient
         role={effectiveRole}
         records={(records ?? []) as WastageRecord[]}
-        rawMaterials={(rawMaterials ?? []) as RawMaterial[]}
+        rawMaterials={(rawMaterials ?? []) as RawMaterialName[]}
         products={(products ?? []) as Product[]}
       />
     </div>

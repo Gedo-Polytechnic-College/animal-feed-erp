@@ -925,6 +925,10 @@
     "nutrientTargetMaxLabel": "Olaanaa",
     "nutrientAdvisoryNote": "Gorsa qofa -- nyaata-qabeessi daangaa isaa ala ta'e olkaa'uu ykn raggaasisuu gonkumaa hin dhorku.",
     "nutrientBelowMinLabel": "Gadi-aanaa gadi",
-    "nutrientAboveMaxLabel": "Olaanaa caala"
+    "nutrientAboveMaxLabel": "Olaanaa caala",
+    "unknownSupplier": "Dhiyeessaa hin beekamne",
+    "unknownCustomer": "Maamila hin beekamne",
+    "unknownRawMaterial": "Meeshaa Dheedhii hin beekamne",
+    "unknownUser": "Fayyadamaa hin beekamne"
   }
 }

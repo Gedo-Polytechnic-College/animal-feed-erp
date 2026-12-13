@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { ComingSoon } from "@/components/states/coming-soon";
 import { StockAdjustmentsListClient } from "./stock-adjustments-list-client";
-import type { StockAdjustment, RawMaterial, Product } from "@/lib/supabase/types";
+import type { StockAdjustment, RawMaterialName, Product } from "@/lib/supabase/types";
 
 /** P-19/Q11: Production requests a raw-material or production-area
  * count; the Seller requests a seller-warehouse count. Only User 5 approves. */
@@ -22,7 +22,9 @@ export default async function StockAdjustmentsPage() {
 
   const [{ data: adjustments }, { data: rawMaterials }, { data: products }] = await Promise.all([
     supabase.from("stock_adjustments").select("*").order("requested_at", { ascending: false }),
-    supabase.from("raw_materials").select("*").eq("active", true).order("name"),
+    // Seller has stock_adjustments_select but no raw_materials_select --
+    // this narrow view is id/name/active only, see 0138.
+    supabase.from("raw_material_names").select("*").eq("active", true).order("name"),
     supabase.from("products").select("*").order("display_order"),
   ]);
 
@@ -32,7 +34,7 @@ export default async function StockAdjustmentsPage() {
       <StockAdjustmentsListClient
         role={effectiveRole}
         adjustments={(adjustments ?? []) as StockAdjustment[]}
-        rawMaterials={(rawMaterials ?? []) as RawMaterial[]}
+        rawMaterials={(rawMaterials ?? []) as RawMaterialName[]}
         products={(products ?? []) as Product[]}
       />
     </div>

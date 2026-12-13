@@ -435,6 +435,27 @@ export type ProductionWorkerName = {
   active: boolean;
 };
 
+export type SupplierName = {
+  id: string;
+  name: string;
+};
+
+export type CustomerName = {
+  id: string;
+  name: string;
+};
+
+export type RawMaterialName = {
+  id: string;
+  name: string;
+  active: boolean;
+};
+
+export type ProfileName = {
+  id: string;
+  full_name: string;
+};
+
 export type Batch = {
   id: string;
   product_id: string;
@@ -1295,6 +1316,22 @@ export type Database = {
       };
       customer_balances: {
         Row: CustomerBalance;
+        Relationships: [];
+      };
+      supplier_names: {
+        Row: SupplierName;
+        Relationships: [];
+      };
+      customer_names: {
+        Row: CustomerName;
+        Relationships: [];
+      };
+      raw_material_names: {
+        Row: RawMaterialName;
+        Relationships: [];
+      };
+      profile_names: {
+        Row: ProfileName;
         Relationships: [];
       };
     };
