@@ -48,6 +48,20 @@ jobs:
       - name: Export local stack connection details
         run: supabase status -o env | sed -E 's/^([A-Za-z_][A-Za-z0-9_]*)="(.*)"$/\1=\2/' >> "$GITHUB_ENV"
 
+      # Runs right after migration replay, before anything test-related
+      # (seeding, pgtap) happens -- proves a fresh, production-style
+      # replay of every file in supabase/migrations/ alone (no pgtap
+      # among them, see 0000_extensions.sql's own comment) is already
+      # clean: RLS everywhere, no anon writes, no open SECURITY DEFINER
+      # grants, no duplicate overloads, and (check 5) pgtap itself is
+      # not present yet. Also the one place this exact script gets
+      # exercised in CI, since it's otherwise only ever run by a human
+      # against the real production project on day one.
+      - name: Production health check (must find zero problems after migration replay alone)
+        env:
+          SUPABASE_DB_URL: ${{ env.DB_URL }}
+        run: npm run prod:health-check
+
       # Must run before pgTAP, not after: most of supabase/tests/*.sql
       # reads the 6 real accounts through a pg_temp.real_profiles view
       # that scripts/run-pgtap-tests.ts creates from public.profiles

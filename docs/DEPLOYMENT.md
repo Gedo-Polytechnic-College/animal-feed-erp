@@ -40,30 +40,40 @@ Development and production are, and must remain, separate Supabase projects.
    that already exists; `seed_formula_data()` is a no-op if already
    seeded), so re-running it is safe, but it is meant to run exactly once
    per environment.
-4. **This order matters — seed before pgTAP, not after:** most of
-   `supabase/tests/*.sql` reads the 6 real accounts through a
-   `pg_temp.real_profiles` view that `scripts/run-pgtap-tests.ts` creates
-   from `public.profiles` itself, and the formula-seed checks
-   (`023_formula_seed_data_checks.sql`) read the data step 3 just seeded —
-   both need step 3 done first, or they fail on a fresh project exactly the
-   way the CI migration-replay job did before this order was fixed.
-   **Re-run the full pgTAP suite against the new project**, to verify RLS,
-   the SECURITY DEFINER anon/PUBLIC-grant sweep (test `038`), and the seed
-   data itself, all pass on this freshly-migrated-and-seeded database, not
-   just the long-lived dev project:
+4. **pgTAP is never installed on production, by design — see
+   `0000_extensions.sql`'s own comment.** It's a test-only tool, and
+   every migration in that directory, including the one that used to
+   create it, is replayed verbatim onto this new project in step 2 — so
+   anything created there is created here too. The pgTAP suite (and the
+   `pg_temp.real_profiles` view and formula-seed checks it depends on)
+   only ever runs against dev or a disposable CI stack, never here;
+   `scripts/run-pgtap-tests.ts` self-installs pgtap on whichever
+   database it's pointed at, which is exactly why it must never be
+   pointed at this one.
+
+   **Run the production health check instead** — plain, read-only
+   SELECTs, no extension, no write, safe to run against a live
+   production database at any time (`scripts/prod-health-check.sql`):
    ```
    NEXT_PUBLIC_SUPABASE_URL=https://<production-ref>.supabase.co \
    SUPABASE_DB_PASSWORD=<production-db-password> \
-   npm run test:pgtap
+   npm run prod:health-check
    ```
-   Every test wraps itself in `begin; ... rollback;`, so this is safe to run
-   against a project that already has real seeded data — nothing it does
-   persists.
+   Confirms, on this freshly-migrated-and-seeded database specifically
+   (not just the long-lived dev project or a disposable CI stack): every
+   public table has RLS enabled, anon has no write grant anywhere, no
+   SECURITY DEFINER function is callable by anon/PUBLIC, no function has
+   an accidental duplicate overload, pgtap is indeed absent, and the
+   applied migration count matches `supabase/migrations/`'s own file
+   count exactly. The same script runs in CI's migration-replay job
+   right after replay, so the check itself is proven on every run, not
+   only the one time a human runs it here.
 
-   `README.md`'s setup instructions put this plainly: don't run `seed` or
-   pgTAP against production *casually* — the seed in step 3 and the
-   verification pass in step 4 are the one supervised exception this
-   runbook exists to describe, not a standing invitation for routine use.
+   `README.md`'s setup instructions put this plainly: don't run `seed`
+   against production *casually* — the seed in step 3 is the one
+   supervised exception this runbook exists to describe, not a standing
+   invitation for routine use. The health check in this step is always
+   safe to re-run — it never writes anything.
 5. **Auth settings** (Supabase dashboard → Authentication):
    - **Site URL**: your deployed Vercel domain.
    - **Redirect URLs**: add `<site-url>/reset-password`. That is the only
@@ -118,7 +128,7 @@ Development and production are, and must remain, separate Supabase projects.
 **Secret, local/CI only — never needed as a Vercel env var for the running app:**
 | Variable | Notes |
 |---|---|
-| `SUPABASE_DB_HOST` / `SUPABASE_DB_PORT` / `SUPABASE_DB_USER` / `SUPABASE_DB_PASSWORD` | Only used by ad-hoc scripts and `npm run test:pgtap` to reach the DB directly over the session pooler |
+| `SUPABASE_DB_HOST` / `SUPABASE_DB_PORT` / `SUPABASE_DB_USER` / `SUPABASE_DB_PASSWORD` | Only used by ad-hoc scripts, `npm run test:pgtap` (dev/CI only — never production), and `npm run prod:health-check` (the one of these actually meant to run against production) to reach the DB directly over the session pooler |
 | `SEED_USER1_EMAIL` … `SEED_USER6_EMAIL` | Only read once, by `npm run seed` |
 | `PRODUCTION_PROJECT_REF` | Only read once, by `npm run seed`, as the safety check in step 4 above |
 
@@ -132,8 +142,11 @@ Development and production are, and must remain, separate Supabase projects.
 1. Create the production Supabase project.
 2. Push all migrations (`supabase db push --remote`).
 3. Seed the 6 real accounts and the formula/product data (`npm run seed`
-   with `PRODUCTION_PROJECT_REF` set) — **before** pgTAP, not after.
-4. Run the pgTAP suite against it; confirm 0 failures.
+   with `PRODUCTION_PROJECT_REF` set) — **before** the health check, not
+   after, so the seed step itself is covered too.
+4. Run `npm run prod:health-check` against it; confirm all 6 checks are
+   clean. **Never** run `npm run test:pgtap` against production — pgTAP
+   is a test-only tool, not installed here, by design (step 1.4 above).
 5. Securely distribute temporary passwords to the 6 real people, out-of-band
    (not email) — `scripts/seed-users.ts` gives every account a
    non-delivering placeholder email unless you set `SEED_USER{N}_EMAIL`
