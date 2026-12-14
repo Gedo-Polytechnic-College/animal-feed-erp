@@ -1,0 +1,26 @@
+-- Post-audit fix item 1: 0141 added net_income's 4 override params via
+-- `create or replace function public.net_income(p_period_start date,
+-- p_period_end date, p_cogs_overhead_override numeric default null,
+-- p_unallocated_overhead_override numeric default null)` without first
+-- dropping the pre-existing 2-arg net_income(date, date) -- unlike
+-- income_statement in that same migration, which correctly did `drop
+-- function public.income_statement(date, date);` first. Since Postgres
+-- treats a different argument count as a different function, `create or
+-- replace` left the original 2-arg overload sitting alongside the new
+-- one instead of replacing it; 0142 then only ever dropped the 4-arg
+-- shape (now 6-arg), never touching the original. The stale 2-arg
+-- version was still live and still GRANTed to authenticated, and its
+-- body was frozen at 0140-era logic (no overhead-override support, no
+-- 0142 wastage/adjustment-overhead fold-in) -- confirmed live:
+-- `select public.net_income('2020-01-01'::date, '2020-01-02'::date)`
+-- raised "function public.net_income(date, date) is not unique" (two
+-- overloads, neither one callable positionally or by name without an
+-- explicit cast), caught by a full re-verification audit, not by
+-- either existing pgTAP catalog sweep (038 only checks anon/PUBLIC
+-- execute grants; 041 only checks table-level write privileges --
+-- neither one checks for an accidental duplicate overload at all).
+--
+-- No current caller was affected (the only live call site is
+-- balance_sheet_as_of's own body, which always passes all 6 args), but
+-- left as-is this is a landmine for the next direct 2-arg caller.
+drop function public.net_income(date, date);
