@@ -20,7 +20,10 @@ export default async function ReceiptHistoryPage() {
   ]);
 
   const purchaseById = new Map((purchases as Purchase[] | null ?? []).map((p) => [p.id, p]));
-  const materialName = (id: string) => (materials as RawMaterial[] | null ?? []).find((m) => m.id === id)?.name ?? id;
+  // Never fall back to the raw id -- id is only a UUID, meaningless to a
+  // user, and distinguishable from a real name only by looking like one.
+  const materialName = (id: string) =>
+    (materials as RawMaterial[] | null ?? []).find((m) => m.id === id)?.name ?? t("app.unknownRawMaterial");
 
   return (
     <div className="flex flex-col gap-4">

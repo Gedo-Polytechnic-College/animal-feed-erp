@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { resolveRouteGuardRedirect } from "@/lib/auth/route-guard";
+import type { UserRole } from "@/lib/supabase/types";
 
 /**
  * Next.js 16 renamed `middleware` to `proxy`. Runs on every request
@@ -35,7 +36,7 @@ export async function proxy(request: NextRequest) {
   const { data: auth } = await supabase.auth.getUser();
   const pathname = request.nextUrl.pathname;
 
-  let role: "seller" | "production" | "formula" | "management" | "main_admin" | undefined;
+  let role: UserRole | undefined;
   let mustChangePassword: boolean | undefined;
 
   if (auth.user) {

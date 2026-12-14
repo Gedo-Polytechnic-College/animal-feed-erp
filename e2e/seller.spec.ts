@@ -129,38 +129,42 @@ test.describe("Seller", () => {
     }
 
     // --- Setup, not under test: give the seller warehouse some stock
-    // of this product to sell. fg_movements has no insert policy for
-    // any role (it's meant to be written only by the SECURITY DEFINER
-    // event functions); "opening_stock" is its own designated entry
-    // for exactly this kind of baseline seeding, so this mirrors how a
-    // real environment would have been bootstrapped, done here with
-    // the service-role key as a one-off fixture rather than through
-    // any Seller-reachable action. Stock only ever grows across reruns
-    // of this file, which is harmless for these tests.
-    const { error: stockError } = await admin.from("fg_movements").insert({
-      product_id: PRODUCT_ID,
-      location: "seller_warehouse",
-      movement_type: "opening_stock",
-      quantity_bags: 20,
-      reference_type: "e2e_setup",
-      note: "E2E- setup: opening stock for automated Seller tests",
-    });
-    if (stockError) throw stockError;
+    // of this product to sell. record_opening_stock (0106) does the
+    // fg_movements row and its matching fg_cost_layer atomically, the
+    // same way a real deployment's Main Admin would have bootstrapped
+    // it -- unlike inserting each directly (the old approach here),
+    // it can never leave fg_cost_layers.remaining_qty_bags out of sync
+    // with fg_movements, and it gives this stock a real cost basis, so
+    // the Balance Sheet invariant holds even with every other spec
+    // running alongside this one. It needs a real main_admin session
+    // (current_user_role()), not the service-role key. Guarded like
+    // the price setup above: record_opening_stock itself refuses a
+    // second "opening_stock" entry for the same product+location, so
+    // this only ever runs once per product (stock no longer grows
+    // across local reruns against a warm dev DB -- harmless, since CI
+    // always starts from a fresh one).
+    const { data: existingStock } = await admin
+      .from("fg_movements")
+      .select("id")
+      .eq("product_id", PRODUCT_ID)
+      .eq("location", "seller_warehouse")
+      .eq("movement_type", "opening_stock")
+      .maybeSingle();
 
-    // This direct insert bypasses record_opening_stock, so it has to
-    // seed its own FG cost layer alongside the movement above -- a sale
-    // later in this file draws on consume_fg_fifo, which fails once
-    // fg_cost_layers.remaining_qty_bags falls out of sync with
-    // fg_movements (the invariant 0103 documents).
-    const { error: layerError } = await admin.from("fg_cost_layers").insert({
-      product_id: PRODUCT_ID,
-      source_type: "opening_stock",
-      source_reference_id: `e2e-seller-setup-${Date.now()}`,
-      original_qty_bags: 20,
-      remaining_qty_bags: 20,
-      cost_per_bag: 1000,
-    });
-    if (layerError) throw layerError;
+    if (!existingStock) {
+      const mainAdminStockSetup = anonClient();
+      await signInAnonAccountRaceSafe(mainAdminStockSetup, "e2e_mainadmin", "mainadmin", process.env.E2E_MAINADMIN_PASSWORD!);
+      const { error: stockError } = await mainAdminStockSetup.rpc("record_opening_stock", {
+        p_ledger: "finished_good",
+        p_product_id: PRODUCT_ID,
+        p_location: "seller_warehouse",
+        p_quantity: 20,
+        p_note: "E2E- setup: opening stock for automated Seller tests",
+        p_fg_unit_cost: 1000,
+      });
+      await mainAdminStockSetup.auth.signOut();
+      if (stockError) throw stockError;
+    }
 
     // --- Setup, not under test: every sale-creation test below leaves
     // the customer <select> at its default (first) option, on the
@@ -200,8 +204,8 @@ test.describe("Seller", () => {
     // (no signed-in user, auth.uid() = null) is refused with "Only
     // Production may create a transfer" -- the service-role key alone
     // cannot call this RPC as asked. Instead: seed a little
-    // production-area stock directly (same "opening_stock" ledger
-    // entry as above, pure fixture), then sign in as the dev-only
+    // production-area stock first (same record_opening_stock pattern
+    // as beforeAll above, pure fixture), then sign in as the dev-only
     // e2e_production test account (never the real "production"
     // account, and never used to drive any UI) with a plain anon-key
     // client, and call the real send_transfer RPC under that session
@@ -209,29 +213,33 @@ test.describe("Seller", () => {
     const admin = adminClient();
     const bagsSent = 10;
 
-    const { error: seedError } = await admin.from("fg_movements").insert({
-      product_id: PRODUCT_ID,
-      location: "production_area",
-      movement_type: "opening_stock",
-      quantity_bags: bagsSent,
-      reference_type: "e2e_setup",
-      note: "E2E- setup: production-area stock so a transfer can be sent",
-    });
-    if (seedError) throw seedError;
+    // Same reasoning as the seller-warehouse seeding in beforeAll above:
+    // record_opening_stock (0106), under a real main_admin session,
+    // keeps fg_movements and fg_cost_layers in sync and gives this
+    // stock a real cost basis, instead of a raw dual insert. Guarded
+    // the same way -- only ever recorded once per product+location.
+    const { data: existingProductionStock } = await admin
+      .from("fg_movements")
+      .select("id")
+      .eq("product_id", PRODUCT_ID)
+      .eq("location", "production_area")
+      .eq("movement_type", "opening_stock")
+      .maybeSingle();
 
-    // A transfer never touches a cost layer (location-agnostic FIFO,
-    // 0103), but this direct insert still has to keep the product-wide
-    // movement/layer invariant in sync for any later consumption of
-    // this same product elsewhere in the suite.
-    const { error: layerError } = await admin.from("fg_cost_layers").insert({
-      product_id: PRODUCT_ID,
-      source_type: "opening_stock",
-      source_reference_id: `e2e-seller-transfer-setup-${Date.now()}`,
-      original_qty_bags: bagsSent,
-      remaining_qty_bags: bagsSent,
-      cost_per_bag: 1000,
-    });
-    if (layerError) throw layerError;
+    if (!existingProductionStock) {
+      const mainAdminStockSetup = anonClient();
+      await signInAnonAccountRaceSafe(mainAdminStockSetup, "e2e_mainadmin", "mainadmin", process.env.E2E_MAINADMIN_PASSWORD!);
+      const { error: seedError } = await mainAdminStockSetup.rpc("record_opening_stock", {
+        p_ledger: "finished_good",
+        p_product_id: PRODUCT_ID,
+        p_location: "production_area",
+        p_quantity: bagsSent,
+        p_note: "E2E- setup: production-area stock so a transfer can be sent",
+        p_fg_unit_cost: 1000,
+      });
+      await mainAdminStockSetup.auth.signOut();
+      if (seedError) throw seedError;
+    }
 
     const production = anonClient();
     await signInAnonAccountRaceSafe(production, "e2e_production", "production", process.env.E2E_PRODUCTION_PASSWORD!);

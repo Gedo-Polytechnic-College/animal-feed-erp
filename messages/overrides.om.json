@@ -363,6 +363,7 @@
     "balanceSheetOpeningBalanceEquity": "Kaappitaala haftee jalqabaa",
     "balanceSheetOpeningBalancesNotSet": "Hanga ammaatti haftee jalqabaa hin galmoofne -- lakkoofsonni sanaan dura jiran daldala sirna kana keessatti galmaa'e qofa agarsiisu.",
     "balanceSheetRawMaterialInventory": "Kuusaa Meeshaalee Dheedhii",
+    "balanceSheetRefundPayable": "Maallaqa deebi'uu qabu",
     "balanceSheetRetainedEarnings": "Bu'aa kuufame",
     "balanceSheetTotalAssets": "Qabeenya waliigalaa",
     "balanceSheetTotalEquity": "Kaappitaala Abbootii waliigalaa",
@@ -430,6 +431,7 @@
     "incomeStatementLossOnDamaged": "Kasaaraa oomisha miidhamee deebi'e",
     "incomeStatementStockAdjustmentNet": "Bu'aa/kasaaraa sirreeffama kuusaa",
     "incomeStatementWastageLoss": "Kasaaraa qisaasa'uu",
+    "incomeStatementProductionLossUnabsorbed": "Kasaaraa oomishaa hin hammatamne",
     "incomeStatementNetIncome": "Bu'aa qulqulluu",
     "incomeStatementRefunds": "Maallaqa Deebi'e",
     "incomeStatementRevenue": "Galii",
@@ -467,7 +469,11 @@
     "nutrientTargetMaxLabel": "Olaanaa",
     "nutrientTargetMinLabel": "Gadi-aanaa",
     "nutrientTargetsTitle": "Daangaa nyaata-qabeessaa",
-    "incomeStatementSalesCommission": "Komishinii gurgurtaa"
+    "incomeStatementSalesCommission": "Komishinii gurgurtaa",
+    "unknownSupplier": "Dhiyeessaa hin beekamne",
+    "unknownCustomer": "Maamila hin beekamne",
+    "unknownRawMaterial": "Meeshaa Dheedhii hin beekamne",
+    "unknownUser": "Fayyadamaa hin beekamne"
   },
   "buttonsAndActions": {
     "closeDelivery": "Geessuu cufi",

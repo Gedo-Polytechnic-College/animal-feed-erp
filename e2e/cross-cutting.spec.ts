@@ -65,6 +65,24 @@ for (const r of ROLES) {
       test(`${r.role}: cannot open another role's page directly`, async ({ page }) => {
         const password = process.env[r.envVar]!;
         await signInHandlingForcedChange(page, r.username, password, testPassword(r.passwordKey));
+        // Found by investigating an intermittent failure (both observed
+        // occurrences landed on /sign-in, never on the other role's own
+        // page -- an under-, never an over-privileged outcome, so not an
+        // access-control leak): signInHandlingForcedChange only waits
+        // for the dashboard/reset-password URL to resolve, which can
+        // happen before the sign-in server action's Set-Cookie has
+        // actually been written by the browser. Waiting for a real,
+        // authenticated render (the dashboard heading, same signal the
+        // sibling "sign in" test already asserts) before navigating
+        // again guarantees the auth cookie is in place for proxy.ts's
+        // next request. A longer timeout here, not a different wait
+        // strategy: re-running this same fix in CI, the first attempt
+        // still occasionally timed out waiting on this very heading
+        // (never on the URL check after it), confirming a plain slow
+        // first render under CI load rather than a cookie race -- same
+        // allowance the EN/AO switch above already needs for the same
+        // reason.
+        await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible({ timeout: 15_000 });
         await page.goto(r.otherRolePath!);
         await expect(page).toHaveURL(/\/access-denied/);
       });

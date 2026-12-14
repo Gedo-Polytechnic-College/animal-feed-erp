@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { VersionsClient } from "./versions-client";
-import type { Product, Formula, FormulaVersion, FormulaLine, RawMaterial, Profile } from "@/lib/supabase/types";
+import type { Product, Formula, FormulaVersion, FormulaLine, RawMaterial, ProfileName } from "@/lib/supabase/types";
 
 /** F-14/F-15: every version of every formula, with a simple two-version compare. */
 export default async function VersionsPage() {
@@ -14,7 +14,11 @@ export default async function VersionsPage() {
       supabase.from("formulas").select("*"),
       supabase.from("formula_versions").select("*").order("version_no"),
       supabase.from("raw_materials").select("*"),
-      supabase.from("profiles").select("*"),
+      // Formula (and every other non-main_admin/auditor role) has no RLS
+      // select on profiles beyond its own row -- this narrow view is
+      // id/full_name only, see 0138. Also avoids select(*)-ing every
+      // column of every profile just to resolve "approved by" names.
+      supabase.from("profile_names").select("*"),
     ]);
 
   const versionIds = (versions ?? []).map((v) => v.id);
@@ -31,7 +35,7 @@ export default async function VersionsPage() {
         versions={(versions ?? []) as FormulaVersion[]}
         lines={(lines ?? []) as FormulaLine[]}
         rawMaterials={(rawMaterials ?? []) as RawMaterial[]}
-        profiles={(profiles ?? []) as Profile[]}
+        profiles={(profiles ?? []) as ProfileName[]}
       />
     </div>
   );

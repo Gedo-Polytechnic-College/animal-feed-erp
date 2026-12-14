@@ -426,6 +426,7 @@
     "balanceSheetTotalAssets": "Total assets",
     "balanceSheetAccountsPayable": "Accounts payable (suppliers)",
     "balanceSheetCommissionPayable": "Commission payable",
+    "balanceSheetRefundPayable": "Refund payable",
     "balanceSheetLoansOutstanding": "Loans outstanding",
     "balanceSheetVatPayable": "VAT payable",
     "balanceSheetTotalLiabilities": "Total liabilities",
@@ -446,6 +447,7 @@
     "incomeStatementLossOnDamaged": "Loss on damaged returns",
     "incomeStatementStockAdjustmentNet": "Stock adjustment gains/losses",
     "incomeStatementWastageLoss": "Wastage loss",
+    "incomeStatementProductionLossUnabsorbed": "Unabsorbed production loss",
     "incomeStatementSalesCommission": "Sales commission",
     "incomeStatementNetIncome": "Net income",
 
@@ -478,7 +480,11 @@
     "nutrientTargetMaxLabel": "Max",
     "nutrientAdvisoryNote": "Advisory only -- a nutrient outside its target range never blocks saving or approving.",
     "nutrientBelowMinLabel": "Below minimum",
-    "nutrientAboveMaxLabel": "Above maximum"
+    "nutrientAboveMaxLabel": "Above maximum",
+    "unknownSupplier": "Unknown supplier",
+    "unknownCustomer": "Unknown customer",
+    "unknownRawMaterial": "Unknown raw material",
+    "unknownUser": "Unknown user"
   },
   "buttonsAndActions": {
     "exportCsv": "Export CSV",

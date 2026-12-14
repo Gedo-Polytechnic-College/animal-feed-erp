@@ -178,17 +178,87 @@ export const MOBILE_PRIMARY_COUNT = 4;
  */
 export const UNIVERSAL_PATHS = ["/dashboard", "/profile", "/notifications", "/more", "/access-denied"];
 
-function matchesPath(pathname: string, href: string): boolean {
-  return pathname === href || pathname.startsWith(`${href}/`);
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+interface DynamicChildRule {
+  prefix: string;
+  /** e.g. "/builder" for /formulas/[productId]/builder, "/edit" for /customers/[id]/edit. */
+  suffix?: string;
+}
+
+/**
+ * Each role's own list page (e.g. /sales) has a genuine [id]-style detail
+ * route one level beneath it; this is only granted when that next segment
+ * is a UUID. A plain prefix check (pathname.startsWith(`${href}/`)) used
+ * to grant these too, but that also swept in any OTHER role's distinct
+ * static sibling page sharing the same prefix -- e.g. production's bare
+ * `/transfers` nav entry wrongly granted `/transfers/incoming` (Seller's
+ * own page), and auditor's `/formulas` wrongly granted `/formulas/versions`,
+ * `/formulas/nutrition`, `/formulas/nutrient-targets`, `/formulas/batch-scaling`,
+ * and auditor's `/purchases` wrongly granted `/purchases/mine` (Management's
+ * own page). A static sibling page name is never a UUID, so this can't
+ * reoccur for any future route added under these prefixes either.
+ */
+const UUID_CHILD_ROUTES: Record<UserRole, DynamicChildRule[]> = {
+  seller: [{ prefix: "/customers" }, { prefix: "/customers", suffix: "/edit" }, { prefix: "/sales" }],
+  production: [{ prefix: "/production/batches" }, { prefix: "/transfers" }, { prefix: "/raw-materials/stock" }],
+  formula: [
+    { prefix: "/formulas" },
+    { prefix: "/formulas", suffix: "/builder" },
+    { prefix: "/ingredients" },
+    { prefix: "/raw-materials/stock" },
+  ],
+  management: [{ prefix: "/purchases" }, { prefix: "/suppliers" }, { prefix: "/raw-materials/stock" }],
+  // main_admin short-circuits to full access below; never consulted.
+  main_admin: [],
+  // Auditor may view any read-only page its own read-only pages lead to
+  // (spec section 6, decision section 17: read-only everything, no write
+  // control anywhere) -- each of these pages already hides every write
+  // control from the auditor role itself (pgTAP 036 rejects the write
+  // functions outright regardless of what the UI shows).
+  auditor: [
+    { prefix: "/formulas" },
+    { prefix: "/purchases" },
+    { prefix: "/suppliers" },
+    { prefix: "/sales" },
+    { prefix: "/raw-materials/stock" },
+  ],
+};
+
+/** Pages reached by a button on a page already in the role's own nav, not a sidebar entry themselves. */
+const EXTRA_STATIC_PATHS: Record<UserRole, string[]> = {
+  seller: ["/customers/new", "/orders/new"],
+  production: ["/production/batches/new", "/raw-materials/receipts/new", "/transfers/new"],
+  formula: ["/ingredients/new"],
+  management: ["/purchases/new"],
+  main_admin: [],
+  // /formulas/versions, /formulas/nutrition and /formulas/nutrient-targets
+  // aren't in auditor's own sidebar (they're Formula Manager's) but are
+  // read-only pages auditor may view regardless. /purchases/mine is
+  // explicitly Management-only (its own submitted-purchases queue), never
+  // granted here even though /purchases itself is readable.
+  auditor: ["/formulas/versions", "/formulas/nutrition", "/formulas/nutrient-targets"],
+};
+
+function matchesDynamicChild(pathname: string, rule: DynamicChildRule): boolean {
+  const suffix = rule.suffix ?? "";
+  if (!pathname.endsWith(suffix)) return false;
+  const body = suffix ? pathname.slice(0, pathname.length - suffix.length) : pathname;
+  if (!body.startsWith(`${rule.prefix}/`)) return false;
+  return UUID_RE.test(body.slice(rule.prefix.length + 1));
 }
 
 /**
  * Menu-based access check (spec section 6: enforced in the menu, the
  * server action, and RLS). main_admin may act in any role (section 3.2);
- * everyone else is limited to their own menu plus the universal pages.
+ * everyone else is limited to their own menu, a short list of
+ * non-sidebar pages reached from it, the universal pages, and -- for
+ * auditor only -- a handful of other roles' read-only pages.
  */
 export function canAccessPath(role: UserRole, pathname: string): boolean {
   if (role === "main_admin") return true;
-  if (UNIVERSAL_PATHS.some((href) => matchesPath(pathname, href))) return true;
-  return ROLE_NAV_ITEMS[role].some((item) => matchesPath(pathname, item.href));
+  if (UNIVERSAL_PATHS.some((href) => pathname === href)) return true;
+  if (ROLE_NAV_ITEMS[role].some((item) => pathname === item.href)) return true;
+  if (EXTRA_STATIC_PATHS[role].includes(pathname)) return true;
+  return UUID_CHILD_ROUTES[role].some((rule) => matchesDynamicChild(pathname, rule));
 }

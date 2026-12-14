@@ -435,6 +435,27 @@ export type ProductionWorkerName = {
   active: boolean;
 };
 
+export type SupplierName = {
+  id: string;
+  name: string;
+};
+
+export type CustomerName = {
+  id: string;
+  name: string;
+};
+
+export type RawMaterialName = {
+  id: string;
+  name: string;
+  active: boolean;
+};
+
+export type ProfileName = {
+  id: string;
+  full_name: string;
+};
+
 export type Batch = {
   id: string;
   product_id: string;
@@ -884,6 +905,7 @@ export type BalanceSheetAsOf = {
   total_assets: number;
   accounts_payable: number;
   commission_payable: number;
+  refund_payable: number;
   loans_outstanding: number;
   vat_payable: number;
   total_liabilities: number;
@@ -897,7 +919,6 @@ export type BalanceSheetAsOf = {
 export type IncomeStatement = {
   revenue: number;
   vat_collected: number;
-  refunds: number;
   cogs_rm_labour: number;
   cogs_overhead: number;
   unallocated_overhead: number;
@@ -905,6 +926,7 @@ export type IncomeStatement = {
   loss_on_damaged_returns: number;
   stock_adjustment_net: number;
   wastage_loss: number;
+  production_loss_unabsorbed: number;
   sales_commission: number;
   net_income: number;
 };
@@ -1295,6 +1317,22 @@ export type Database = {
       };
       customer_balances: {
         Row: CustomerBalance;
+        Relationships: [];
+      };
+      supplier_names: {
+        Row: SupplierName;
+        Relationships: [];
+      };
+      customer_names: {
+        Row: CustomerName;
+        Relationships: [];
+      };
+      raw_material_names: {
+        Row: RawMaterialName;
+        Relationships: [];
+      };
+      profile_names: {
+        Row: ProfileName;
         Relationships: [];
       };
     };
@@ -1732,6 +1770,8 @@ export type Database = {
           remaining_overhead: number;
           sold_overhead: number;
           other_overhead: number;
+          wastage_overhead: number;
+          adjustment_overhead: number;
         }[];
       };
       balance_sheet_as_of: {
@@ -1744,6 +1784,7 @@ export type Database = {
           total_assets: number;
           accounts_payable: number;
           commission_payable: number;
+          refund_payable: number;
           loans_outstanding: number;
           vat_payable: number;
           total_liabilities: number;
@@ -1755,11 +1796,17 @@ export type Database = {
         }[];
       };
       income_statement: {
-        Args: { p_period_start: string; p_period_end: string };
+        Args: {
+          p_period_start: string;
+          p_period_end: string;
+          p_cogs_overhead_override?: number | null;
+          p_unallocated_overhead_override?: number | null;
+          p_wastage_overhead_override?: number | null;
+          p_adjustment_overhead_override?: number | null;
+        };
         Returns: {
           revenue: number;
           vat_collected: number;
-          refunds: number;
           cogs_rm_labour: number;
           cogs_overhead: number;
           unallocated_overhead: number;
@@ -1767,12 +1814,20 @@ export type Database = {
           loss_on_damaged_returns: number;
           stock_adjustment_net: number;
           wastage_loss: number;
+          production_loss_unabsorbed: number;
           sales_commission: number;
           net_income: number;
         }[];
       };
       net_income: {
-        Args: { p_period_start: string | null; p_period_end: string | null };
+        Args: {
+          p_period_start: string | null;
+          p_period_end: string | null;
+          p_cogs_overhead_override?: number | null;
+          p_unallocated_overhead_override?: number | null;
+          p_wastage_overhead_override?: number | null;
+          p_adjustment_overhead_override?: number | null;
+        };
         Returns: number;
       };
       cash_flow_statement: {

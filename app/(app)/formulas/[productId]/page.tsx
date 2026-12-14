@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { FormulaLine, FormulaVersion, Profile, RawMaterial } from "@/lib/supabase/types";
+import type { FormulaLine, FormulaVersion, ProfileName, RawMaterial } from "@/lib/supabase/types";
 
 /** F-03/F-16: the approved formula is locked -- read-only, with %s and totals. */
 export default async function FormulaDetailPage({
@@ -51,10 +51,13 @@ export default async function FormulaDetailPage({
   const { data: rawMaterials } = await supabase.from("raw_materials").select("*");
   const rmById = new Map(((rawMaterials ?? []) as RawMaterial[]).map((rm) => [rm.id, rm]));
 
-  let approver: Profile | null = null;
+  // Formula (and every other non-main_admin/auditor role) has no RLS
+  // select on profiles beyond its own row -- this narrow view is
+  // id/full_name only, see 0138.
+  let approver: ProfileName | null = null;
   if (latest?.approved_by) {
-    const { data } = await supabase.from("profiles").select("*").eq("id", latest.approved_by).single();
-    approver = data as Profile | null;
+    const { data } = await supabase.from("profile_names").select("*").eq("id", latest.approved_by).single();
+    approver = data as ProfileName | null;
   }
 
   return (
@@ -115,7 +118,7 @@ export default async function FormulaDetailPage({
             <div className="flex flex-col gap-1 text-sm text-foreground/60">
               <p>
                 {t("app.approvedByOnLabel", {
-                  who: approver?.full_name ?? "—",
+                  who: approver?.full_name ?? t("app.unknownUser"),
                   when: latest.approved_at ? formatDate(latest.approved_at, locale) : "—",
                 })}
               </p>
