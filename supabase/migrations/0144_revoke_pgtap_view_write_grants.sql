@@ -38,6 +38,26 @@
 -- regardless of grant (an INSERT into a view with no INSTEAD OF rule
 -- just errors) -- not exploitable, just untidy. SELECT was never the
 -- gap and is intentionally left untouched either way.
-revoke insert, update, delete, truncate, references, trigger
-  on public.tap_funky, public.pg_all_foreign_keys
-  from anon, authenticated;
+--
+-- Edited post-merge (approved exception, same category as this same
+-- round's 0000_extensions.sql edit): pgtap is no longer created by any
+-- migration (0000_extensions.sql), so a fresh replay -- CI's disposable
+-- stack, or a real production project's first push -- never creates
+-- these two views at all, and the unconditional REVOKE below used to
+-- throw "relation does not exist" and halt the entire migration chain
+-- (caught by CI immediately after that change). Guarded so it only
+-- attempts the (confirmed no-op) revoke when the views actually exist
+-- -- unchanged behavior on dev, where pgtap is still installed and
+-- they still do.
+do $$
+begin
+  if exists (
+    select 1 from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relname in ('tap_funky', 'pg_all_foreign_keys')
+  ) then
+    revoke insert, update, delete, truncate, references, trigger
+      on public.tap_funky, public.pg_all_foreign_keys
+      from anon, authenticated;
+  end if;
+end $$;
