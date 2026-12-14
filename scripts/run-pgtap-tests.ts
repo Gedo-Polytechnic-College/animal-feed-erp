@@ -18,6 +18,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { Client } from "pg";
+import { splitStatements } from "./sql-statements";
 
 try {
   process.loadEnvFile(".env.local");
@@ -48,84 +49,6 @@ const DB_HOST = process.env.SUPABASE_DB_HOST ?? "aws-0-eu-west-1.pooler.supabase
 const DB_PORT = Number(process.env.SUPABASE_DB_PORT ?? 5432);
 const DB_USER = process.env.SUPABASE_DB_USER ?? `postgres.${projectRef}`;
 
-/**
- * Splits a SQL file into top-level statements on bare semicolons,
- * treating '...' and bare $$...$$ dollar-quoted regions as opaque so a
- * semicolon or quote inside either is never mistaken for a separator.
- */
-function splitStatements(sql: string): string[] {
-  const statements: string[] = [];
-  let current = "";
-  let inSingleQuote = false;
-  let inDollarQuote = false;
-  let i = 0;
-
-  while (i < sql.length) {
-    const twoChars = sql.slice(i, i + 2);
-
-    if (inDollarQuote) {
-      if (twoChars === "$$") {
-        current += "$$";
-        i += 2;
-        inDollarQuote = false;
-        continue;
-      }
-      current += sql[i];
-      i++;
-      continue;
-    }
-
-    if (inSingleQuote) {
-      current += sql[i];
-      if (sql[i] === "'") {
-        if (sql[i + 1] === "'") {
-          current += sql[i + 1];
-          i += 2;
-          continue;
-        }
-        inSingleQuote = false;
-      }
-      i++;
-      continue;
-    }
-
-    if (twoChars === "--") {
-      while (i < sql.length && sql[i] !== "\n") {
-        current += sql[i];
-        i++;
-      }
-      continue;
-    }
-
-    if (twoChars === "$$") {
-      current += "$$";
-      i += 2;
-      inDollarQuote = true;
-      continue;
-    }
-
-    if (sql[i] === "'") {
-      inSingleQuote = true;
-      current += sql[i];
-      i++;
-      continue;
-    }
-
-    if (sql[i] === ";") {
-      statements.push(current);
-      current = "";
-      i++;
-      continue;
-    }
-
-    current += sql[i];
-    i++;
-  }
-
-  if (current.trim()) statements.push(current);
-  return statements.map((s) => s.trim()).filter(Boolean);
-}
-
 interface FileResult {
   file: string;
   tapLines: string[];
@@ -149,6 +72,15 @@ async function runFile(filePath: string): Promise<FileResult> {
   const tapLines: string[] = [];
   await client.connect();
   try {
+    // pgtap is no longer created by any migration (0000_extensions.sql
+    // -- it must never land on production), so every environment that
+    // actually runs supabase/tests/*.sql installs it here instead, on
+    // demand: a no-op on dev (already installed) or any other target
+    // that already has it, a fresh install on a disposable CI/local
+    // stack. `if not exists` short-circuits before any privilege check
+    // if it's already there, so this is always safe to run.
+    await client.query("create extension if not exists pgtap");
+
     // Shared helper, session-local only (never a migration, never
     // reaches production schema): every "find the real account for
     // this role" lookup in supabase/tests/*.sql reads from this view
