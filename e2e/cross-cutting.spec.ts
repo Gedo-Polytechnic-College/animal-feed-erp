@@ -75,8 +75,14 @@ for (const r of ROLES) {
         // authenticated render (the dashboard heading, same signal the
         // sibling "sign in" test already asserts) before navigating
         // again guarantees the auth cookie is in place for proxy.ts's
-        // next request.
-        await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+        // next request. A longer timeout here, not a different wait
+        // strategy: re-running this same fix in CI, the first attempt
+        // still occasionally timed out waiting on this very heading
+        // (never on the URL check after it), confirming a plain slow
+        // first render under CI load rather than a cookie race -- same
+        // allowance the EN/AO switch above already needs for the same
+        // reason.
+        await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible({ timeout: 15_000 });
         await page.goto(r.otherRolePath!);
         await expect(page).toHaveURL(/\/access-denied/);
       });
