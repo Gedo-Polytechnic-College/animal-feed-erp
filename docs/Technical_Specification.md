@@ -324,18 +324,98 @@ Builds on decisions 46/47 above. Migrations `0101`-`0115`.
 | 55 | Finished-goods FIFO is location-agnostic (design detail, not a company decision, but consequential enough to record) | `fg_cost_layers` has no `location` column. A batch or opening-stock entry is one cost layer for that product, full stop, regardless of which location (`production_area`, `seller_warehouse`, or wherever a transfer later moves it) its bags currently sit in — transfers only ever move `fg_movements.location`, never create, destroy, or re-cost bags (confirmed by reading `send_transfer`/`confirm_transfer_receipt`/`add_transfer_findings`/`decide_transfer_case` in full). So FIFO draws oldest-layer-first across a product's *entire* queue, not "whichever location the stock happens to leave from" — the invariant this must always hold is `sum(fg_cost_layers.remaining_qty_bags)` for a product equals `sum(fg_movements.quantity_bags)` across every sellable location for that product, which 044's own last assertion proves through the real functions. |
 | 56 | Finished-goods opening stock also needs a cost (corollary of 55, not separately asked) | `record_opening_stock`'s finished-good branch gained a 9th parameter, `p_fg_unit_cost`, required whenever quantity lands in `production_area` or `seller_warehouse` (mirroring decision 44's raw-material rule) — otherwise FIFO would have nothing to draw from for stock entered before the system existed. |
 
+### Decisions recorded for Phase 5B-2 — the 4 financial reports (2026-12-12)
+
+Closes the "Still open" Phase 5B-2 item below. Migrations `0119`-`0126`.
+
+| # | Decision | Answer |
+| --- | --- | --- |
+| 57 | Overhead allocation method | `fg_overhead_allocation(p_sold_period_start, p_sold_period_end, p_as_of_date)`: for every distinct Ethiopian month with at least one batch or expense, `overhead_per_bag = that month's total expenses / that month's total bags_produced`. Each `'batch'`-sourced `fg_cost_layers` row is attributed to its own batch's production month (not the month it's eventually sold in), then split three ways as of a given date: `remaining_overhead` (still in inventory), `sold_overhead` (moved to COGS by a real sale), `other_overhead` (consumed some other way — a write-off, not a sale). A month with expenses but zero bags produced gets a null rate and is shown as `unallocated_overhead`, a direct period expense never capitalized into inventory — the one documented exception to "overhead never just disappears." |
+| 58 | The 4 reports and opening balances | `balance_sheet_as_of`, `income_statement`, `cash_flow_statement`, `profit_by_product` (0120-0123), all reachable from one page, `/main-management/financial-reports`. VAT (`vat.enabled`/`vat.rate_percent`, output-VAT only) is applied at report time, not stored per sale. `opening_balances`/`record_opening_balance` back the Balance Sheet's opening equity line; `opening_balances_set` tells the UI whether the accountant has supplied real figures yet. |
+
+### Decisions recorded for Phase 6 — External Auditor, Messages & Notifications (2026-12 11, before the variance-warning-only change above)
+
+Builds section 17 below exactly as planned in Phase 4.1 (decision 31) — confirmed, while writing this entry, that nothing drifted from that original design. Migrations `0073`-`0088`.
+
+| # | Decision | Answer |
+| --- | --- | --- |
+| 59 | Auditor account & lazy expiry | 6th fixed account, role `auditor`, `user_no` 6 (`0073`). `profiles.access_until` plus `settings.auditor.access_days` (default 30) set the activation window; `expire_auditor_access()` (`0074`) deactivates a past-window account lazily, checked at sign-in — no scheduled job. Every table gets its own `_select_auditor` RLS policy (`0075`) alongside its normal role-list policy, unmasked (including `audit_log` and `worker_pay`), per the original "everything" decision. |
+| 60 | Security pass, done to enable the Auditor safely | `0080`/`0081`, in the same window: every write-guard written as a negative comparison (`role <> 'x'` / `role not in (...)`) silently let a null role (no resolvable profile) through; fixed to check for null first, then every SECURITY DEFINER function's anon/PUBLIC EXECUTE grant was revoked outright. Not Auditor-specific, but the Auditor's read-only, every-table reach made this gap worth closing before shipping the role. |
+| 61 | Messages & Notifications | `messages`/`message_recipients`/`notifications` (`0082`-`0084`). A non-admin role can only start a root message addressed to Main Admin; `get_main_admin_id()` (`0088`) resolves that id for them. The Auditor is explicitly never a sender or a recipient — never addressed, never notified — matching "no writes, ever" and its exclusion isn't a separate rule, just that rule applied here too. |
+
+### Decisions recorded for Phase 6B — Management's read-only Raw-Material Stock access (2026-12, same window as Phase 6)
+
+| # | Decision | Answer |
+| --- | --- | --- |
+| 62 | Management can see raw-material stock, read-only | No RLS/migration change was needed — `raw_materials_select` already included `management` since `0011`, the original schema. This was purely a frontend route addition: Management's menu gained a link to the same `/raw-materials/stock` page Production and the Formula Manager already used, so a low-stock notification has somewhere for Management to land. |
+
+### Decisions recorded for Phase 7A — wastage and stock-adjustment accounting (2026-12-12)
+
+Phase 5A's decision 45 flagged stock-adjustment shrinkage as "Phase 5B work (the `expenses` table does not exist yet)" — it exists now, so this closes that gap and adds the parallel wastage mechanism alongside it. Migrations `0127`-`0130`.
+
+| # | Decision | Answer |
+| --- | --- | --- |
+| 63 | Wastage, distinct from a stock adjustment | `wastage_records` (`0128`): a genuine loss event (something known to have gone bad/torn/stolen), always one-directional (never a gain), with a fixed reason list (`moisture_mould`, `rodents_pests`, `torn_bag`, `expired`, `other` — a note is required only for `other`). Recorded by Production (raw materials, and finished goods at `production_area`) or the Seller (finished goods at `seller_warehouse`); approved only by Main Admin; valued at FIFO cost via the same `consume_rm_fifo`/`consume_fg_fifo` a stock-adjustment shortage already used. `income_statement.wastage_loss` (`0129`) sums every approved record's `valued_amount`. |
+| 64 | Stock-adjustment gain/loss recognition (closes decision 45's gap) | `stock_adjustments.valued_amount` (`0127`), signed: positive for a gain (counted more than the system expected, valued at the most recent layer's cost, a brand-new `'adjustment'`-sourced layer), negative for a loss (shrinkage, consumed via FIFO). `income_statement.stock_adjustment_net` (`0129`) sums it — before this, a real inventory-count adjustment silently reduced an asset with no offsetting equity change, breaking Assets = Liabilities + Equity. |
+
+### Decisions recorded for Phase 7B — products by animal, nutrient targets (2026-12-12)
+
+Migrations `0132`-`0134`.
+
+| # | Decision | Answer |
+| --- | --- | --- |
+| 65 | Products classified by animal | `animal_categories`/`animal_breed_types`/`animal_stages` (`0132`), admin-editable lookup tables, seeded with real values where known (Chicken: 4 breed-types, 4 stages; Fish and Sheep&Goat: 1 breed-type each) and left genuinely empty, not placeholder rows, where the business hadn't supplied them yet at seed time. `0133` drops the original "exactly 7 products, never written again" trigger (decision-era hard lock) and replaces it with two SECURITY DEFINER functions, create and edit — never delete, deactivate only. `pack_kg` locks once any batch exists against that product; every other field stays editable. |
+| 66 | Nutrient targets, advisory only | `product_nutrient_targets` (`0134`): per-product min/max for a nutrient code (at least one of min/max required), entered by the Formula Manager or Main Admin. Read live by the Formula Builder as a warning — never frozen into a formula version, so tightening a target later re-flags every existing formula against the new number instead of grandfathering old ones in silently. |
+
+### Decisions recorded for sales commission (2026-12-12)
+
+Extends decisions 46-48's commission design (production/formula, frozen at batch-save time) to the Seller and Management, at sale-save time instead. Migration `0136`.
+
+| # | Decision | Answer |
+| --- | --- | --- |
+| 67 | Seller and Management commission | Flat per-bag rates, `commission.seller_per_bag_sold` (25) and `commission.management_per_bag_sold` (20), frozen onto the sale at `save_sale` time, not payment time — same "frozen, not read live" principle decision 48 already established for production/formula. `sale_commission_events()` is the single arithmetic source both `commission_accrual` and `income_statement.sales_commission` read, so the two can never disagree. A void reverses it: bags never handed over reverse the whole sale's commission at the void decision; bags already handed over wait for each physical return's own `verified_at`, reversing only that return's share — both dated by when the reversal actually happens, never backdated onto the original sale. |
+
+### Decisions recorded for narrow name views and the route access allow-list (2026-12-13, commit `18bf226`)
+
+Two fixes landed together: a role blocked from a base table's RLS had no way to show a related record's name (just a UUID or a blank cell), and the route guard's generic prefix-matching had drifted from the actual per-role menu, in both directions. Migration `0138`; `components/app-shell/nav-config.ts`.
+
+| # | Decision | Answer |
+| --- | --- | --- |
+| 68 | Narrow name-lookup views | `supplier_names`/`customer_names`/`raw_material_names`/`profile_names` (`0138`) — owner-privileged, id+name-only views, nothing else from the base table. Fixes Production's receipts page, `/orders`, `/stock-adjustments`, `/wastage`, and the formula screens, which each needed a name their role's RLS policy on the base table doesn't grant. |
+| 69 | Explicit per-role route allow-list, replacing prefix-matching | `canAccessPath` rewritten onto an explicit `ROLE_NAV_ITEMS` + `EXTRA_STATIC_PATHS` + UUID-anchored `UUID_CHILD_ROUTES` list per role, instead of a generic "starts with" prefix check. Fixed two real leaks found by building the explicit list (Production could reach `/transfers/incoming`; the Auditor could reach `/purchases/mine`) while correctly granting the Auditor's intended read access to `/formulas/versions`, `/formulas/nutrition`, `/formulas/nutrient-targets`. `main_admin` still bypasses the allow-list unconditionally, by design (section 16, "the only role that can act everywhere"). |
+
+### Decisions recorded for refund payable and production-loss-unabsorbed (2026-12-13)
+
+Two independent, pre-existing Balance Sheet gaps, found and fixed back to back. Migrations `0139`, `0140`.
+
+| # | Decision | Answer |
+| --- | --- | --- |
+| 70 | Refund payable is a liability | `0140`: cash received on a now-voided sale, not yet refunded, sat nowhere on the Balance Sheet — `refund_payable_as_of` adds it as a liability line, settled only by `record_refund`, independent of the physical-return/verify flow (decision 49), which never touches cash. |
+| 71 | A `bags_produced = 0` batch's RM loss still needs recognizing | `0139`: no `fg_cost_layers` row is ever created for a zero-output batch (nothing was produced to cost), so its RM loss would otherwise vanish. `batches.loss_value_etb` + `income_statement.production_loss_unabsorbed` recognizes it directly, independent of any other batch's overhead rate that same month (confirmed by pgTAP 055/063). |
+
+### Decisions recorded for the FG overhead write-off gap (2026-12-13/14, a re-verification audit's own finding)
+
+A user-directed review of every way a finished-goods bag can leave or enter a `fg_cost_layers` row (not just a sale) found a real, deterministic break of Assets = Liabilities + Equity, reproduced directly in `e2e/business-day.spec.ts`'s own CI run (a `-7.58` drift at the wastage step, `-68.18` at the stock-adjustment step). Migrations `0141`-`0144`.
+
+| # | Decision | Answer |
+| --- | --- | --- |
+| 72 | Single-snapshot hardening (approved as hardening, not shown to be the live cause) | `0141`: `balance_sheet_as_of` previously called `fg_inventory_value_as_of` for the asset side and `net_income` for the equity side as two separate statements, each re-invoking `fg_overhead_allocation` and getting its own snapshot. `income_statement`/`net_income` gained optional `p_cogs_overhead_override`/`p_unallocated_overhead_override` params; `balance_sheet_as_of` now calls `fg_overhead_allocation` exactly once per call and feeds the same sums to both sides. |
+| 73 | The real bug: wastage/adjustment overhead never expensed | `0142`: `fg_overhead_allocation`'s own three-way split (`remaining`/`sold`/`other`) was always correct, but `income_statement` only ever read `sold_overhead` and the null-rate case — a wastage write-off's or negative stock-adjustment's overhead share landed in `other_overhead` and was never expensed anywhere, silently draining asset-side `remaining_overhead` with no matching equity-side expense. Fixed by splitting `other_overhead` into `wastage_overhead`/`adjustment_overhead` at the source and folding each into `wastage_loss`/`stock_adjustment_net` respectively. Confirmed fixed live in CI (both drifts above now read `0.0000`). |
+| 74 | Two leftovers the fix itself introduced, found by a follow-up audit | `0143` drops a stale `net_income(date, date)` overload — `0141` added override params via `create or replace` without dropping the old 2-arg signature first (unlike `income_statement` in the same migration, which did), leaving both live and the function "not unique" to any 2-arg caller. `0144` attempts (confirmed a no-op — see that migration's own comment) to revoke anon/authenticated write grants on two pgtap-owned views, `tap_funky`/`pg_all_foreign_keys`, found by the same audit; the real fix needs a role with authority over `supabase_admin`-owned objects, outside this repo's migration framework. A new pgTAP sweep (`064`) now asserts no non-extension function in `public` has more than one overload, to catch the next leftover like `net_income`'s automatically. |
+
 ### Still open
 
 - [ ] Q29 before go-live
 - [ ] Write User 5's off-system recovery procedure
-- [ ] Phase 5B-2: the 4 financial reports (Income Statement, Cash Flow, Balance Sheet, Profit by Product), VAT shown at report time (settings already live, `vat.enabled`/`vat.rate_percent`, output-VAT only for now), overhead allocation at report time using the new Ethiopian-month helper, opening balances for the Balance Sheet (table built, `opening_balances`/`record_opening_balance` — the accountant is still preparing the actual figures, so no row exists yet).
+- [x] ~~Phase 5B-2: the 4 financial reports~~ — built, see "Decisions recorded for Phase 5B-2" above.
 - [ ] Translate the extra AO sentences listed by the build script
 - [ ] Choose domain and email sender
 - [ ] e2e must never modify seed or real data; it needs its own isolated data or project
+- [ ] Propose (not yet decided): move the `pgtap` extension out of the `public` schema (e.g. into the existing `extensions` schema, where `pgcrypto`/`uuid-ossp`/`pg_stat_statements` already live) so a production database doesn't get ~150 pgtap helper functions/views mixed into its own application namespace when `supabase/migrations/0000_extensions.sql` runs there. Reported, not applied, per decision 74's own audit — would need every pgTAP test file's implicit reliance on unqualified `plan()`/`is()`/`throws_ok()` calls to keep resolving via `search_path`, not a schema-qualified rewrite of all 64 test files.
 
-## 17. User 6 — External Auditor (planned for Phase 6)
+## 17. User 6 — External Auditor (built in Phase 6)
 
-Decided during Phase 4.1 planning (decision 31, section 16); not built yet — this section records the design so Phase 6 builds it without re-deciding it.
+Decided during Phase 4.1 planning (decision 31, section 16); built in Phase 6 (decisions 59-61 above) exactly as specified here — re-confirmed by a re-verification audit (2026-12-14) with no discrepancy found between this section and the live behavior. This section's own design notes are left as originally written, since they still describe the built system correctly.
 
 - **Account:** a 6th fixed account, role `auditor`, `user_no` 6 — updates D8 (fixed accounts) from 5 to 6. Created the same way as the other five (seed script, no sign-up page).
 - **Inactive by default:** only Main Management can activate it, and only with an end date. The default length is a new setting, `auditor.access_days` (value 30), which Main Management can override per activation. The account deactivates itself automatically once the end date passes; Main Management can also close it early.

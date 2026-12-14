@@ -87,7 +87,7 @@ test.describe("Formula", () => {
     // overwrite it below -- otherwise the new 100% row stacks on top of
     // whatever leftover rows were already there (found by running this
     // file: a rerun showed "Total: 152.100%" instead of 100%).
-    let removeButton = page.locator("main").getByRole("button", { name: "Remove" }).first();
+    const removeButton = page.locator("main").getByRole("button", { name: "Remove" }).first();
     while (await removeButton.isEnabled().catch(() => false)) {
       await removeButton.click();
     }
