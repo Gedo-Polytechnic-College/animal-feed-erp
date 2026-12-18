@@ -3,6 +3,9 @@ import type { UserRole } from "@/lib/supabase/types";
 
 const PRE_AUTH_ONLY_PATHS = ["/sign-in", "/forgot-password"];
 const RESET_PASSWORD_PATH = "/reset-password";
+// Reachable by anyone, signed in or not -- uptime monitors and the deploy
+// smoke test (scripts/smoke-deploy.ts) hit this with no session at all.
+const ALWAYS_PUBLIC_PATHS = ["/health"];
 
 function matches(pathname: string, path: string): boolean {
   return pathname === path || pathname.startsWith(`${path}/`);
@@ -29,6 +32,8 @@ export interface RouteGuardInput {
  * definition, already authenticated by the time they reach that page.
  */
 export function resolveRouteGuardRedirect(input: RouteGuardInput): string | null {
+  if (ALWAYS_PUBLIC_PATHS.some((p) => matches(input.pathname, p))) return null;
+
   const isPreAuthOnlyPath = PRE_AUTH_ONLY_PATHS.some((p) => matches(input.pathname, p));
   const isResetPasswordPath = matches(input.pathname, RESET_PASSWORD_PATH);
 
