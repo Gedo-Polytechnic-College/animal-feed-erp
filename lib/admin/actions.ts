@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAppSettings } from "@/lib/settings";
 import { generateTemporaryPassword } from "@/lib/auth/generate-password";
-import { canDeactivateAccount, canIssueCredentialTo, isValidAuditorEndDate } from "./validators";
+import { canDeactivateAccount, canIssueCredentialTo, isValidAuditorEndDate, isValidVatConfig } from "./validators";
 import type { Profile } from "@/lib/supabase/types";
 
 async function requireMainAdmin() {
@@ -172,6 +172,11 @@ export interface SettingsFormValues {
   normalLossPercent: number;
   commissionSellerPerBagSold: number;
   commissionManagementPerBagSold: number;
+  auditorAccessDays: number;
+  commissionProductionPerBag: number;
+  commissionFormulaPerBag: number;
+  vatEnabled: boolean;
+  vatRatePercent: number | null;
 }
 
 /** MM-26: edit the approved/pending settings (never a hard-coded value). */
@@ -179,6 +184,11 @@ export async function updateSettings(
   values: SettingsFormValues,
 ): Promise<{ error: string } | { ok: true }> {
   const { supabase, callerProfile } = await requireMainAdmin();
+  const t = await getTranslations();
+
+  if (!isValidVatConfig(values.vatEnabled, values.vatRatePercent)) {
+    return { error: t("app.vatRateRequiredWhenEnabled") };
+  }
 
   const rows: { key: string; value: unknown }[] = [
     { key: "sign_in.max_failed_attempts", value: values.maxFailedAttempts },
@@ -194,6 +204,11 @@ export async function updateSettings(
     { key: "production.normal_loss_percent", value: values.normalLossPercent },
     { key: "commission.seller_per_bag_sold", value: values.commissionSellerPerBagSold },
     { key: "commission.management_per_bag_sold", value: values.commissionManagementPerBagSold },
+    { key: "auditor.access_days", value: values.auditorAccessDays },
+    { key: "commission.production_per_bag", value: values.commissionProductionPerBag },
+    { key: "commission.formula_per_bag", value: values.commissionFormulaPerBag },
+    { key: "vat.enabled", value: values.vatEnabled },
+    { key: "vat.rate_percent", value: values.vatRatePercent },
   ];
 
   for (const row of rows) {

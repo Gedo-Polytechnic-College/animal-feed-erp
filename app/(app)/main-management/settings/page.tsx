@@ -24,12 +24,17 @@ export default async function SystemSettingsPage() {
     normalLossPercent: settings.normalLossPercent,
     commissionSellerPerBagSold: settings.commissionSellerPerBagSold,
     commissionManagementPerBagSold: settings.commissionManagementPerBagSold,
+    auditorAccessDays: settings.auditorAccessDays,
+    commissionProductionPerBag: settings.commissionProductionPerBag,
+    commissionFormulaPerBag: settings.commissionFormulaPerBag,
+    vatEnabled: settings.vatEnabled,
+    vatRatePercent: settings.vatRatePercent,
   };
 
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-xl font-semibold">{t("menuMainManagement.systemSettings")}</h1>
-      <SettingsForm initial={initial} />
+      <SettingsForm initial={initial} overheadAllocationMethod={settings.financeOverheadAllocationMethod} />
     </div>
   );
 }
