@@ -9,8 +9,15 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { updateSettings, type SettingsFormValues } from "@/lib/admin/actions";
+import { isValidVatConfig } from "@/lib/admin/validators";
 
-export function SettingsForm({ initial }: { initial: SettingsFormValues }) {
+export function SettingsForm({
+  initial,
+  overheadAllocationMethod,
+}: {
+  initial: SettingsFormValues;
+  overheadAllocationMethod: string | null;
+}) {
   const t = useTranslations();
   const { toast } = useToast();
   const router = useRouter();
@@ -25,6 +32,10 @@ export function SettingsForm({ initial }: { initial: SettingsFormValues }) {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (!isValidVatConfig(values.vatEnabled, values.vatRatePercent)) {
+      setError(t("app.vatRateRequiredWhenEnabled"));
+      return;
+    }
     startTransition(async () => {
       const result = await updateSettings(values);
       if ("error" in result) {
@@ -35,6 +46,11 @@ export function SettingsForm({ initial }: { initial: SettingsFormValues }) {
       router.refresh();
     });
   }
+
+  const overheadAllocationMethodLabel =
+    overheadAllocationMethod === "monthly_expense_per_bag_produced"
+      ? t("app.overheadAllocationMethodMonthlyExpensePerBag")
+      : t("app.overheadAllocationMethodUnset");
 
   return (
     <Card>
@@ -91,6 +107,16 @@ export function SettingsForm({ initial }: { initial: SettingsFormValues }) {
           </section>
 
           <section className="grid gap-4 sm:grid-cols-2">
+            <h2 className="text-sm font-semibold sm:col-span-2">{t("app.auditorSettings")}</h2>
+            <NumberField
+              label={t("app.auditorAccessDaysLabel")}
+              value={values.auditorAccessDays}
+              onChange={field("auditorAccessDays")}
+              min={1}
+            />
+          </section>
+
+          <section className="grid gap-4 sm:grid-cols-2">
             <h2 className="text-sm font-semibold sm:col-span-2">
               {t("app.fiscalYearStartMonth")} / {t("app.fiscalYearStartDay")}
             </h2>
@@ -143,6 +169,49 @@ export function SettingsForm({ initial }: { initial: SettingsFormValues }) {
               onChange={field("commissionManagementPerBagSold")}
               min={0}
             />
+            <NumberField
+              label={t("app.commissionProductionPerBagLabel")}
+              value={values.commissionProductionPerBag}
+              onChange={field("commissionProductionPerBag")}
+              min={0}
+            />
+            <NumberField
+              label={t("app.commissionFormulaPerBagLabel")}
+              value={values.commissionFormulaPerBag}
+              onChange={field("commissionFormulaPerBag")}
+              min={0}
+            />
+          </section>
+
+          <section className="grid gap-4 sm:grid-cols-2">
+            <h2 className="text-sm font-semibold sm:col-span-2">{t("app.vatSettings")}</h2>
+            <div className="flex items-center gap-2">
+              <input
+                id="vatEnabled"
+                type="checkbox"
+                checked={values.vatEnabled}
+                onChange={(e) => field("vatEnabled")(e.target.checked)}
+                className="h-4 w-4"
+              />
+              <Label htmlFor="vatEnabled">{t("app.vatEnabledLabel")}</Label>
+            </div>
+            <NullableNumberField
+              label={t("app.vatRatePercentLabel")}
+              value={values.vatRatePercent}
+              onChange={field("vatRatePercent")}
+              min={0}
+              max={100}
+              testId="vat-rate-percent"
+            />
+          </section>
+
+          <section className="grid gap-4">
+            <h2 className="text-sm font-semibold">{t("app.financeSettings")}</h2>
+            <div className="flex flex-col gap-1.5">
+              <Label>{t("app.overheadAllocationMethodLabel")}</Label>
+              <p className="text-sm">{overheadAllocationMethodLabel}</p>
+              <p className="text-xs text-foreground/60">{t("app.overheadAllocationMethodPendingNote")}</p>
+            </div>
           </section>
 
           {error && <p className="text-sm text-status-error">{error}</p>}
@@ -186,12 +255,14 @@ function NullableNumberField({
   onChange,
   min,
   max,
+  testId,
 }: {
   label: string;
   value: number | null;
   onChange: (value: number | null) => void;
   min: number;
   max: number;
+  testId?: string;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -202,6 +273,7 @@ function NullableNumberField({
         max={max}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
+        data-testid={testId}
       />
     </div>
   );

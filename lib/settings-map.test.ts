@@ -38,6 +38,11 @@ describe("mapSettingsRows", () => {
       { key: "auditor.access_days", value: 30 },
       { key: "commission.seller_per_bag_sold", value: 25 },
       { key: "commission.management_per_bag_sold", value: 20 },
+      { key: "commission.production_per_bag", value: 150 },
+      { key: "commission.formula_per_bag", value: 50 },
+      { key: "vat.enabled", value: false },
+      { key: "vat.rate_percent", value: null },
+      { key: "finance.overhead_allocation_method", value: "monthly_expense_per_bag_produced" },
     ]);
 
     expect(settings).toEqual({
@@ -56,7 +61,38 @@ describe("mapSettingsRows", () => {
       auditorAccessDays: 30,
       commissionSellerPerBagSold: 25,
       commissionManagementPerBagSold: 20,
+      commissionProductionPerBag: 150,
+      commissionFormulaPerBag: 50,
+      vatEnabled: false,
+      vatRatePercent: null,
+      financeOverheadAllocationMethod: "monthly_expense_per_bag_produced",
     });
+  });
+
+  it("commission-per-bag-produced rates default to the approved 150 (production) and 50 (formula) when the rows are missing", () => {
+    const settings = mapSettingsRows([]);
+    expect(settings.commissionProductionPerBag).toBe(150);
+    expect(settings.commissionFormulaPerBag).toBe(50);
+  });
+
+  it("VAT defaults to off with no rate when the rows are missing", () => {
+    const settings = mapSettingsRows([]);
+    expect(settings.vatEnabled).toBe(false);
+    expect(settings.vatRatePercent).toBeNull();
+  });
+
+  it("reflects vat.enabled/vat.rate_percent once the company registers for VAT", () => {
+    const settings = mapSettingsRows([
+      { key: "vat.enabled", value: true },
+      { key: "vat.rate_percent", value: 15 },
+    ]);
+    expect(settings.vatEnabled).toBe(true);
+    expect(settings.vatRatePercent).toBe(15);
+  });
+
+  it("finance.overhead_allocation_method is null (not a guessed value) when the row is missing", () => {
+    const settings = mapSettingsRows([]);
+    expect(settings.financeOverheadAllocationMethod).toBeNull();
   });
 
   it("Phase 6 item 7: auditor.access_days defaults to the approved 30 when the row is missing", () => {

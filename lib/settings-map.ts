@@ -16,6 +16,11 @@ export interface AppSettings {
   auditorAccessDays: number;
   commissionSellerPerBagSold: number;
   commissionManagementPerBagSold: number;
+  commissionProductionPerBag: number;
+  commissionFormulaPerBag: number;
+  vatEnabled: boolean;
+  vatRatePercent: number | null;
+  financeOverheadAllocationMethod: string | null;
 }
 
 export interface SettingRow {
@@ -39,6 +44,10 @@ export function mapSettingsRows(rows: SettingRow[]): AppSettings {
     const v = byKey.get(key);
     return typeof v === "boolean" ? v : fallback;
   };
+  const str = (key: string, fallback: string | null) => {
+    const v = byKey.get(key);
+    return typeof v === "string" ? v : fallback;
+  };
 
   return {
     maxFailedAttempts: num("sign_in.max_failed_attempts", 3),
@@ -60,5 +69,10 @@ export function mapSettingsRows(rows: SettingRow[]): AppSettings {
     auditorAccessDays: num("auditor.access_days", 30),
     commissionSellerPerBagSold: num("commission.seller_per_bag_sold", 25),
     commissionManagementPerBagSold: num("commission.management_per_bag_sold", 20),
+    commissionProductionPerBag: num("commission.production_per_bag", 150),
+    commissionFormulaPerBag: num("commission.formula_per_bag", 50),
+    vatEnabled: bool("vat.enabled", false),
+    vatRatePercent: (byKey.get("vat.rate_percent") as number | null) ?? null,
+    financeOverheadAllocationMethod: str("finance.overhead_allocation_method", null),
   };
 }

@@ -485,13 +485,21 @@ test.describe("Main Admin", () => {
     // (strict-mode violation); the field's own label is exact.
     await expect(page.getByText("Fiscal year start month", { exact: true })).toBeVisible();
 
-    const numberInputs = page.locator('input[type="number"]');
+    // vat.rate_percent is excluded: it stays null (and so renders empty)
+    // until the company actually registers for VAT -- unlike fiscal year's
+    // start month/day, which are already answered (decision 52) by the
+    // time this spec runs against a fully-migrated dev project.
+    const numberInputs = page.locator('input[type="number"]:not([data-testid="vat-rate-percent"])');
     const count = await numberInputs.count();
     expect(count).toBeGreaterThan(0);
     for (let i = 0; i < count; i++) {
       const value = await numberInputs.nth(i).inputValue();
       expect(value).not.toBe("");
     }
+
+    await expect(page.getByText("Auditor access length (days)")).toBeVisible();
+    await expect(page.getByText("VAT enabled")).toBeVisible();
+    await expect(page.getByText("Overhead allocation method")).toBeVisible();
 
     await expect(page.getByRole("button", { name: "Save changes" })).toBeVisible();
   });

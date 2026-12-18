@@ -25,3 +25,13 @@ export function isValidAuditorEndDate(endDateIso: string, now: Date): boolean {
   if (Number.isNaN(end.getTime())) return false;
   return end.getTime() > now.getTime();
 }
+
+/**
+ * Settings screen: VAT can only be switched on once a real, positive rate
+ * is set -- a null or zero rate with vat.enabled = true would charge VAT
+ * at an undefined/zero rate everywhere a price is computed.
+ */
+export function isValidVatConfig(enabled: boolean, ratePercent: number | null): boolean {
+  if (!enabled) return true;
+  return ratePercent !== null && ratePercent > 0;
+}

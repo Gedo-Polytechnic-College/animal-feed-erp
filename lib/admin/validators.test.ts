@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canIssueCredentialTo, canDeactivateAccount, isValidAuditorEndDate } from "./validators";
+import { canIssueCredentialTo, canDeactivateAccount, isValidAuditorEndDate, isValidVatConfig } from "./validators";
 
 describe("canIssueCredentialTo", () => {
   it("C42: refuses when the target is the caller's own account", () => {
@@ -42,5 +42,26 @@ describe("isValidAuditorEndDate", () => {
 
   it("rejects a malformed date", () => {
     expect(isValidAuditorEndDate("not-a-date", now)).toBe(false);
+  });
+});
+
+describe("isValidVatConfig", () => {
+  it("allows VAT disabled regardless of the rate", () => {
+    expect(isValidVatConfig(false, null)).toBe(true);
+    expect(isValidVatConfig(false, 0)).toBe(true);
+    expect(isValidVatConfig(false, 15)).toBe(true);
+  });
+
+  it("rejects VAT enabled with no rate set", () => {
+    expect(isValidVatConfig(true, null)).toBe(false);
+  });
+
+  it("rejects VAT enabled with a zero or negative rate", () => {
+    expect(isValidVatConfig(true, 0)).toBe(false);
+    expect(isValidVatConfig(true, -5)).toBe(false);
+  });
+
+  it("allows VAT enabled with a positive rate", () => {
+    expect(isValidVatConfig(true, 15)).toBe(true);
   });
 });
