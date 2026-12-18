@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { resolveRouteGuardRedirect } from "@/lib/auth/route-guard";
 import type { UserRole } from "@/lib/supabase/types";
+import { supabaseCookieOptions } from "@/lib/supabase/cookie-options";
 
 /**
  * Next.js 16 renamed `middleware` to `proxy`. Runs on every request
@@ -16,6 +17,7 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      cookieOptions: supabaseCookieOptions(),
       cookies: {
         getAll() {
           return request.cookies.getAll();

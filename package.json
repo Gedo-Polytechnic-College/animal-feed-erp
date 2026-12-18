@@ -16,6 +16,7 @@
     "seed": "tsx scripts/seed-users.ts",
     "test:pgtap": "tsx scripts/run-pgtap-tests.ts",
     "prod:health-check": "tsx scripts/run-prod-health-check.ts",
+    "smoke:deploy": "tsx scripts/smoke-deploy.ts",
     "e2e": "playwright test",
     "e2e:main": "tsx scripts/run-e2e-main.ts",
     "e2e:idle": "playwright test --project=idle-timeout"
@@ -42,6 +43,7 @@
     "zod": "^4.1.13"
   },
   "devDependencies": {
+    "@netlify/plugin-nextjs": "5.16.12",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "^10.4.2",

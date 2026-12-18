@@ -14,6 +14,21 @@ describe("resolveRouteGuardRedirect", () => {
     }
   });
 
+  it("/health is reachable with no session at all (uptime monitors, the deploy smoke test)", () => {
+    expect(resolveRouteGuardRedirect({ pathname: "/health", authenticated: false })).toBeNull();
+  });
+
+  it("/health is reachable even for a signed-in, must-change-password account", () => {
+    expect(
+      resolveRouteGuardRedirect({
+        pathname: "/health",
+        authenticated: true,
+        role: "seller",
+        mustChangePassword: true,
+      }),
+    ).toBeNull();
+  });
+
   it("bounces an authenticated user away from sign-in/forgot-password to the dashboard", () => {
     for (const pathname of ["/sign-in", "/forgot-password"]) {
       expect(
