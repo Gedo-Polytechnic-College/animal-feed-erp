@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   daysInEthiopianMonth,
+  ETHIOPIAN_MONTH_NAMES_OM,
   formatEthiopianDate,
   isEthiopianLeapYear,
   toEthiopian,
@@ -106,4 +107,31 @@ describe("formatEthiopianDate", () => {
       "Sadaasa 24, 2019",
     );
   });
+});
+
+describe("ETHIOPIAN_MONTH_NAMES_OM", () => {
+  // The approved Afaan Oromoo names, month 1 through 13 -- catches any
+  // future accidental edit (e.g. a near-miss spelling) to this array.
+  const approved = [
+    "Fulbaana",
+    "Onkoloolessa",
+    "Sadaasa",
+    "Muddee",
+    "Amajjii",
+    "Guraandhala",
+    "Bitootessa",
+    "Ebla",
+    "Caamsaa",
+    "Waxabajjii",
+    "Adoolessa",
+    "Hagayya",
+    "Qaammee",
+  ];
+
+  it.each(approved.map((name, i) => [i + 1, name] as const))(
+    "month %i is %s",
+    (month, name) => {
+      expect(ETHIOPIAN_MONTH_NAMES_OM[month - 1]).toBe(name);
+    },
+  );
 });

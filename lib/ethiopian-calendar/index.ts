@@ -27,16 +27,16 @@ export const ETHIOPIAN_MONTH_NAMES_EN = [
 
 export const ETHIOPIAN_MONTH_NAMES_OM = [
   "Fulbaana",
-  "Onkololeessa",
+  "Onkoloolessa",
   "Sadaasa",
   "Muddee",
   "Amajjii",
   "Guraandhala",
-  "Bitooteessa",
-  "Elba",
+  "Bitootessa",
+  "Ebla",
   "Caamsaa",
   "Waxabajjii",
-  "Adooleessa",
+  "Adoolessa",
   "Hagayya",
   "Qaammee",
 ] as const;
