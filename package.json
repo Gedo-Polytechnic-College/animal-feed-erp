@@ -14,6 +14,7 @@
     "i18n:check": "tsx scripts/check-i18n-coverage.ts",
     "i18n:translation-doc": "tsx scripts/generate-translation-needed-doc.ts",
     "seed": "tsx scripts/seed-users.ts",
+    "dev:reset-password": "tsx scripts/dev-reset-password.ts",
     "test:pgtap": "tsx scripts/run-pgtap-tests.ts",
     "prod:health-check": "tsx scripts/run-prod-health-check.ts",
     "smoke:deploy": "tsx scripts/smoke-deploy.ts",
@@ -43,7 +44,6 @@
     "zod": "^4.1.13"
   },
   "devDependencies": {
-    "@netlify/plugin-nextjs": "5.16.12",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "^10.4.2",

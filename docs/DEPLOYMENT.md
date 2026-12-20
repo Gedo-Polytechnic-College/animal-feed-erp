@@ -11,129 +11,90 @@ Supabase CLI's own output is **not** our real production, which does not
 exist yet).
 
 Every step below marked **owner step** requires the account owner's
-direct involvement (a Netlify account, a billing decision, a production
+direct involvement (a Render account, a billing decision, a production
 Supabase project) — an assistant should document these, never perform them
 unsupervised.
 
-## 1. Known risk: proxy.ts packaging on Netlify
+## 1. Render setup (owner step)
 
-Netlify's Next.js Runtime (the `@netlify/plugin-nextjs` build plugin,
-pinned in `package.json`'s `devDependencies` rather than left to
-auto-update — Netlify's own advice is not to pin, but this app deliberately
-overrides that) has an **open, unresolved bug**:
-[opennextjs-netlify#3575](https://github.com/opennextjs/opennextjs-netlify/issues/3575) —
-Next.js 16's `proxy.ts` (the renamed `middleware.ts`, which is how this
-app enforces sign-in and role-based route access — spec section 6, layer 2
-of 3) can fail to package correctly for Netlify's Edge Functions. As of
-the last update to this doc, two users reported their own workarounds
-(webpack instead of Turbopack; downgrading to Next.js 16.2.12) **still
-failed**, just differently — there is no version confirmed to fix this.
+Render runs this app as an ordinary persistent Node process (`next start`)
+— no serverless/edge split, so `proxy.ts` (the renamed `middleware.ts`,
+how this app enforces sign-in and role-based route access — spec section
+6, layer 2 of 3) works unchanged. This was confirmed by an actual test
+deploy, not assumed from docs alone — see section 8 for the hosts where
+that assumption *didn't* hold.
 
-**This is why the deploy process below never treats a successful build as
-proof the app actually works.** `scripts/smoke-deploy.ts` is the real
-gate: it checks, against a real deployed URL, that an unauthenticated
-visit to a protected page still redirects to `/sign-in` (proof the
-proxy/route-guard is actually running, not silently skipped by a packaging
-failure) and that `/health` responds correctly. Every deploy — Preview or
-production — must pass it before being trusted.
+1. Create a Render account (or use the existing one). From the dashboard,
+   **New +** → **Blueprint**, and connect the
+   `Gedo-Polytechnic-College/animal-feed-erp` GitHub repo.
+2. The first time, GitHub will ask an **org owner or admin** to approve
+   Render's GitHub App for this org/repo — a GitHub-side click, not
+   something `render.yaml` controls.
+3. Render reads `render.yaml` from the connected branch and proposes one
+   Web Service, `feed-erp` (Free plan, Frankfurt region — the closest of
+   Render's five regions to Ethiopia; it cannot be changed after creation).
+4. `render.yaml` lists 4 env vars as `sync: false`. Render prompts for
+   their real values once, during Blueprint approval — typed directly into
+   Render's own dashboard, never into a terminal, a file, or this
+   assistant. See section 5 for which value goes where.
+5. `NEXT_PUBLIC_SITE_URL` isn't known until the service exists (the name
+   can get a random suffix if `feed-erp` is taken). Enter a placeholder at
+   creation, then once the service is **Live**, copy its real URL from the
+   dashboard, edit `NEXT_PUBLIC_SITE_URL` on the service's Environment tab
+   to that real value, and save — Render redeploys automatically.
+6. **Reading logs**: the service's **Logs** tab in the dashboard, live and
+   searchable — this is where a failed build or runtime error shows up.
+7. **Manual Deploy**: the service's **Manual Deploy** button redeploys the
+   latest commit on demand, or lets you pick an earlier commit — this is
+   also the rollback mechanism (section 7).
+8. The Blueprint was first created against the `feat/render-test` branch,
+   since `render.yaml` didn't exist on `main` until this change merged.
+   **Once this merges, switch the Blueprint's connected branch to `main`**
+   in the service's Settings tab — an owner step, not something this repo
+   can do for itself.
 
-If the smoke test (or the build itself) fails because of this issue, do
-not attempt to patch around it unsupervised — stop and report back. The
-one prepared-but-inert fallback is reverting `proxy.ts` to the pre-Next-16
-`middleware.ts` convention it was renamed from; this has not been done
-(the bug may not affect this app's exact setup, and doing it pre-emptively
-would be fixing a problem that might not exist), but it's the first thing
-to try if the smoke test fails on this specific symptom.
+## 2. Free vs. paid instance
 
-## 2. Netlify setup (owner step)
+- **Free** (current): spins down after 15 min idle, ~1 min cold start to
+  wake, 512 MB RAM, ephemeral disk (nothing persisted between restarts).
+  Render's own docs say not to use it for production traffic — fine for
+  this DEV-connected test, not fine once real users depend on it.
+- **Paid** (`0.5c-512mb`, ~$7/mo, **pending company approval**): always on,
+  no spin-down, same 512 MB RAM. Changing from Free to this is a dashboard
+  setting on the existing service (Settings → Instance Type) — no code or
+  `render.yaml` change needed; `render.yaml`'s `plan: free` only sets the
+  *default* for a brand-new Blueprint deploy, not an existing service.
 
-1. Create a Netlify account (or use the existing one) and a new site,
-   connected to `Gedo-Polytechnic-College/animal-feed-erp`.
-2. Build settings: `netlify.toml` in the repo root already sets the build
-   command, Node version (22.x — matches the version pinned in
-   `.github/workflows/*.yml`'s CI; Node 20 reaches end-of-life April 2026
-   and Next 16's own stated minimum, 20.9.0, is well under this anyway),
-   and the `@netlify/plugin-nextjs` plugin — nothing to configure manually
-   here.
-3. **Turn off auto-publishing** (Site configuration → Build & deploy →
-   Continuous deployment, or the site's Deploys list → "Lock to stop auto
-   publishing"). This is a site-dashboard setting, not something
-   `netlify.toml` controls. With it off, every push still builds a deploy,
-   but none of them reach the production URL until someone explicitly
-   clicks "Publish deploy" — see section 5 (reduction #2 from the credit
-   plan: deploy *previews* are free; only a *published* production deploy
-   costs credits).
-4. Set the Production-scoped environment variables from
-   `.env.production.example` (Site configuration → Environment variables →
-   scope to the Production deploy context, never Preview/Branch — those
-   must keep pointing at DEV). **Do not set these until the real
-   production Supabase project exists (section 6) and you've approved it.**
-5. **First deploy must be a free Deploy Preview connected to DEV**
-   (`ipycqsamyzfhtiwdcrfh`), not production — e.g. push this branch and let
-   Netlify build its Deploy Preview, or open a PR. Run:
-   ```
-   npm run smoke:deploy -- <deploy-preview-url>
-   ```
-   This is exactly where the section 1 risk gets caught, against a
-   throwaway URL, before anything touches production.
-6. Only after that smoke test passes, and only once the real production
-   Supabase project exists and its env vars are set (section 6): publish a
-   deploy to production and re-run `npm run smoke:deploy -- <production-url>`
-   against it too.
+## 3. How every deploy is verified
 
-## 3. Credit monitoring (Free plan, 300 credits/month, hard limit)
+A successful build is never treated as proof the app actually works end
+to end. `scripts/smoke-deploy.ts` is the real gate — it checks, against a
+real deployed URL, that an unauthenticated visit to a protected page
+still redirects to `/sign-in` (proof the proxy/route-guard is actually
+running) and that `/health` responds correctly with no secret-like
+content. Run it against every new deploy:
+```
+npm run smoke:deploy -- <deploy-url>
+```
+Beyond the automated check, do these 4 manual checks by hand once per
+deploy (all 4 passed on the first Render test, confirmed from Ethiopia
+without a VPN):
+1. The sign-in page loads.
+2. `/health` returns 200.
+3. Visiting `/dashboard` while signed out redirects to sign-in.
+4. Signed in as a non-admin role (e.g. Seller), opening a restricted page
+   directly (e.g. Settings) shows "Access denied."
 
-- **Where to check the balance**: Netlify team dashboard → Usage & billing
-  → Credit balance.
-- **Automatic emails**: Netlify sends a usage update email and in-app
-  notification at 50%, 75%, and 100% of the monthly allotment automatically
-  — no settings page to add recipients or change the thresholds was found
-  in the docs; if the billing email needs to change, do that in the
-  team's billing settings.
-- **Our own rule, not a Netlify feature**: if usage passes 220 credits
-  (≈73%) by day 20 of the billing month, report it back rather than
-  waiting for Netlify's own 75%/100% emails — a credit-exhausted site goes
-  fully down ("Site not available" on every URL) until the next monthly
-  reset, with no auto-recharge option on the Free plan.
-- **If usage is trending high**: the ranked reduction list from the credit
-  plan is the first thing to revisit (below) before considering the
-  Personal plan ($9/mo, 1,000 credits) — that decision is the owner's.
-
-## 4. Reductions applied / deferred
-
-Applied now:
-- **#2 manual production publish** — auto-publishing is off (section 2.3);
-  every push still builds, but only a deliberately-published deploy
-  reaches production and costs the 15-credit deploy charge.
-- **#4 no polling** — confirmed none exists anywhere in the app. If any
-  auto-refresh is ever added, it must be gated on tab visibility
-  (`document.visibilityState`) and a long interval, not a bare
-  `setInterval`.
-- **#5 no image optimization** — `next/image` is not used anywhere today;
-  keep it that way, or if it's ever introduced, confirm Netlify's Image
-  CDN billing (undocumented as of this writing) before relying on it.
-
-**Deliberately not done** (no behavior change, pending real usage data —
-revisit only if month-1 usage is trending toward the High scenario):
-- **#1** forcing `proxy.ts` to run as a free Edge Function rather than
-  billed compute.
-- **#3** paginating large tables to shrink average response size.
-
-## 5. How to publish an update
+## 4. How to publish an update
 
 1. Push a branch, open/merge a PR as usual — CI (`db-and-e2e-checks.yml`)
    must be green before merging, same as always.
-2. Merging to `main` makes Netlify build a new deploy automatically, but
-   (auto-publish is off) it does **not** reach the production URL yet.
-   Netlify gives every deploy, published or not, its own unique preview
-   URL in the Deploys list.
-3. Run `npm run smoke:deploy -- <that deploy's own URL>` against it.
-4. Only if it passes: click "Publish deploy" in the Netlify dashboard (or
-   `netlify deploy --prod` via the CLI) to promote it to the production
-   domain. Re-run the smoke test against the production URL itself as a
-   final confirmation.
+2. Merging to `main` makes Render build and deploy automatically (the
+   Blueprint's connected branch auto-deploys on every push to it).
+3. Run `npm run smoke:deploy -- <site-url>` against the result, plus the 4
+   manual checks (section 3), before trusting the deploy.
 
-## 6. Production Supabase setup (owner step — requires owner approval)
+## 5. Production Supabase setup (owner step — requires owner approval)
 
 The real production Supabase project does not exist yet. Every command
 below is written for when it does; do not run any of it before that
@@ -175,7 +136,7 @@ approval, and never against the DEV project (`ipycqsamyzfhtiwdcrfh`).
    pgtap absent, and the applied migration count matches the repo exactly.
    **Never** run `npm run test:pgtap` against this project.
 5. **Auth settings** (Supabase dashboard → Authentication):
-   - **Site URL**: the Netlify production domain.
+   - **Site URL**: the Render production domain.
    - **Redirect URLs**: add `<site-url>/reset-password` — the only
      redirect this app uses (confirmed against `lib/auth/actions.ts`'s
      `resetPasswordForEmail` call, the only place one is built).
@@ -197,57 +158,59 @@ approval, and never against the DEV project (`ipycqsamyzfhtiwdcrfh`).
   needed, that's a separate cost the owner would need to approve first —
   do not enable it unsupervised.
 
-## 7. Environment variables
+## 6. Environment variables
 
 **Public — safe in the client bundle:**
 | Variable | Notes |
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Production project's URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Production project's anon key — safe by RLS design |
-| `NEXT_PUBLIC_SITE_URL` | The Netlify production domain |
+| `NEXT_PUBLIC_SITE_URL` | The Render production domain |
 
-**Secret, server-only — set on Netlify, Production scope only:**
+**Secret, server-only — set on Render, as `sync: false` in `render.yaml`:**
 | Variable | Notes |
 |---|---|
 | `SUPABASE_SERVICE_ROLE_KEY` | Used by Server Actions and `lib/supabase/admin.ts`. Never prefix with `NEXT_PUBLIC_`. |
 
-**Secret, local/CI only — never needed as a Netlify env var for the running app:**
+**Secret, local/CI only — never needed as a Render env var for the running app:**
 | Variable | Notes |
 |---|---|
 | `SUPABASE_DB_HOST` / `SUPABASE_DB_PORT` / `SUPABASE_DB_USER` / `SUPABASE_DB_PASSWORD` | Only used by ad-hoc scripts, `npm run test:pgtap` (DEV/CI only — never production), and `npm run prod:health-check` (the one of these actually meant to run against production) |
 | `SEED_USER1_EMAIL` … `SEED_USER6_EMAIL` | Only read once, by `npm run seed` |
-| `PRODUCTION_PROJECT_REF` | Only read once, by `npm run seed`, as the safety check in section 6.3 |
+| `PRODUCTION_PROJECT_REF` | Only read once, by `npm run seed`, as the safety check in section 5.3 |
 
 **e2e-only — never needed in any deployed environment:**
 | Variable | Notes |
 |---|---|
 | `E2E_SELLER_PASSWORD`, `E2E_PRODUCTION_PASSWORD`, `E2E_FORMULA_PASSWORD`, `E2E_MANAGEMENT_PASSWORD`, `E2E_MAINADMIN_PASSWORD`, `E2E_LOCKOUT_PASSWORD`, `E2E_AUDITOR_PASSWORD`, `E2E_SKIP_GLOBAL_SETUP` | Playwright suite only |
 
-## 8. First-day checklist
+## 7. First-day checklist
 
-1. Create the production Supabase project (section 6).
+1. Create the production Supabase project (section 5).
 2. Push all migrations, seed the 6 real accounts, run `prod:health-check`
    — confirm all 6 checks are clean.
 3. Securely distribute temporary passwords to the 6 real people,
    out-of-band — placeholder emails mean delivery can't be relied on.
-4. Deploy to Netlify as a Deploy Preview against DEV first, smoke-test it
-   (section 2.5), then publish to production with the real env vars set
-   and smoke-test that too (section 2.6).
-5. Smoke-test sign-in and the forced-password-change flow for each of the
+   `npm run dev:reset-password` is DEV-only; there is no equivalent
+   production script by design (see section 5's seed step instead).
+4. Switch the Render Blueprint's connected branch to `main` (section 1.8)
+   and move the service to the paid instance (section 2) if approved.
+5. Re-run the smoke test and the 4 manual checks (section 3) against the
+   real production URL with the real env vars set.
+6. Smoke-test sign-in and the forced-password-change flow for each of the
    6 roles, by hand.
-6. Confirm the Auditor account (`user_no` 6) was seeded but is
+7. Confirm the Auditor account (`user_no` 6) was seeded but is
    **inactive** — Main Admin must explicitly activate it with an end date.
-7. Confirm the Pro plan's included daily backups are active (no PITR —
-   not approved, costs extra beyond the $25/mo Pro plan; see section 6's
+8. Confirm the Pro plan's included daily backups are active (no PITR —
+   not approved, costs extra beyond the $25/mo Pro plan; see section 5's
    "Optional paid add-ons" note).
-8. Check the Netlify credit balance once real usage starts (section 3).
 
-## 9. Rollback plan
+## 8. Rollback plan
 
-**Application code**: Netlify keeps every past deploy; publishing any
-previous deploy from the Deploys list (or `netlify deploy --prod` against
-its deploy ID) is an instant rollback — the same mechanism used for
-ordinary publishing (section 5), just pointed at an older deploy.
+**Application code**: Render keeps every past deploy. Redeploying an
+earlier commit from the service's **Manual Deploy** menu (section 1.7)
+is an instant rollback. A `git revert` + push works too, but is slower
+since it goes through a fresh build.
 
 **Database migrations: there is no "undo."** This project has no
 down-migrations — every migration in `supabase/migrations/` only ever
@@ -258,18 +221,37 @@ one that shipped.
 The only real recovery path for a genuinely broken migration (one that
 corrupted or lost data) is restoring from the Pro plan's included daily
 backup — to the nearest daily snapshot, not a precise point in time, since
-PITR is not approved (section 6's "Optional paid add-ons" note). If that
+PITR is not approved (section 5's "Optional paid add-ons" note). If that
 granularity ever proves too coarse for an actual incident, enabling PITR
 is a cost decision for the owner to make at that point, not a default to
 reach for here.
 
-## Appendix: Vercel
+## 9. Rejected hosts and why
 
-Netlify is the chosen host (the company's one paid cost is Supabase Pro;
-Netlify's Free plan covers hosting — see the credit estimate in this
-project's planning notes). Vercel remains a viable alternative if Netlify
-ever stops working out: `next build` needs no custom config for it beyond
-what's already in `next.config.ts`, and `lib/supabase/admin.ts`'s
-`server-only` import already guarantees the service-role key can't leak
-into a client bundle on any host. No Vercel-specific setup is documented
-here beyond that — revisit only if the Netlify path is abandoned.
+Render is the chosen host after testing/evaluating these alternatives,
+in order:
+
+- **Vercel Hobby**: the free Hobby plan is restricted to non-commercial
+  personal use; commercial use requires Pro (~$20/month per member). The
+  company approved only Supabase Pro ($25/mo) plus the minimum necessary
+  hosting cost, and Render's paid instance (~$7/mo, section 2) is
+  cheaper. Reachability from Ethiopia was never tested, since the pricing
+  terms alone ruled it out.
+- **Factory PC** (self-hosting on a local Windows PC, optionally exposed
+  via Cloudflare Tunnel): rejected because the company needs the system
+  reachable from anywhere at all times; a local PC goes down for everyone
+  during a factory power or internet outage, and would need its own UPS
+  and constant on-site care that no one is staffed to provide.
+- **Netlify**: fully built and tested (the config lived in this repo for
+  a time) before `*.netlify.app` proved unreachable from Ethiopian ISPs
+  without a VPN (`ERR_CONNECTION_TIMED_OUT`, confirmed reachable only
+  with a VPN) — matching documented ISP blocks of the same Netlify edge
+  IPs. A custom domain wouldn't have fixed this, since the block is on
+  the edge IPs themselves, not the hostname.
+- **Cloudflare Workers**: never built. The official OpenNext Cloudflare
+  adapter does not support Node-runtime middleware, and Next.js 16's
+  `proxy.ts` (which this app's auth depends on) requires exactly that —
+  confirmed permanent by the adapter's own maintainer, not a pending bug.
+  The only workaround would have meant reverting security-critical auth
+  code to the deprecated, Edge-only `middleware.ts` convention, which was
+  explicitly rejected rather than done for hosting convenience.

@@ -1,9 +1,10 @@
 /**
- * Automated smoke test for a deployed URL (a Netlify Deploy Preview or
+ * Automated smoke test for a deployed URL (a Render preview deploy or
  * production) -- no sign-in, no cookies, no Supabase access of its own.
- * Checks that the things CI's disposable stack can't check (the real
- * Netlify Next.js Runtime packaging of proxy.ts -- see the opennextjs-netlify
- * #3575 note in DEPLOYMENT.md) actually work once deployed:
+ * Checks that the things CI's disposable stack can't check (that the
+ * real deployed build of proxy.ts actually runs -- see
+ * docs/DEPLOYMENT.md's "Rejected hosts and why" section for why this
+ * isn't a given on every host) actually work once deployed:
  *
  *   1. An unauthenticated visit to a protected page redirects to /sign-in
  *      -- proof the proxy/route-guard is actually running on this deploy,
@@ -35,7 +36,7 @@ async function main() {
     console.error(
       `FAIL unauthenticated ${PROTECTED_PATH} did not redirect to /sign-in ` +
         `(status ${protectedResponse.status}, location ${protectedResponse.headers.get("location")}) -- ` +
-        "the proxy/route-guard may not be running on this deploy (see opennextjs-netlify #3575 in DEPLOYMENT.md)",
+        "the proxy/route-guard may not be running on this deploy (see docs/DEPLOYMENT.md's \"Rejected hosts and why\" section)",
     );
   }
 

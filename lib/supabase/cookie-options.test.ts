@@ -6,7 +6,7 @@ describe("supabaseCookieOptions", () => {
     vi.unstubAllEnvs();
   });
 
-  it("marks cookies Secure in production (Netlify is always HTTPS)", () => {
+  it("marks cookies Secure in production (the host is always HTTPS)", () => {
     vi.stubEnv("NODE_ENV", "production");
     expect(supabaseCookieOptions()).toEqual({ secure: true });
   });
