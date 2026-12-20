@@ -68,9 +68,10 @@ export async function issueTemporaryCredential(
 
   // Supabase Auth revokes the user's existing refresh tokens when the
   // admin API changes their password, which is how existing sessions end.
+  const expiresAt = new Date(Date.now() + settings.temporaryCredentialExpiryMinutes * 60_000);
   const { error: flagError } = await admin
     .from("profiles")
-    .update({ must_change_password: true })
+    .update({ must_change_password: true, temporary_credential_expires_at: expiresAt.toISOString() })
     .eq("id", targetProfileId);
   if (flagError) {
     return { error: flagError.message };

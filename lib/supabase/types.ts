@@ -56,6 +56,8 @@ export type Profile = {
   language: AppLanguage;
   active: boolean;
   must_change_password: boolean;
+  /** Set when a temporary credential is issued (MM-25); signIn() blocks sign-in once this passes. */
+  temporary_credential_expires_at: string | null;
   failed_attempts: number;
   locked_until: string | null;
   last_sign_in_at: string | null;

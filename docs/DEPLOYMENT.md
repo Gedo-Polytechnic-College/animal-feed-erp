@@ -21,7 +21,7 @@ Render runs this app as an ordinary persistent Node process (`next start`)
 — no serverless/edge split, so `proxy.ts` (the renamed `middleware.ts`,
 how this app enforces sign-in and role-based route access — spec section
 6, layer 2 of 3) works unchanged. This was confirmed by an actual test
-deploy, not assumed from docs alone — see section 8 for the hosts where
+deploy, not assumed from docs alone — see section 10 for the hosts where
 that assumption *didn't* hold.
 
 1. Create a Render account (or use the existing one). From the dashboard,
@@ -46,7 +46,7 @@ that assumption *didn't* hold.
    searchable — this is where a failed build or runtime error shows up.
 7. **Manual Deploy**: the service's **Manual Deploy** button redeploys the
    latest commit on demand, or lets you pick an earlier commit — this is
-   also the rollback mechanism (section 7).
+   also the rollback mechanism (section 9).
 8. The Blueprint was first created against the `feat/render-test` branch,
    since `render.yaml` didn't exist on `main` until this change merged.
    **Once this merges, switch the Blueprint's connected branch to `main`**
@@ -158,7 +158,51 @@ approval, and never against the DEV project (`ipycqsamyzfhtiwdcrfh`).
   needed, that's a separate cost the owner would need to approve first —
   do not enable it unsupervised.
 
-## 6. Environment variables
+## 6. Main Admin lockout recovery (owner/developer only)
+
+Main Admin (role `main_admin`) can issue anyone else a temporary
+credential (MM-25), but can never issue one to itself (C42 — deliberate,
+no self-service path for this account), and no other role has this
+power. If the Main Admin's password and every signed-in session are both
+lost, nothing inside the app can recover it.
+
+**`npm run admin:recover-main-admin`** is the fallback (owner/developer
+only, run from a trusted machine with `.env.local` or the right env vars
+set — never commit or type the service-role key anywhere else):
+
+1. Looks up the one `main_admin` account automatically — it never lets
+   you target any other role.
+2. If `NEXT_PUBLIC_SUPABASE_URL` points at anything other than the DEV
+   project (`ipycqsamyzfhtiwdcrfh`), it stops and requires you to type
+   the exact project ref back, plus a fixed confirmation phrase it shows
+   you — never just a flag — before touching anything. Deliberately
+   slow: a locked-out Main Admin is urgent, but running this against the
+   wrong project by mistake would be worse.
+3. Asks for a reason (required), then asks for a new password twice,
+   with hidden (unechoed) input — never printed, logged, or written to
+   disk by this script.
+4. Treats that password as temporary, not final: sets
+   `must_change_password = true` and the same expiry MM-25 uses
+   (`settings.temporary_credential.expiry_minutes`), so the real Main
+   Admin must still choose their own password at their next sign-in.
+5. Writes the same audit row MM-25 writes, with `acted_as` recorded as
+   `"operator (admin-recover-main-admin.ts)"` — there's no Main Admin
+   session to attribute it to (the reason this script exists), but the
+   recovery itself is never invisible in the audit log.
+
+**Last resort, if this script can't be run** (no access to a machine with
+the repo and the service-role key): the Supabase dashboard's
+Authentication → Users page. Checked against Supabase's own docs: they
+confirm an admin can delete a user there, and that setting a password
+programmatically is an Admin API capability (`updateUserById`) — but they
+do **not** document a dashboard button that lets an admin type a new
+password directly for an existing user. Treat that as unverified, not a
+confirmed capability — check the live dashboard yourself before relying
+on it. The Admin API is the same mechanism the script above already uses,
+so if the dashboard doesn't offer direct password-setting, the script is
+the real fallback, not the dashboard UI.
+
+## 7. Environment variables
 
 **Public — safe in the client bundle:**
 | Variable | Notes |
@@ -184,7 +228,7 @@ approval, and never against the DEV project (`ipycqsamyzfhtiwdcrfh`).
 |---|---|
 | `E2E_SELLER_PASSWORD`, `E2E_PRODUCTION_PASSWORD`, `E2E_FORMULA_PASSWORD`, `E2E_MANAGEMENT_PASSWORD`, `E2E_MAINADMIN_PASSWORD`, `E2E_LOCKOUT_PASSWORD`, `E2E_AUDITOR_PASSWORD`, `E2E_SKIP_GLOBAL_SETUP` | Playwright suite only |
 
-## 7. First-day checklist
+## 8. First-day checklist
 
 1. Create the production Supabase project (section 5).
 2. Push all migrations, seed the 6 real accounts, run `prod:health-check`
@@ -205,7 +249,7 @@ approval, and never against the DEV project (`ipycqsamyzfhtiwdcrfh`).
    not approved, costs extra beyond the $25/mo Pro plan; see section 5's
    "Optional paid add-ons" note).
 
-## 8. Rollback plan
+## 9. Rollback plan
 
 **Application code**: Render keeps every past deploy. Redeploying an
 earlier commit from the service's **Manual Deploy** menu (section 1.7)
@@ -226,7 +270,7 @@ granularity ever proves too coarse for an actual incident, enabling PITR
 is a cost decision for the owner to make at that point, not a default to
 reach for here.
 
-## 9. Rejected hosts and why
+## 10. Rejected hosts and why
 
 Render is the chosen host after testing/evaluating these alternatives,
 in order:

@@ -16,6 +16,7 @@
 import { createInterface } from "node:readline/promises";
 import { createClient } from "@supabase/supabase-js";
 import { validatePassword, type PasswordPolicy } from "../lib/auth/validators";
+import { readHidden } from "./lib/hidden-input";
 
 const DEV_PROJECT_REF = "ipycqsamyzfhtiwdcrfh";
 
@@ -50,50 +51,6 @@ if (!process.stdin.isTTY || !process.stdout.isTTY) {
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
-
-/** Reads a line from stdin without echoing it to the terminal. */
-function readHidden(promptText: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    process.stdout.write(promptText);
-    const stdin = process.stdin;
-    const wasRaw = stdin.isRaw;
-    stdin.setRawMode(true);
-    stdin.resume();
-    stdin.setEncoding("utf8");
-    let input = "";
-
-    const cleanup = () => {
-      stdin.setRawMode(wasRaw ?? false);
-      stdin.pause();
-      stdin.removeListener("data", onData);
-    };
-
-    function onData(chunk: string) {
-      switch (chunk) {
-        case "\n":
-        case "\r":
-          cleanup();
-          process.stdout.write("\n");
-          resolve(input);
-          break;
-        case "\u0003": // Ctrl-C
-          cleanup();
-          process.stdout.write("\n");
-          reject(new Error("Cancelled."));
-          break;
-        case "\u007f": // backspace
-        case "\b":
-          input = input.slice(0, -1);
-          break;
-        default:
-          input += chunk;
-          break;
-      }
-    }
-
-    stdin.on("data", onData);
-  });
-}
 
 async function main() {
   const { data: profiles, error: listError } = await admin

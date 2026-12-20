@@ -35,3 +35,24 @@ export function isValidVatConfig(enabled: boolean, ratePercent: number | null): 
   if (!enabled) return true;
   return ratePercent !== null && ratePercent > 0;
 }
+
+/** scripts/admin-recover-main-admin.ts: refuses to target anything but the Main Admin role. */
+export function isMainAdminRole(role: string): boolean {
+  return role === "main_admin";
+}
+
+/**
+ * scripts/admin-recover-main-admin.ts: for any project ref other than the
+ * known DEV one, require the operator to retype the exact ref and a fixed
+ * confirmation phrase -- never just a --yes flag -- before the script
+ * touches anything outside DEV.
+ */
+export const NON_DEV_CONFIRMATION_PHRASE = "I understand this changes a non-DEV project";
+
+export function isNonDevConfirmed(input: {
+  typedRef: string;
+  typedPhrase: string;
+  actualRef: string;
+}): boolean {
+  return input.typedRef.trim() === input.actualRef && input.typedPhrase.trim() === NON_DEV_CONFIRMATION_PHRASE;
+}

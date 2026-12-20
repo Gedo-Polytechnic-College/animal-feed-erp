@@ -15,6 +15,7 @@
     "i18n:translation-doc": "tsx scripts/generate-translation-needed-doc.ts",
     "seed": "tsx scripts/seed-users.ts",
     "dev:reset-password": "tsx scripts/dev-reset-password.ts",
+    "admin:recover-main-admin": "tsx scripts/admin-recover-main-admin.ts",
     "test:pgtap": "tsx scripts/run-pgtap-tests.ts",
     "prod:health-check": "tsx scripts/run-prod-health-check.ts",
     "smoke:deploy": "tsx scripts/smoke-deploy.ts",

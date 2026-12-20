@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { canIssueCredentialTo, canDeactivateAccount, isValidAuditorEndDate, isValidVatConfig } from "./validators";
+import {
+  canIssueCredentialTo,
+  canDeactivateAccount,
+  isValidAuditorEndDate,
+  isValidVatConfig,
+  isMainAdminRole,
+  isNonDevConfirmed,
+  NON_DEV_CONFIRMATION_PHRASE,
+} from "./validators";
 
 describe("canIssueCredentialTo", () => {
   it("C42: refuses when the target is the caller's own account", () => {
@@ -63,5 +71,53 @@ describe("isValidVatConfig", () => {
 
   it("allows VAT enabled with a positive rate", () => {
     expect(isValidVatConfig(true, 15)).toBe(true);
+  });
+});
+
+describe("isMainAdminRole", () => {
+  it("accepts main_admin", () => {
+    expect(isMainAdminRole("main_admin")).toBe(true);
+  });
+
+  it("refuses every other role", () => {
+    expect(isMainAdminRole("seller")).toBe(false);
+    expect(isMainAdminRole("production")).toBe(false);
+    expect(isMainAdminRole("formula")).toBe(false);
+    expect(isMainAdminRole("management")).toBe(false);
+    expect(isMainAdminRole("auditor")).toBe(false);
+  });
+});
+
+describe("isNonDevConfirmed", () => {
+  const actualRef = "abcprodref123";
+
+  it("confirms when the ref and phrase both match exactly", () => {
+    expect(
+      isNonDevConfirmed({ typedRef: actualRef, typedPhrase: NON_DEV_CONFIRMATION_PHRASE, actualRef }),
+    ).toBe(true);
+  });
+
+  it("refuses a mistyped ref", () => {
+    expect(
+      isNonDevConfirmed({ typedRef: "wrong-ref", typedPhrase: NON_DEV_CONFIRMATION_PHRASE, actualRef }),
+    ).toBe(false);
+  });
+
+  it("refuses a mistyped confirmation phrase", () => {
+    expect(isNonDevConfirmed({ typedRef: actualRef, typedPhrase: "yes", actualRef })).toBe(false);
+  });
+
+  it("refuses a close-but-not-exact phrase", () => {
+    expect(
+      isNonDevConfirmed({
+        typedRef: actualRef,
+        typedPhrase: NON_DEV_CONFIRMATION_PHRASE.toLowerCase(),
+        actualRef,
+      }),
+    ).toBe(false);
+  });
+
+  it("refuses both missing", () => {
+    expect(isNonDevConfirmed({ typedRef: "", typedPhrase: "", actualRef })).toBe(false);
   });
 });

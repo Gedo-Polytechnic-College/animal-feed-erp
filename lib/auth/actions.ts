@@ -14,6 +14,7 @@ import {
   signInSchema,
 } from "./validators";
 import { resolveSignInRedirect } from "./sign-in-redirect";
+import { isCredentialExpired } from "./credential-expiry";
 
 export interface ActionError {
   error: string;
@@ -99,9 +100,22 @@ export async function signIn(input: {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("must_change_password, language")
+    .select("must_change_password, temporary_credential_expires_at, language")
     .eq("id", lookup.profile_id)
     .single();
+
+  // A temporary credential (MM-25 or the main_admin recovery script) is
+  // only valid until settings.temporary_credential.expiry_minutes after
+  // issuance -- block sign-in here, before any redirect, rather than
+  // letting an expired-but-unchanged password keep working forever.
+  if (profile?.must_change_password && isCredentialExpired(profile.temporary_credential_expires_at, new Date())) {
+    await admin.rpc("log_sign_in_event", {
+      p_profile_id: lookup.profile_id,
+      p_action: "credential_expired",
+    });
+    await supabase.auth.signOut();
+    return { error: t("app.temporaryCredentialExpired") };
+  }
 
   await admin.rpc("log_sign_in_event", {
     p_profile_id: lookup.profile_id,
@@ -162,7 +176,10 @@ export async function resetPassword(input: {
     return { error: updateError.message };
   }
 
-  await supabase.from("profiles").update({ must_change_password: false }).eq("id", auth.user.id);
+  await supabase
+    .from("profiles")
+    .update({ must_change_password: false, temporary_credential_expires_at: null })
+    .eq("id", auth.user.id);
   await supabase.rpc("log_profile_audit", {
     p_action: "password_changed",
     p_record_id: auth.user.id,
