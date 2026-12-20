@@ -58,6 +58,10 @@ export type Profile = {
   must_change_password: boolean;
   /** Set when a temporary credential is issued (MM-25); signIn() blocks sign-in once this passes. */
   temporary_credential_expires_at: string | null;
+  /** Set by requestStaffEmailChange right before sending the verification link; cleared once confirmed. */
+  pending_email_change_requested_by: string | null;
+  /** The reason main_admin gave for a staff email change; cleared once confirmed. */
+  pending_email_change_reason: string | null;
   failed_attempts: number;
   locked_until: string | null;
   last_sign_in_at: string | null;

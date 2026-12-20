@@ -1,0 +1,74 @@
+import { NextResponse } from "next/server";
+import type { EmailOtpType } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { resolveConfirmRedirect } from "@/lib/auth/safe-redirect";
+
+/**
+ * Shared landing page for every Supabase Auth email link: password
+ * recovery (SH-02) and both email-change paths (self-service and
+ * main_admin-initiated -- lib/profile/actions.ts, lib/admin/actions.ts).
+ * Supabase's own recovery/email-change email templates must be set to
+ * link here with token_hash/type/next (docs/DEPLOYMENT.md), not the
+ * default confirmation-URL form -- this route is what actually calls
+ * verifyOtp to apply the change; nothing else in the app does.
+ */
+export async function GET(request: Request) {
+  const { searchParams, origin } = new URL(request.url);
+  const tokenHash = searchParams.get("token_hash");
+  const type = searchParams.get("type") as EmailOtpType | null;
+  const next = resolveConfirmRedirect(searchParams.get("next"));
+
+  if (!tokenHash || !type) {
+    return NextResponse.redirect(`${origin}/sign-in`);
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+  if (error || !data.user) {
+    return NextResponse.redirect(`${origin}/sign-in`);
+  }
+
+  if (type === "email_change") {
+    await recordEmailChangeConfirmed(data.user.id);
+  }
+
+  return NextResponse.redirect(`${origin}${next}`);
+}
+
+/**
+ * profiles.email/email_status are already synced by the sync_profile_email
+ * trigger (0006/0147) the moment verifyOtp above applies the change --
+ * this only writes the audit entry, via the service-role client because
+ * verifyOtp's own session result is not guaranteed here (unconfirmed by
+ * Supabase's docs for the email_change type), so auth.uid() may not be
+ * reliable in this request.
+ */
+async function recordEmailChangeConfirmed(profileId: string): Promise<void> {
+  const admin = createAdminClient();
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("email, pending_email_change_requested_by, pending_email_change_reason")
+    .eq("id", profileId)
+    .single();
+  if (!profile) return;
+
+  const actedAs = profile.pending_email_change_requested_by
+    ? "main_admin (requested) + profile owner (confirmed via email link)"
+    : "self-service (confirmed via email link)";
+
+  await admin.from("audit_log").insert({
+    user_id: profile.pending_email_change_requested_by ?? profileId,
+    acted_as: actedAs,
+    action: "email_changed",
+    record_type: "profile",
+    record_id: profileId,
+    after: { email: profile.email, email_status: "real" },
+    reason: profile.pending_email_change_reason,
+  });
+
+  await admin
+    .from("profiles")
+    .update({ pending_email_change_requested_by: null, pending_email_change_reason: null })
+    .eq("id", profileId);
+}

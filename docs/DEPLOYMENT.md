@@ -21,7 +21,7 @@ Render runs this app as an ordinary persistent Node process (`next start`)
 — no serverless/edge split, so `proxy.ts` (the renamed `middleware.ts`,
 how this app enforces sign-in and role-based route access — spec section
 6, layer 2 of 3) works unchanged. This was confirmed by an actual test
-deploy, not assumed from docs alone — see section 10 for the hosts where
+deploy, not assumed from docs alone — see section 11 for the hosts where
 that assumption *didn't* hold.
 
 1. Create a Render account (or use the existing one). From the dashboard,
@@ -46,7 +46,7 @@ that assumption *didn't* hold.
    searchable — this is where a failed build or runtime error shows up.
 7. **Manual Deploy**: the service's **Manual Deploy** button redeploys the
    latest commit on demand, or lets you pick an earlier commit — this is
-   also the rollback mechanism (section 9).
+   also the rollback mechanism (section 10).
 8. The Blueprint was first created against the `feat/render-test` branch,
    since `render.yaml` didn't exist on `main` until this change merged.
    **Once this merges, switch the Blueprint's connected branch to `main`**
@@ -202,7 +202,98 @@ on it. The Admin API is the same mechanism the script above already uses,
 so if the dashboard doesn't offer direct password-setting, the script is
 the real fallback, not the dashboard UI.
 
-## 7. Environment variables
+## 7. Email-based password recovery (owner step)
+
+Main Admin's own temporary-credential recovery (section 6) always works
+without email. This section is what makes the email-based path (SH-02,
+"forgot password") actually deliver mail — it doesn't today without it,
+and the dashboard setting below also unlocks every staff member's own
+Profile page email change, not just Main Admin's.
+
+**1. Configure free SMTP (owner step, DEV project for now — there is no
+separate production project yet).** Either works:
+- **Gmail**: turn on 2-Step Verification on the sending Gmail account,
+  then create an App Password (Google Account → Security → 2-Step
+  Verification → App passwords). Host `smtp.gmail.com`, port `587`
+  (or `465`), username the full Gmail address, password the App
+  Password — never the account's normal password. Consumer Gmail caps
+  at 500 recipients/emails per day; watch for this if the factory grows
+  past a handful of real-email accounts.
+- **Brevo** (alternative, if Gmail's limit or deliverability becomes a
+  problem): its free-plan SMTP credentials, same fields below.
+
+**2. Supabase dashboard → Authentication → SMTP Settings.** Enter the
+host/port/username/password from step 1 and the sender name/address.
+This alone raises Supabase's own built-in email limit from 2/hour
+(testing only) to 30/hour; Authentication → Rate Limits can raise it
+further if ever needed.
+
+**3. Supabase dashboard → Authentication → Providers → Email → turn
+OFF "Secure email change."** With it on (the default), confirming an
+email change requires clicking a link sent to *both* the old and the
+new address — impossible for every account today, since the old address
+is a non-deliverable placeholder (`...@placeholder.animal-feed-erp.local`).
+With it off, only the new address needs confirming.
+
+**4. Supabase dashboard → Authentication → URL Configuration → Site
+URL.** Set this to `https://feed-erp.onrender.com` — otherwise every
+`{{ .SiteURL }}` in the templates below still points at `localhost`,
+even for links Supabase sends from the live site.
+
+**5. Supabase dashboard → Authentication → URL Configuration → Redirect
+URLs.** Add `https://feed-erp.onrender.com/auth/confirm` (keep
+`http://localhost:3000/auth/confirm` too, for local testing).
+
+**6. Supabase dashboard → Authentication → Email Templates → "Reset
+Password."** Replace the body's link with:
+```
+{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=%2Freset-password
+```
+The default template's `{{ .ConfirmationURL }}` would skip
+`app/auth/confirm/route.ts` entirely, and `/reset-password` would never
+see a session — the link would look valid but do nothing. `next` is a
+fixed, allowlisted value (`lib/auth/safe-redirect.ts`), not
+`{{ .RedirectTo }}` — never put user-controlled input there.
+
+**7. Supabase dashboard → Authentication → Email Templates → "Change
+Email Address."** This is the one Supabase sends automatically for the
+*self-service* path (`auth.updateUser({ email })`, Profile page) — the
+Main-Admin-requested path (MM user screen) never uses it, since
+`admin.generateLink()` doesn't send email itself (step 9 below). Replace
+the body's link the same way:
+```
+{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email_change&next=%2Fprofile
+```
+
+**8. Render dashboard → the service → Environment.** `SMTP_HOST`,
+`SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` are declared `sync: false` in
+`render.yaml` (same pattern as `SUPABASE_SERVICE_ROLE_KEY`) — type the
+actual values into Render's dashboard directly, never into `render.yaml`
+or the command line. Only needed for the one email Supabase Auth itself
+can't send: a staff member's email change requested *by* Main Admin
+rather than by the staff member themselves. Self-service changes (each
+user's own Profile page, Main Admin included) never need this —
+Supabase's own configured SMTP (steps 1–2) sends those.
+
+**9. Test on DEV before relying on this**, with the owner's own real
+email: request a password reset, confirm the link lands signed-in on
+`/reset-password` (not "link expired"); then, as Main Admin, try a
+self-service email change on the Profile page and confirm one email
+arrives, not two; then try requesting a staff member's email change from
+the MM user screen and confirm that email arrives too. If
+`admin.generateLink()`'s `email_change_new` type behaves unexpectedly
+with "Secure email change" off (Supabase's own client library carries a
+note suggesting the two interact — not confirmed either way against the
+live dashboard at the time this was written), that's the one part of
+this feature to re-check here first.
+
+Every email change — self-service or Main-Admin-requested — is
+audit-logged (`email_change_requested` when asked for,
+`email_changed` once the new address is actually confirmed), and
+`/forgot-password` always returns the same response whether or not the
+account or email exists (SH-02 — unchanged by this feature).
+
+## 8. Environment variables
 
 **Public — safe in the client bundle:**
 | Variable | Notes |
@@ -215,6 +306,7 @@ the real fallback, not the dashboard UI.
 | Variable | Notes |
 |---|---|
 | `SUPABASE_SERVICE_ROLE_KEY` | Used by Server Actions and `lib/supabase/admin.ts`. Never prefix with `NEXT_PUBLIC_`. |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` | Section 7 step 6 — only used by `requestStaffEmailChange` (MM user screen) to email a staff member's own verification link directly; same credentials as Supabase's own SMTP settings |
 
 **Secret, local/CI only — never needed as a Render env var for the running app:**
 | Variable | Notes |
@@ -228,7 +320,7 @@ the real fallback, not the dashboard UI.
 |---|---|
 | `E2E_SELLER_PASSWORD`, `E2E_PRODUCTION_PASSWORD`, `E2E_FORMULA_PASSWORD`, `E2E_MANAGEMENT_PASSWORD`, `E2E_MAINADMIN_PASSWORD`, `E2E_LOCKOUT_PASSWORD`, `E2E_AUDITOR_PASSWORD`, `E2E_SKIP_GLOBAL_SETUP` | Playwright suite only |
 
-## 8. First-day checklist
+## 9. First-day checklist
 
 1. Create the production Supabase project (section 5).
 2. Push all migrations, seed the 6 real accounts, run `prod:health-check`
@@ -249,7 +341,7 @@ the real fallback, not the dashboard UI.
    not approved, costs extra beyond the $25/mo Pro plan; see section 5's
    "Optional paid add-ons" note).
 
-## 9. Rollback plan
+## 10. Rollback plan
 
 **Application code**: Render keeps every past deploy. Redeploying an
 earlier commit from the service's **Manual Deploy** menu (section 1.7)
@@ -270,7 +362,7 @@ granularity ever proves too coarse for an actual incident, enabling PITR
 is a cost decision for the owner to make at that point, not a default to
 reach for here.
 
-## 10. Rejected hosts and why
+## 11. Rejected hosts and why
 
 Render is the chosen host after testing/evaluating these alternatives,
 in order:

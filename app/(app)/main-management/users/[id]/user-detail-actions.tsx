@@ -17,7 +17,12 @@ import {
 import { DeleteVoidDialog } from "@/components/states/delete-void-dialog";
 import { ConfirmationDialog } from "@/components/states/confirmation-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { activateAuditor, issueTemporaryCredential, setAccountActive } from "@/lib/admin/actions";
+import {
+  activateAuditor,
+  issueTemporaryCredential,
+  requestStaffEmailChange,
+  setAccountActive,
+} from "@/lib/admin/actions";
 import type { Profile } from "@/lib/supabase/types";
 
 export function UserDetailActions({
@@ -37,6 +42,9 @@ export function UserDetailActions({
   const [issueOpen, setIssueOpen] = useState(false);
   const [toggleOpen, setToggleOpen] = useState(false);
   const [activateOpen, setActivateOpen] = useState(false);
+  const [emailChangeOpen, setEmailChangeOpen] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [emailChangeReason, setEmailChangeReason] = useState("");
   const [endDate, setEndDate] = useState(() =>
     new Date(Date.now() + defaultAccessDays * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
   );
@@ -90,6 +98,22 @@ export function UserDetailActions({
     });
   }
 
+  function handleRequestEmailChange() {
+    startTransition(async () => {
+      const result = await requestStaffEmailChange(profile.id, newEmail, emailChangeReason);
+      if ("error" in result) {
+        setError(result.error);
+        return;
+      }
+      setEmailChangeOpen(false);
+      setNewEmail("");
+      setEmailChangeReason("");
+      setError(null);
+      toast({ title: t("app.emailChangeRequestSent") });
+      router.refresh();
+    });
+  }
+
   const isAuditor = profile.role === "auditor";
 
   return (
@@ -97,6 +121,11 @@ export function UserDetailActions({
       <div className="flex gap-2">
         {!isOwnAccount && (
           <Button onClick={() => setIssueOpen(true)}>{t("app.issueTemporaryCredential")}</Button>
+        )}
+        {!isOwnAccount && (
+          <Button variant="outline" onClick={() => setEmailChangeOpen(true)}>
+            {t("app.requestEmailChange")}
+          </Button>
         )}
         <Button
           variant="outline"
@@ -165,6 +194,43 @@ export function UserDetailActions({
             </Button>
             <Button onClick={handleActivateAuditor} disabled={isPending}>
               {t("app.activateAuditorAccess")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={emailChangeOpen} onOpenChange={setEmailChangeOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("app.requestEmailChange")}</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-foreground/60">{t("app.requestEmailChangeExplanation")}</p>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="new-email">{t("formLabels.emailAddress")}</Label>
+            <Input
+              id="new-email"
+              type="email"
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="email-change-reason">{t("app.overrideReason")}</Label>
+            <Input
+              id="email-change-reason"
+              value={emailChangeReason}
+              onChange={(e) => setEmailChangeReason(e.target.value)}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEmailChangeOpen(false)} disabled={isPending}>
+              {t("buttonsAndActions.cancel")}
+            </Button>
+            <Button
+              onClick={handleRequestEmailChange}
+              disabled={isPending || !newEmail.trim() || !emailChangeReason.trim()}
+            >
+              {t("app.requestEmailChange")}
             </Button>
           </DialogFooter>
         </DialogContent>

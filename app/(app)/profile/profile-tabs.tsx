@@ -33,30 +33,34 @@ export function ProfileTabs({
 
   const [email, setEmail] = useState(profile.email);
   const [phone, setPhone] = useState(profile.phone ?? "");
+  const [currentPassword, setCurrentPassword] = useState("");
   const [savingContact, startContactTransition] = useTransition();
   const [contactError, setContactError] = useState<string | null>(null);
 
-  const isDirty = email !== profile.email || phone !== (profile.phone ?? "");
+  const emailChanged = email !== profile.email;
+  const isDirty = emailChanged || phone !== (profile.phone ?? "");
   const { guardedAction, isPromptOpen, confirmLeave, cancelLeave } = useUnsavedChangesGuard(isDirty);
 
   function resetContactForm() {
     setEmail(profile.email);
     setPhone(profile.phone ?? "");
+    setCurrentPassword("");
   }
 
   function handleSaveContact(e: React.FormEvent) {
     e.preventDefault();
     setContactError(null);
     startContactTransition(async () => {
-      const result = await updateOwnContactDetails({ email, phone });
+      const result = await updateOwnContactDetails({ email, phone, currentPassword });
       if ("error" in result) {
         setContactError(result.error);
         return;
       }
+      setCurrentPassword("");
       toast({
         title: t("messagesAndValidation.profileSaved"),
         description: result.emailChangeRequested
-          ? t("messagesAndValidation.resetLinkSent")
+          ? t("app.emailChangeConfirmationSent")
           : undefined,
       });
     });
@@ -112,12 +116,28 @@ export function ProfileTabs({
                   <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
                 </div>
 
+                {emailChanged && (
+                  <div className="flex flex-col gap-1.5 sm:col-span-2">
+                    <Label htmlFor="currentPasswordForEmail">{t("formLabels.currentPassword")}</Label>
+                    <Input
+                      id="currentPasswordForEmail"
+                      type="password"
+                      autoComplete="current-password"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                    />
+                  </div>
+                )}
+
                 {contactError && (
                   <p className="text-sm text-status-error sm:col-span-2">{contactError}</p>
                 )}
 
                 <div className="flex gap-2 sm:col-span-2">
-                  <Button type="submit" disabled={!isDirty || savingContact}>
+                  <Button
+                    type="submit"
+                    disabled={!isDirty || savingContact || (emailChanged && !currentPassword)}
+                  >
                     {t("buttonsAndActions.saveChanges")}
                   </Button>
                   {isDirty && (

@@ -32,3 +32,14 @@ services:
         sync: false
       - key: NEXT_PUBLIC_SITE_URL
         sync: false
+      # Section 7, docs/DEPLOYMENT.md: only used by requestStaffEmailChange
+      # (MM user screen) to email a staff member's own verification link
+      # directly. Leave unset if that path isn't needed yet.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false

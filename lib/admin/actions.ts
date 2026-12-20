@@ -5,7 +5,15 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAppSettings } from "@/lib/settings";
 import { generateTemporaryPassword } from "@/lib/auth/generate-password";
-import { canDeactivateAccount, canIssueCredentialTo, isValidAuditorEndDate, isValidVatConfig } from "./validators";
+import {
+  canDeactivateAccount,
+  canIssueCredentialTo,
+  canRequestStaffEmailChangeFor,
+  isValidAuditorEndDate,
+  isValidEmailAddress,
+  isValidVatConfig,
+} from "./validators";
+import { sendEmailChangeVerification } from "@/lib/email/send-verification-email";
 import type { Profile } from "@/lib/supabase/types";
 
 async function requireMainAdmin() {
@@ -113,6 +121,93 @@ export async function setAccountActive(
   await supabase.rpc("log_profile_audit", {
     p_action: active ? "account_activated" : "account_deactivated",
     p_record_id: targetProfileId,
+  });
+
+  return { ok: true };
+}
+
+/**
+ * main_admin requesting an email change for a staff member who isn't
+ * present or comfortable updating their own Profile page (self-service
+ * path, lib/profile/actions.ts). Never for main_admin's own account
+ * (canRequestStaffEmailChangeFor) -- that still goes through
+ * self-service, which requires re-entering the current password; this
+ * admin-initiated path has no password check of its own since it's
+ * acting on someone else's account.
+ *
+ * Unlike the self-service path, there's no session for the target user
+ * to trigger Supabase's own SMTP email -- admin.generateLink() only
+ * generates the verification token, so this sends it directly, via the
+ * app's own SMTP credentials (lib/email/send-verification-email.ts).
+ * Nothing becomes 'real' until the staff member opens that link and
+ * app/auth/confirm/route.ts calls verifyOtp -- proof of the NEW address,
+ * never the old placeholder one.
+ */
+export async function requestStaffEmailChange(
+  targetProfileId: string,
+  newEmail: string,
+  reason: string,
+): Promise<{ error: string } | { ok: true }> {
+  const { supabase, callerProfile } = await requireMainAdmin();
+  const t = await getTranslations();
+
+  if (!canRequestStaffEmailChangeFor(callerProfile.id, targetProfileId)) {
+    return { error: t("app.useYourOwnProfileToChangeYourEmail") };
+  }
+  if (!isValidEmailAddress(newEmail)) {
+    return { error: t("app.invalidEmailAddress") };
+  }
+  if (!reason.trim()) {
+    return { error: t("app.reasonRequired") };
+  }
+
+  const admin = createAdminClient();
+  const { data: target } = await admin
+    .from("profiles")
+    .select("id, email, full_name")
+    .eq("id", targetProfileId)
+    .single();
+  if (!target) {
+    return { error: t("app.accountNotFound") };
+  }
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const { data: link, error: linkError } = await admin.auth.admin.generateLink({
+    type: "email_change_new",
+    email: target.email,
+    newEmail,
+  });
+  if (linkError || !link) {
+    return { error: linkError?.message ?? "Failed to generate the verification link." };
+  }
+
+  const confirmUrl = new URL(`${siteUrl}/auth/confirm`);
+  confirmUrl.searchParams.set("token_hash", link.properties.hashed_token);
+  confirmUrl.searchParams.set("type", "email_change");
+  confirmUrl.searchParams.set("next", "/profile");
+
+  const sendResult = await sendEmailChangeVerification({
+    to: newEmail,
+    actionLink: confirmUrl.toString(),
+    fullName: target.full_name,
+  });
+  if ("error" in sendResult) {
+    return { error: sendResult.error };
+  }
+
+  const { error: pendingError } = await admin
+    .from("profiles")
+    .update({ pending_email_change_requested_by: callerProfile.id, pending_email_change_reason: reason })
+    .eq("id", targetProfileId);
+  if (pendingError) {
+    return { error: pendingError.message };
+  }
+
+  await supabase.rpc("log_profile_audit", {
+    p_action: "email_change_requested",
+    p_record_id: targetProfileId,
+    p_after: { new_email: newEmail },
+    p_reason: reason,
   });
 
   return { ok: true };

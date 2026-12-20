@@ -14,6 +14,22 @@ export function canDeactivateAccount(callerProfileId: string, targetProfileId: s
 }
 
 /**
+ * Main Management may request an email change for a staff member, but
+ * never for its own account that way -- its own change goes through the
+ * self-service path (Profile page), which requires re-entering the
+ * current password. Without this, main_admin could bypass that check by
+ * targeting itself through the staff-facing action instead.
+ */
+export function canRequestStaffEmailChangeFor(callerProfileId: string, targetProfileId: string): boolean {
+  return callerProfileId !== targetProfileId;
+}
+
+/** Same shape as every other email field in this app (zod's .email() rule, without importing zod here). */
+export function isValidEmailAddress(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
+
+/**
  * Phase 6 item 7: activating the auditor requires a real end date in the
  * future -- never a blank, malformed, or past one (an already-expired
  * window would just deactivate itself again at the very next sign-in,

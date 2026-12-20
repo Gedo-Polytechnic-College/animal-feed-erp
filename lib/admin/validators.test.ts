@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   canIssueCredentialTo,
   canDeactivateAccount,
+  canRequestStaffEmailChangeFor,
   isValidAuditorEndDate,
+  isValidEmailAddress,
   isValidVatConfig,
   isMainAdminRole,
   isNonDevConfirmed,
@@ -26,6 +28,34 @@ describe("canDeactivateAccount", () => {
 
   it("allows deactivating any other account", () => {
     expect(canDeactivateAccount("user-5", "user-4")).toBe(true);
+  });
+});
+
+describe("canRequestStaffEmailChangeFor", () => {
+  it("refuses when the target is the caller's own account", () => {
+    expect(canRequestStaffEmailChangeFor("user-5", "user-5")).toBe(false);
+  });
+
+  it("allows requesting a change for any other account", () => {
+    expect(canRequestStaffEmailChangeFor("user-5", "user-1")).toBe(true);
+  });
+});
+
+describe("isValidEmailAddress", () => {
+  it("accepts a normal address", () => {
+    expect(isValidEmailAddress("staff@example.com")).toBe(true);
+  });
+
+  it("rejects a missing @", () => {
+    expect(isValidEmailAddress("staff.example.com")).toBe(false);
+  });
+
+  it("rejects a missing domain", () => {
+    expect(isValidEmailAddress("staff@")).toBe(false);
+  });
+
+  it("rejects blank input", () => {
+    expect(isValidEmailAddress("  ")).toBe(false);
   });
 });
 
