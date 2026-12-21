@@ -30,7 +30,7 @@ export default async function ProductionBatchesPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">{t("menuProduction.productionBatches")}</h1>
         <Button asChild>
           <Link href="/production/batches/new">{t("menuProduction.newProductionBatch")}</Link>

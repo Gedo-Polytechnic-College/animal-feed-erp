@@ -27,7 +27,7 @@ export default async function ReceiptHistoryPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">{t("menuProduction.receipts")}</h1>
         <Button asChild>
           <Link href="/raw-materials/receipts/new">{t("buttonsAndActions.recordReceipt")}</Link>

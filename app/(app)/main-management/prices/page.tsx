@@ -21,7 +21,7 @@ export default async function PriceControlPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">{t("menuMainManagement.sellingPriceControl")}</h1>
         <Button asChild variant="outline">
           <Link href="/prices/history">{t("menuManagement.priceHistory")}</Link>

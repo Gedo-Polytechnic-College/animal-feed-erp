@@ -25,7 +25,7 @@ export function BottomNav({ role, unreadMessageCount }: { role: UserRole; unread
             key={item.href}
             href={item.href}
             className={cn(
-              "relative flex flex-1 flex-col items-center gap-1 py-2 text-xs",
+              "relative flex min-w-0 flex-1 flex-col items-center gap-1 py-2 text-xs",
               active ? "text-primary" : "text-foreground/60",
             )}
           >
@@ -35,7 +35,7 @@ export function BottomNav({ role, unreadMessageCount }: { role: UserRole; unread
               </span>
             )}
             <Icon className="h-5 w-5" />
-            <span className="truncate px-1">{t(item.labelKey)}</span>
+            <span className="w-full truncate px-1 text-center">{t(item.labelKey)}</span>
           </Link>
         );
       })}
@@ -43,12 +43,12 @@ export function BottomNav({ role, unreadMessageCount }: { role: UserRole; unread
         <Link
           href="/more"
           className={cn(
-            "flex flex-1 flex-col items-center gap-1 py-2 text-xs",
+            "flex min-w-0 flex-1 flex-col items-center gap-1 py-2 text-xs",
             pathname === "/more" ? "text-primary" : "text-foreground/60",
           )}
         >
           <MoreHorizontal className="h-5 w-5" />
-          <span>{t("navigationGeneral.more")}</span>
+          <span className="w-full truncate px-1 text-center">{t("navigationGeneral.more")}</span>
         </Link>
       )}
     </nav>
