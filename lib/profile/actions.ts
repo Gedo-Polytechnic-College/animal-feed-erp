@@ -64,9 +64,19 @@ export async function updateOwnContactDetails(input: {
       return { error: t("app.currentPasswordIncorrect") };
     }
 
-    const { error: emailError } = await supabase.auth.updateUser({
-      email: parsed.data.email,
-    });
+    // The Supabase email_change template must build its link from
+    // {{ .RedirectTo }} (this value, a bare origin -- the template
+    // appends /auth/confirm?... itself) + {{ .TokenHash }}, same
+    // reasoning as requestPasswordReset's recovery template. Without
+    // this, {{ .RedirectTo }} is empty and GoTrue falls back to the
+    // static site_url, which only matches this app's actual origin by
+    // coincidence (breaks e.g. in CI, where the app runs on a different
+    // port than the configured site_url).
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+    const { error: emailError } = await supabase.auth.updateUser(
+      { email: parsed.data.email },
+      { emailRedirectTo: siteUrl },
+    );
     if (emailError) {
       return { error: emailError.message };
     }

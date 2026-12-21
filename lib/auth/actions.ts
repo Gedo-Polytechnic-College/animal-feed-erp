@@ -162,13 +162,17 @@ export async function requestPasswordReset(input: {
 
   const supabase = await createClient();
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  // The Supabase recovery email template must be customized to build the
-  // actual link from {{ .TokenHash }} + this value (as {{ .RedirectTo }})
-  // through app/auth/confirm/route.ts -- see docs/DEPLOYMENT.md. The
-  // default {{ .ConfirmationURL }} template would skip that route
-  // entirely and /reset-password would never see a session.
+  // The Supabase recovery email template builds the actual link from
+  // {{ .RedirectTo }} (this value, a bare origin) + /auth/confirm +
+  // {{ .TokenHash }} -- see docs/DEPLOYMENT.md and
+  // supabase/templates/recovery.html. redirectTo must be a bare origin,
+  // not a path: the template appends /auth/confirm?...&next=%2Freset-password
+  // itself, so a path here would land on e.g. /reset-password/auth/confirm.
+  // The default {{ .ConfirmationURL }} template would skip
+  // app/auth/confirm/route.ts entirely and /reset-password would never
+  // see a session.
   await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${siteUrl}/reset-password`,
+    redirectTo: siteUrl,
   });
 
   return { ok: true };

@@ -190,7 +190,13 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["https://127.0.0.1:3000"],
+    // http://localhost:3100 is the e2e suite's own Next.js server (see
+    // playwright.config.ts's webServer -- a different port specifically
+    // to avoid colliding with a dev server on 3000), needed so
+    // resetPasswordForEmail's/updateUser's redirectTo/emailRedirectTo
+    // (a bare origin, used as {{ .RedirectTo }} in the email templates)
+    // isn't silently rejected and replaced with the default site_url.
+    "additional_redirect_urls": ["https://127.0.0.1:3000", "http://localhost:3100"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
