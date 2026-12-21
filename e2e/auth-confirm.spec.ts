@@ -135,9 +135,9 @@ test("real self-service email change: Profile page sends a real email, clicking 
     await page.locator("#email").fill(newEmail);
     await page.locator("#currentPasswordForEmail").fill(activePassword);
     await page.getByRole("button", { name: t("buttonsAndActions.saveChanges") }).click();
-    await expect(page.getByText(t("app.emailChangeConfirmationSent"))).toBeVisible();
+    await expect(page.getByText(t("app.emailChangeConfirmationSent")).first()).toBeVisible();
 
-    const { confirmLink } = await readLatestAuthEmail("e2e-new-address", sentAt);
+    const { confirmLink } = await readLatestAuthEmail(newEmail, sentAt);
 
     await page.goto(confirmLink);
     await page.getByRole("button", { name: t("buttonsAndActions.confirm"), exact: true }).click();
@@ -171,9 +171,9 @@ test("the 6-digit code fallback confirms an email change without ever opening th
     await page.locator("#email").fill(newEmail);
     await page.locator("#currentPasswordForEmail").fill(activePassword);
     await page.getByRole("button", { name: t("buttonsAndActions.saveChanges") }).click();
-    await expect(page.getByText(t("app.emailChangeConfirmationSent"))).toBeVisible();
+    await expect(page.getByText(t("app.emailChangeConfirmationSent")).first()).toBeVisible();
 
-    const { code } = await readLatestAuthEmail("e2e-new-address-code", sentAt);
+    const { code } = await readLatestAuthEmail(newEmail, sentAt);
 
     await page.goto("/auth/confirm?next=%2Fprofile");
     await page.getByText(t("app.confirmCodeToggle")).click();
@@ -210,7 +210,7 @@ test("real self-service password reset: /forgot-password sends a real email, Con
     await page.getByRole("button", { name: t("buttonsAndActions.sendResetLink") }).click();
     await expect(page.getByText(t("messagesAndValidation.resetLinkSent"))).toBeVisible();
 
-    const { confirmLink } = await readLatestAuthEmail("e2e_production", sentAt);
+    const { confirmLink } = await readLatestAuthEmail(email, sentAt);
 
     await page.goto(confirmLink);
     await page.getByRole("button", { name: t("buttonsAndActions.confirm"), exact: true }).click();

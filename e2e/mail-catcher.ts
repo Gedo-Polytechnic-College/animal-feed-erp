@@ -1,11 +1,20 @@
 /**
- * Reads real emails from Inbucket, the local Supabase stack's built-in
- * mail catcher (supabase/config.jsonc's local_smtp, exposed by `supabase
- * status -o env` as INBUCKET_URL -- see .github/workflows/db-and-e2e-
- * checks.yml). Exists so e2e tests can drive the REAL self-service auth
- * flows (Profile page's email change, /forgot-password) end to end,
- * instead of admin.generateLink(), which bypasses both the actual email
- * template and the client SDK code path a real user's browser runs.
+ * Reads real emails from Mailpit, the local Supabase stack's built-in
+ * mail catcher (supabase/config.jsonc's local_smtp -- the CLI kept the
+ * config key and the INBUCKET_URL env var name from its Inbucket days
+ * even after switching the actual tool to Mailpit; `supabase status -o
+ * env` still exports it as INBUCKET_URL, see .github/workflows/db-and-
+ * e2e-checks.yml). Exists so e2e tests can drive the REAL self-service
+ * auth flows (Profile page's email change, /forgot-password) end to
+ * end, instead of admin.generateLink(), which bypasses both the actual
+ * email template and the client SDK code path a real user's browser
+ * runs.
+ *
+ * Lists recent messages and filters client-side by recipient, rather
+ * than Mailpit's /api/v1/search?query=to:..., since this app's own
+ * test volume per run is small and the exact `to:` search syntax isn't
+ * confirmed against this CLI's bundled Mailpit version -- filtering a
+ * `GET /api/v1/messages` page client-side has no such dependency.
  */
 
 function inbucketBaseUrl(): string {
@@ -17,29 +26,38 @@ function inbucketBaseUrl(): string {
   return `http://${new URL(apiUrl).hostname}:54324`;
 }
 
-interface InboxEntry {
-  id: string;
-  date: string;
+interface MessageSummary {
+  ID: string;
+  To: { Address: string }[];
+  Created: string;
+}
+
+interface MessagesSummary {
+  messages: MessageSummary[];
+}
+
+interface Message {
+  HTML: string;
+  Text: string;
 }
 
 async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
   if (!res.ok) {
-    throw new Error(`Inbucket request failed (${res.status}): ${url}`);
+    throw new Error(`Mailpit request failed (${res.status}): ${url}`);
   }
   return (await res.json()) as T;
 }
 
 /**
- * Polls the mailbox for `localPart` (the address's part before @) for
- * the newest message received at/after `since`, and extracts both the
- * /auth/confirm link and the {{ .Token }} 6-digit code from its body.
- * Supabase's own email send happens asynchronously relative to the
- * server action returning, so this retries for a few seconds rather
- * than reading once.
+ * Polls for the newest message sent to `address` received at/after
+ * `since`, and extracts both the /auth/confirm link and the
+ * {{ .Token }} 6-digit code from its body. Supabase's own email send
+ * happens asynchronously relative to the server action returning, so
+ * this retries for a few seconds rather than reading once.
  */
 export async function readLatestAuthEmail(
-  localPart: string,
+  address: string,
   since: Date,
 ): Promise<{ confirmLink: string; code: string }> {
   const base = inbucketBaseUrl();
@@ -48,16 +66,18 @@ export async function readLatestAuthEmail(
 
   while (Date.now() < deadline) {
     try {
-      const entries = await fetchJson<InboxEntry[]>(`${base}/api/v1/mailbox/${localPart}`);
-      const newest = entries
-        .filter((entry) => new Date(entry.date).getTime() >= since.getTime())
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+      const list = await fetchJson<MessagesSummary>(`${base}/api/v1/messages?limit=50`);
+      const newest = list.messages
+        .filter(
+          (m) =>
+            m.To.some((to) => to.Address.toLowerCase() === address.toLowerCase()) &&
+            new Date(m.Created).getTime() >= since.getTime(),
+        )
+        .sort((a, b) => new Date(b.Created).getTime() - new Date(a.Created).getTime())[0];
 
       if (newest) {
-        const full = await fetchJson<{ body: { text: string; html: string } }>(
-          `${base}/api/v1/mailbox/${localPart}/${newest.id}`,
-        );
-        const body = full.body.html || full.body.text;
+        const full = await fetchJson<Message>(`${base}/api/v1/message/${newest.ID}`);
+        const body = full.HTML || full.Text;
         const linkMatch = body.match(/https?:\/\/[^\s"'<]*\/auth\/confirm\?[^\s"'<]*/);
         const codeMatch = body.match(/\b(\d{6})\b/);
         if (linkMatch && codeMatch) {
@@ -71,7 +91,7 @@ export async function readLatestAuthEmail(
   }
 
   throw new Error(
-    `Timed out waiting for an email to "${localPart}" with a confirm link and a 6-digit code.${
+    `Timed out waiting for an email to "${address}" with a confirm link and a 6-digit code.${
       lastError ? ` Last error: ${String(lastError)}` : ""
     }`,
   );
