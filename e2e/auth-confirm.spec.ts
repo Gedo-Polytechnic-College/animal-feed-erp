@@ -127,6 +127,10 @@ test("a signed-out visitor with a real email-change link reaches a well-formed U
   try {
     await page.goto(`/auth/confirm?token_hash=${data.properties.hashed_token}&type=email_change&next=/profile`);
     await page.getByRole("button", { name: t("buttonsAndActions.confirm"), exact: true }).click();
+    // confirmEmailLink's redirect() lands via a client-side transition, not
+    // a browser navigation -- page.url() read right after click() can still
+    // show /auth/confirm, so wait for it to actually leave first.
+    await page.waitForURL((url) => !url.pathname.startsWith("/auth/confirm"), { timeout: 10_000 });
 
     // This route's redirects (both when verifyOtp succeeds and when it
     // fails) are relative, via confirmEmailLink's redirect() -- so this
