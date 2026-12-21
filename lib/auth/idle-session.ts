@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { supabaseCookieOptions } from "@/lib/supabase/cookie-options";
 
 /**
  * SH-17 server-side enforcement (2026-12-21 audit, item 1): the
@@ -14,6 +15,34 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  */
 
 const SEPARATOR = ".";
+
+/**
+ * Must be set the moment ANY fresh session is established (signIn(),
+ * app/auth/confirm/route.ts's verifyOtp) -- not lazily on the first
+ * authenticated page load. Found the hard way: proxy.ts treats a
+ * missing cookie as expired (fail closed, by design -- it must not be
+ * possible to dodge the timer by just deleting the cookie), which also
+ * means a brand-new session's very first request, before anything had
+ * ever set this cookie, was being signed straight back out. Setting it
+ * at the exact moment the session starts closes that gap without
+ * weakening the fail-closed check for cookies missing afterward.
+ */
+export const IDLE_ACTIVITY_COOKIE = "last_activity";
+
+/** Shared shape for every call site that needs to set the cookie
+ * (proxy.ts via response.cookies.set, a Server Action via
+ * cookies().set, a Route Handler via NextResponse.cookies.set) --
+ * each just spreads `.options` into whichever cookie API it has. */
+export function idleActivityCookie(
+  secret: string,
+  now: number = Date.now(),
+): { name: string; value: string; options: { secure: boolean; httpOnly: boolean; sameSite: "lax"; path: string } } {
+  return {
+    name: IDLE_ACTIVITY_COOKIE,
+    value: createIdleCookieValue(now, secret),
+    options: { ...supabaseCookieOptions(), sameSite: "lax", path: "/" },
+  };
+}
 
 function sign(timestampMs: string, secret: string): string {
   return createHmac("sha256", secret).update(timestampMs).digest("hex");

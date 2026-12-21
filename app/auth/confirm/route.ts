@@ -3,6 +3,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveConfirmRedirect } from "@/lib/auth/safe-redirect";
+import { idleActivityCookie } from "@/lib/auth/idle-session";
 
 /**
  * Shared landing page for every Supabase Auth email link: password
@@ -33,7 +34,19 @@ export async function GET(request: Request) {
     await recordEmailChangeConfirmed(data.user.id);
   }
 
-  return NextResponse.redirect(`${origin}${next}`);
+  const response = NextResponse.redirect(`${origin}${next}`);
+
+  // SH-17: set this NOW, same as signIn() -- verifyOtp above just
+  // established a fresh session, and proxy.ts treats a missing cookie
+  // as idle-expired (fail closed), which would otherwise sign the
+  // visitor straight back out on the very next request.
+  const idleSecret = process.env.IDLE_COOKIE_SECRET;
+  if (idleSecret) {
+    const idle = idleActivityCookie(idleSecret);
+    response.cookies.set(idle.name, idle.value, idle.options);
+  }
+
+  return response;
 }
 
 /**

@@ -3,14 +3,16 @@ import { createServerClient } from "@supabase/ssr";
 import { resolveRouteGuardRedirect } from "@/lib/auth/route-guard";
 import type { UserRole } from "@/lib/supabase/types";
 import { supabaseCookieOptions } from "@/lib/supabase/cookie-options";
-import { createIdleCookieValue, verifyIdleCookieValue, isIdleExpired } from "@/lib/auth/idle-session";
+import { verifyIdleCookieValue, isIdleExpired, idleActivityCookie, IDLE_ACTIVITY_COOKIE } from "@/lib/auth/idle-session";
 
 // SH-17 server-side enforcement (2026-12-21 audit, item 1): a plain
 // timestamp cookie alone is useless -- anything that can send a cookie
 // can keep rewriting it to "just now" and hold a session open forever.
 // Signed with IDLE_COOKIE_SECRET (see docs/DEPLOYMENT.md, section 8) so
 // only this server can produce a value `verifyIdleCookieValue` accepts.
-const IDLE_ACTIVITY_COOKIE = "last_activity";
+// Set the moment a session starts (lib/auth/actions.ts's signIn(),
+// app/auth/confirm/route.ts), not lazily here -- see
+// lib/auth/idle-session.ts's own comment on IDLE_ACTIVITY_COOKIE for why.
 
 /**
  * Next.js 16 renamed `middleware` to `proxy`. Runs on every request
@@ -109,11 +111,8 @@ export async function proxy(request: NextRequest) {
   }
 
   if (auth.user && idleSecret && !idleExpired) {
-    response.cookies.set(IDLE_ACTIVITY_COOKIE, createIdleCookieValue(Date.now(), idleSecret), {
-      ...supabaseCookieOptions(),
-      sameSite: "lax",
-      path: "/",
-    });
+    const idle = idleActivityCookie(idleSecret);
+    response.cookies.set(idle.name, idle.value, idle.options);
   }
 
   return response;

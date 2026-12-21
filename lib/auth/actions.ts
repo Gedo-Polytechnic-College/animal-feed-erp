@@ -15,6 +15,7 @@ import {
 } from "./validators";
 import { resolveSignInRedirect } from "./sign-in-redirect";
 import { isCredentialExpired } from "./credential-expiry";
+import { idleActivityCookie } from "./idle-session";
 
 export interface ActionError {
   error: string;
@@ -122,13 +123,25 @@ export async function signIn(input: {
     p_action: profile?.must_change_password ? "credential_first_sign_in" : "sign_in",
   });
 
+  const cookieStore = await cookies();
+
   if (profile?.language) {
-    const cookieStore = await cookies();
     cookieStore.set(LOCALE_COOKIE, profile.language, {
       path: "/",
       maxAge: 60 * 60 * 24 * 365,
       sameSite: "lax",
     });
+  }
+
+  // SH-17: set this NOW, not lazily on the first authenticated page
+  // load -- proxy.ts treats a missing cookie as idle-expired (fail
+  // closed), which would otherwise sign every fresh sign-in straight
+  // back out before the session ever got a chance to exist. See
+  // lib/auth/idle-session.ts's comment on IDLE_ACTIVITY_COOKIE.
+  const idleSecret = process.env.IDLE_COOKIE_SECRET;
+  if (idleSecret) {
+    const idle = idleActivityCookie(idleSecret);
+    cookieStore.set(idle.name, idle.value, idle.options);
   }
 
   redirect(resolveSignInRedirect(profile?.must_change_password ?? false));

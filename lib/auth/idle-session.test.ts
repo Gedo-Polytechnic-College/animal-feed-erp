@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createIdleCookieValue, verifyIdleCookieValue, isIdleExpired } from "./idle-session";
+import { createIdleCookieValue, verifyIdleCookieValue, isIdleExpired, idleActivityCookie, IDLE_ACTIVITY_COOKIE } from "./idle-session";
 
 const SECRET = "test-secret-do-not-use-in-real-env";
 const OTHER_SECRET = "a-different-secret";
@@ -44,6 +44,22 @@ describe("createIdleCookieValue / verifyIdleCookieValue", () => {
 
   it("rejects a non-numeric timestamp", () => {
     expect(verifyIdleCookieValue("abc.deadbeef", SECRET)).toBeNull();
+  });
+});
+
+describe("idleActivityCookie", () => {
+  it("produces a cookie whose value verifyIdleCookieValue accepts (the moment a session starts, not lazily on a later request)", () => {
+    const now = Date.now();
+    const cookie = idleActivityCookie(SECRET, now);
+    expect(cookie.name).toBe(IDLE_ACTIVITY_COOKIE);
+    expect(verifyIdleCookieValue(cookie.value, SECRET)).toBe(now);
+  });
+
+  it("marks the cookie httpOnly and path=/ (same options everywhere it's set)", () => {
+    const cookie = idleActivityCookie(SECRET);
+    expect(cookie.options.httpOnly).toBe(true);
+    expect(cookie.options.path).toBe("/");
+    expect(cookie.options.sameSite).toBe("lax");
   });
 });
 
