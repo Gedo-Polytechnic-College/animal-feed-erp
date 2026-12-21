@@ -80,7 +80,23 @@ export default defineConfig({
       // shared-state shape as cross-cutting.spec.ts, so they run
       // through the same race-safe sign-in helpers in the same project.
       name: "cross-cutting",
-      testMatch: /e2e\/(cross-cutting|reports|dashboard|auditor|messages|auth-confirm)\.spec\.ts/,
+      testMatch: /e2e\/(cross-cutting|reports|dashboard|auditor|messages)\.spec\.ts/,
+      use: { browserName: "chromium" },
+    },
+    // Found 2026-12-21, intermittently, only after ci/supabase-config-
+    // parity made the email-change case here actually able to succeed
+    // (it had failed the same deterministic way every time before that,
+    // so there was no flakiness yet to see): this file's email-change
+    // test calls verifyOtp for e2e_production while cross-cutting.spec.ts
+    // (same project, workers: 2) concurrently signs in as that same
+    // account for its own "cannot open another role's page directly"
+    // case. Grouping it with cross-cutting let that race intermittently
+    // invalidate the email-change token. Its own serialized phase, like
+    // route-crawl/access-matrix/business-day below, removes the race.
+    {
+      name: "auth-confirm",
+      testMatch: /e2e\/auth-confirm\.spec\.ts/,
+      fullyParallel: false,
       use: { browserName: "chromium" },
     },
     // Own serialized phase in scripts/run-e2e-main.ts (also runnable
