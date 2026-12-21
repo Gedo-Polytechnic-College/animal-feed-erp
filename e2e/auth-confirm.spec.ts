@@ -128,9 +128,11 @@ test("a signed-out visitor with a real email-change link lands on /profile with 
     await page.goto(`/auth/confirm?token_hash=${data.properties.hashed_token}&type=email_change&next=/profile`);
     await page.getByRole("button", { name: t("buttonsAndActions.confirm"), exact: true }).click();
     // confirmEmailLink's redirect() lands via a client-side transition, not
-    // a browser navigation -- page.url() read right after click() can still
-    // show /auth/confirm, so wait for it to actually leave first.
-    await page.waitForURL((url) => !url.pathname.startsWith("/auth/confirm"), { timeout: 10_000 });
+    // a full browser navigation -- page.waitForURL() defaults to waiting for
+    // a "load" event, which a client-side transition never fires, so it
+    // times out unreliably (passed once, then hung). expect(...).toHaveURL
+    // polls page.url() directly instead, same as the recovery test above.
+    await expect(page).not.toHaveURL(/\/auth\/confirm/);
 
     // Found 2026-12-21: this reliably failed with otp_expired until
     // supabase/config.jsonc's auth.email.double_confirm_changes was set
