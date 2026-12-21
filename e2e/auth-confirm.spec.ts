@@ -112,7 +112,7 @@ test("a signed-out visitor with a real email-change link reaches /auth/confirm a
   }));
 
   try {
-    await page.goto(`/auth/confirm?token_hash=${data.properties.hashed_token}&type=email_change_new&next=/profile`);
+    await page.goto(`/auth/confirm?token_hash=${data.properties.hashed_token}&type=email_change&next=/profile`);
 
     await expect(page).not.toHaveURL(/\/sign-in$/);
     expect(page.url().startsWith(SITE_URL)).toBe(true);

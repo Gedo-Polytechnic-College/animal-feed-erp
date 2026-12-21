@@ -29,6 +29,7 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
   if (error || !data.user) {
+    if (error) console.error("DEBUG auth/confirm verifyOtp error", type, error.status, error.code, error.message);
     return NextResponse.redirect(`${base}/sign-in`);
   }
 
