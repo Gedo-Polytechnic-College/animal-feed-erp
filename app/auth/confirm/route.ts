@@ -1,9 +1,10 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveConfirmRedirect } from "@/lib/auth/safe-redirect";
 import { idleActivityCookie } from "@/lib/auth/idle-session";
+import { resolveBaseUrl } from "@/lib/auth/site-url";
 
 /**
  * Shared landing page for every Supabase Auth email link: password
@@ -14,27 +15,28 @@ import { idleActivityCookie } from "@/lib/auth/idle-session";
  * default confirmation-URL form -- this route is what actually calls
  * verifyOtp to apply the change; nothing else in the app does.
  */
-export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url);
+export async function GET(request: NextRequest) {
+  const { searchParams } = request.nextUrl;
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
   const next = resolveConfirmRedirect(searchParams.get("next"));
+  const base = resolveBaseUrl(request);
 
   if (!tokenHash || !type) {
-    return NextResponse.redirect(`${origin}/sign-in`);
+    return NextResponse.redirect(`${base}/sign-in`);
   }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
   if (error || !data.user) {
-    return NextResponse.redirect(`${origin}/sign-in`);
+    return NextResponse.redirect(`${base}/sign-in`);
   }
 
   if (type === "email_change") {
     await recordEmailChangeConfirmed(data.user.id);
   }
 
-  const response = NextResponse.redirect(`${origin}${next}`);
+  const response = NextResponse.redirect(`${base}${next}`);
 
   // SH-17: set this NOW, same as signIn() -- verifyOtp above just
   // established a fresh session, and proxy.ts treats a missing cookie
