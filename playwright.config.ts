@@ -132,14 +132,5 @@ export default defineConfig({
       fullyParallel: false,
       use: { browserName: "chromium" },
     },
-    // One-off investigation (e2e/mobile-screenshot-audit.spec.ts's own
-    // header comment), never part of scripts/run-e2e-main.ts: run
-    // directly with `npx playwright test --project=mobile-audit`.
-    {
-      name: "mobile-audit",
-      testMatch: /e2e\/mobile-screenshot-audit\.spec\.ts/,
-      fullyParallel: false,
-      use: { browserName: "chromium" },
-    },
   ],
 });

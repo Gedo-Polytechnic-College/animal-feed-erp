@@ -6,11 +6,6 @@ name: DB and E2E checks
 # anywhere in this file.
 on:
   workflow_dispatch:
-    inputs:
-      run_mobile_audit:
-        description: "TEMPORARY (remove before final commit): also run the one-off mobile screenshot audit and upload it as an artifact"
-        type: boolean
-        default: false
 
 jobs:
   migration-replay:
@@ -212,71 +207,6 @@ jobs:
         with:
           name: e2e-run-log
           path: e2e-run.log
-          retention-days: 7
-
-      - name: Stop local stack
-        if: always()
-        run: supabase stop
-
-  # TEMPORARY -- remove this job, e2e/mobile-screenshot-audit.spec.ts,
-  # and its playwright.config.ts project entry once the mobile-layout
-  # audit is done. Only runs when explicitly requested (run_mobile_audit
-  # input): this machine has no Docker, so the CI ephemeral stack is the
-  # only way to capture these screenshots without violating the "never
-  # against DEV/production" rule.
-  mobile-audit:
-    name: One-off mobile screenshot audit (TEMPORARY)
-    if: ${{ inputs.run_mobile_audit }}
-    runs-on: ubuntu-latest
-    needs: migration-replay
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - run: npm ci
-
-      - uses: supabase/setup-cli@v1
-        with:
-          version: latest
-
-      - name: Start local Supabase stack and apply all migrations
-        run: |
-          supabase start
-          supabase db reset
-
-      - name: Export local stack connection details
-        run: supabase status -o env | sed -E 's/^([A-Za-z_][A-Za-z0-9_]*)="(.*)"$/\1=\2/' >> "$GITHUB_ENV"
-
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
-
-      - name: Generate a disposable idle-session cookie secret for this run
-        run: echo "IDLE_COOKIE_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
-
-      - name: Seed e2e test accounts (user_no 7-13) against the local stack
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
-          SUPABASE_DB_URL: ${{ env.DB_URL }}
-        run: npx tsx scripts/e2e-seed-accounts.ts
-
-      - name: Run mobile screenshot audit
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.ANON_KEY }}
-          NEXT_PUBLIC_SITE_URL: http://localhost:3100
-          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
-        run: npx playwright test --project=mobile-audit
-
-      - name: Upload mobile audit screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: mobile-audit-screenshots
-          path: mobile-audit-screenshots/
           retention-days: 7
 
       - name: Stop local stack
