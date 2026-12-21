@@ -45,6 +45,7 @@ export async function approveAdjustment(input: ApproveAdjustmentFormValues): Pro
     p_adjustment_id: v.adjustment_id,
     p_approved: v.approved,
     p_decision_reason: v.decision_reason,
+    p_override_reason: v.override_reason ?? null,
   });
   if (error) return { error: error.message };
   return { ok: true };

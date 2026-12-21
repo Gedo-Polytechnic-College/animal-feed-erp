@@ -9,6 +9,7 @@ import type { Transfer, TransferCase, StockAdjustment, WastageRecord, Product, R
 export default async function StockResolutionPage() {
   const t = await getTranslations();
   const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
 
   const [{ data: cases }, { data: transfers }, { data: adjustments }, { data: wastageRecords }, { data: rawMaterials }, { data: products }] =
     await Promise.all([
@@ -32,6 +33,7 @@ export default async function StockResolutionPage() {
         pendingWastage={(wastageRecords ?? []) as WastageRecord[]}
         rawMaterials={(rawMaterials ?? []) as RawMaterial[]}
         products={(products ?? []) as Product[]}
+        viewerId={auth.user?.id ?? null}
       />
     </div>
   );

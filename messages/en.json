@@ -590,6 +590,7 @@
     "approvalsTitle": "Approvals",
     "receiptsTitle": "Receipts",
     "resolutionsTitle": "Resolutions",
+    "resolutionOverrideReasonBody": "You proposed this resolution yourself. Give a reason to decide it as an Admin override.",
     "noResolutionsYet": "No resolution proposed yet",
     "noReceiptsYet": "No receipts recorded yet",
     "chooseApprovedResolution": "Choose an approved resolution",
@@ -680,6 +681,7 @@
     "noLabel": "No",
     "activePricesTitle": "Active prices",
     "adjustmentDecisionDialogBody": "Record this decision. Approving posts the adjustment against the live balance.",
+    "adjustmentOverrideReasonBody": "You requested this adjustment yourself. Give a reason to decide it as an Admin override.",
     "adjustmentDecisionRecorded": "Decision recorded",
     "adjustmentRequestDialogBody": "Request a stock count adjustment for User 5 to approve.",
     "adjustmentRequestSubmitted": "Adjustment request submitted",
@@ -691,6 +693,7 @@
     "wastageRequestsTabLabel": "Wastage requests",
     "noPendingWastageRequests": "No pending wastage requests",
     "wastageDecisionDialogBody": "Record this decision. Approving writes off the quantity at FIFO cost.",
+    "wastageOverrideReasonBody": "You requested this wastage yourself. Give a reason to decide it as an Admin override.",
     "wastageDecisionRecorded": "Decision recorded",
     "wastageReason": {
       "moisture_mould": "Moisture / mould",

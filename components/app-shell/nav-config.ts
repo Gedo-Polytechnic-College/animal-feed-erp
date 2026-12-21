@@ -237,7 +237,10 @@ const EXTRA_STATIC_PATHS: Record<UserRole, string[]> = {
   // read-only pages auditor may view regardless. /purchases/mine is
   // explicitly Management-only (its own submitted-purchases queue), never
   // granted here even though /purchases itself is readable.
-  auditor: ["/formulas/versions", "/formulas/nutrition", "/formulas/nutrient-targets"],
+  // /main-management/cash-bank is main_admin's own sidebar item (0113's
+  // RLS policy already names the auditor explicitly) -- the route guard
+  // was the only layer missing it (2026-12-21 audit).
+  auditor: ["/formulas/versions", "/formulas/nutrition", "/formulas/nutrient-targets", "/main-management/cash-bank"],
 };
 
 function matchesDynamicChild(pathname: string, rule: DynamicChildRule): boolean {

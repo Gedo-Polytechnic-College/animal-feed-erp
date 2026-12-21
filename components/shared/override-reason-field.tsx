@@ -4,9 +4,10 @@ import { useTranslations } from "next-intl";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 
-/** The one shared override-reason field, used by all 4 approval dialogs
- * that support an Admin override (purchase approval, price-proposal
- * decision, formula-version approval, void decision). */
+/** The one shared override-reason field, used by every approval dialog
+ * that supports an Admin override (purchase approval, price-proposal
+ * decision, formula-version approval, void decision, stock-adjustment
+ * decision, wastage decision, purchase-resolution decision). */
 export function OverrideReasonField({
   value,
   onChange,

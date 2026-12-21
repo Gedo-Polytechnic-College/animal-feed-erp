@@ -153,18 +153,26 @@ export async function proposeResolution(
   return { ok: true, id: data as string };
 }
 
-/** MM-04-equivalent: User 5 approves or rejects a proposed resolution. */
+/** MM-04-equivalent: User 5 approves or rejects a proposed resolution.
+ * approve_resolution (0148) requires an override reason whenever User 5
+ * is also who proposed the resolution. */
 export async function decideResolution(
   resolutionId: string,
   approve: boolean,
   decisionReason: string,
+  overrideReason?: string,
 ): Promise<ActionResult> {
   if (!decisionReason?.trim()) return { error: "A reason is required." };
+  const parsed = overrideReasonSchema.safeParse(overrideReason ?? null);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid input." };
+  }
   const { supabase } = await requireRole(["main_admin"]);
   const { error } = await supabase.rpc("approve_resolution", {
     p_resolution_id: resolutionId,
     p_approve: approve,
     p_decision_reason: decisionReason,
+    p_override_reason: parsed.data ?? null,
   });
   if (error) return { error: error.message };
   return { ok: true };

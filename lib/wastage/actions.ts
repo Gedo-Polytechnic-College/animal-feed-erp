@@ -43,6 +43,7 @@ export async function decideWastage(input: DecideWastageFormValues): Promise<Act
     p_wastage_id: v.wastage_id,
     p_approved: v.approved,
     p_decision_reason: v.decision_reason,
+    p_override_reason: v.override_reason ?? null,
   });
   if (error) return { error: error.message };
   return { ok: true };

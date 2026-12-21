@@ -124,6 +124,7 @@
     "resolutionReturnToSupplier": "Dhiyeessaatti deebisuu",
     "resolutionWriteOffLoss": "Akka kisaaraatti haquu",
     "resolutionsTitle": "Furmaatawwan",
+    "resolutionOverrideReasonBody": "Furmaata kana ofii keetii dhiyeessiteetta. Akka murtee addaa Bulchiinsa Olaanaatti murteessuuf sababa kenni.",
     "returnToSupplierTab": "Dhiyeessaatti deebisuu",
     "selfApprovalBlockedNote": "Namni kamiyyuu bittaa ofii isaa raggaasuu hin danda'u.",
     "stockLedgerTitle": "Galmee sochii kuusaa",
@@ -184,6 +185,7 @@
     "yesLabel": "Eeyyee",
     "activePricesTitle": "Gatiiwwan Hojii Irra Jiran",
     "adjustmentDecisionDialogBody": "Murtii kana galmeessi. Yoo raggaasiste, sirreeffamni kun haftee kuusaa yeroo ammaa irratti ni galmaa'a.",
+    "adjustmentOverrideReasonBody": "Sirreeffama kana ofii keetii gaafatteetta. Akka murtee addaa Bulchiinsa Olaanaatti murteessuuf sababa kenni.",
     "adjustmentDecisionRecorded": "Murtiin galmaa'eera",
     "adjustmentRequestDialogBody": "Fayyadamaan 5 akka raggaasisuuf sirreeffama lakkoofsa kuusaa gaafadhu.",
     "adjustmentRequestSubmitted": "Gaaffiin sirreeffamaa ergameera",
@@ -195,6 +197,7 @@
     "wastageRequestsTabLabel": "Gaaffiiwwan Qisaasa'uu",
     "noPendingWastageRequests": "Gaaffiin qisaasa'uu eeggataa jiru hin jiru",
     "wastageDecisionDialogBody": "Murtii kana galmeessi. Yoo raggaasifte, hammi kun gatii FIFO tiin akka kasaaraatti haqama.",
+    "wastageOverrideReasonBody": "Qisaasa'uu kana ofii keetii gaafatteetta. Akka murtee addaa Bulchiinsa Olaanaatti murteessuuf sababa kenni.",
     "wastageDecisionRecorded": "Murtiin galmaa'eera",
     "wastageReason": {
       "moisture_mould": "Jiidhina / moofaa'uu",

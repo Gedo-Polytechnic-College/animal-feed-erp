@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { overrideReasonSchema } from "@/lib/shared/override-reason";
 
 /** Phase 7A item 4. Production requests raw_material or production-area
  * finished_goods; the Seller requests seller-warehouse finished_goods
@@ -33,11 +34,13 @@ export const requestWastageSchema = z
 
 export type RequestWastageFormValues = z.infer<typeof requestWastageSchema>;
 
-/** Main Admin only decides. */
+/** Main Admin only decides. decide_wastage (0148) requires an override
+ * reason whenever Main Admin is also who requested it. */
 export const decideWastageSchema = z.object({
   wastage_id: z.string().uuid(),
   approved: z.boolean(),
   decision_reason: z.string().trim().min(1, "A decision reason is required."),
+  override_reason: overrideReasonSchema,
 });
 
 export type DecideWastageFormValues = z.infer<typeof decideWastageSchema>;

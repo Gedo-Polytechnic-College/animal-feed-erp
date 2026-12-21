@@ -151,13 +151,20 @@ export function PurchaseDetailClient({
   }
 
   const [decisionReason, setDecisionReason] = useState("");
-  function handleDecideResolution(resolutionId: string, approve: boolean) {
+  const [resolutionOverrideReason, setResolutionOverrideReason] = useState("");
+  function handleDecideResolution(resolutionId: string, approve: boolean, isOwnProposal: boolean) {
     setError(null);
     startTransition(async () => {
-      const result = await decideResolution(resolutionId, approve, decisionReason);
+      const result = await decideResolution(
+        resolutionId,
+        approve,
+        decisionReason,
+        isOwnProposal ? resolutionOverrideReason : undefined,
+      );
       if ("error" in result) { setError(result.error); return; }
       toast({ title: t("buttonsAndActions.decide") });
       setDecisionReason("");
+      setResolutionOverrideReason("");
       refresh();
     });
   }
@@ -299,19 +306,39 @@ export function PurchaseDetailClient({
                   <Badge status={RESOLUTION_STATUS_META[r.status].badge as BadgeStatus}>{t(RESOLUTION_STATUS_META[r.status].key)}</Badge>
                 </div>
                 <p className="text-foreground/60">{r.reason}</p>
-                {isMainAdmin && r.status === "proposed" && (
-                  <div className="mt-2 flex flex-col gap-2">
-                    <Input placeholder={t("app.overrideReason")} value={decisionReason} onChange={(e) => setDecisionReason(e.target.value)} />
-                    <div className="flex gap-2">
-                      <Button size="sm" onClick={() => handleDecideResolution(r.id, true)} disabled={isPending || !decisionReason.trim()}>
-                        {t("buttonsAndActions.approve")}
-                      </Button>
-                      <Button size="sm" variant="outline" onClick={() => handleDecideResolution(r.id, false)} disabled={isPending || !decisionReason.trim()}>
-                        {t("buttonsAndActions.reject")}
-                      </Button>
+                {isMainAdmin && r.status === "proposed" && (() => {
+                  const isOwnProposal = r.proposed_by === viewerId;
+                  return (
+                    <div className="mt-2 flex flex-col gap-2">
+                      <Input placeholder={t("app.overrideReason")} value={decisionReason} onChange={(e) => setDecisionReason(e.target.value)} />
+                      {isOwnProposal && (
+                        <OverrideReasonField
+                          value={resolutionOverrideReason}
+                          onChange={setResolutionOverrideReason}
+                          note={t("app.resolutionOverrideReasonBody")}
+                          id={`resolution-override-reason-${r.id}`}
+                        />
+                      )}
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          onClick={() => handleDecideResolution(r.id, true, isOwnProposal)}
+                          disabled={isPending || !decisionReason.trim() || (isOwnProposal && !resolutionOverrideReason.trim())}
+                        >
+                          {t("buttonsAndActions.approve")}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleDecideResolution(r.id, false, isOwnProposal)}
+                          disabled={isPending || !decisionReason.trim() || (isOwnProposal && !resolutionOverrideReason.trim())}
+                        >
+                          {t("buttonsAndActions.reject")}
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
             ))}
 

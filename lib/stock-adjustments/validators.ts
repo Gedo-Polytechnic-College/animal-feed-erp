@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { overrideReasonSchema } from "@/lib/shared/override-reason";
 
 /** P-19, Q11. Production requests raw_material or production-area
  * finished_goods; the Seller requests seller-warehouse finished_goods
@@ -28,11 +29,13 @@ export const requestStockAdjustmentSchema = z
 
 export type RequestStockAdjustmentFormValues = z.infer<typeof requestStockAdjustmentSchema>;
 
-/** MM-29. Only User 5 decides. */
+/** MM-29. Only User 5 decides. decide_adjustment (0148) requires an
+ * override reason whenever User 5 is also who requested it. */
 export const approveAdjustmentSchema = z.object({
   adjustment_id: z.string().uuid(),
   approved: z.boolean(),
   decision_reason: z.string().trim().min(1, "A decision reason is required."),
+  override_reason: overrideReasonSchema,
 });
 
 export type ApproveAdjustmentFormValues = z.infer<typeof approveAdjustmentSchema>;

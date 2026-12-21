@@ -321,6 +321,8 @@ export type PurchaseResolution = {
   decided_by: string | null;
   decided_at: string | null;
   decision_reason: string | null;
+  is_override: boolean;
+  override_reason: string | null;
 };
 
 export type RmReceipt = {
@@ -742,6 +744,8 @@ export type StockAdjustment = {
   decision_reason: string | null;
   posted_delta: number | null;
   valued_amount: number | null;
+  is_override: boolean;
+  override_reason: string | null;
   created_at: string;
 };
 
@@ -761,6 +765,8 @@ export type WastageRecord = {
   decided_at: string | null;
   decision_reason: string | null;
   valued_amount: number | null;
+  is_override: boolean;
+  override_reason: string | null;
   created_at: string;
 };
 

@@ -142,6 +142,15 @@ describe("canAccessPath: Phase 6 item 7 -- auditor read-only surfaces", () => {
     expect(canAccessPath("management", "/purchases/mine")).toBe(true);
   });
 
+  // REGRESSION (2026-12-21 audit): /main-management/cash-bank's own RLS
+  // policy (0113) already names the auditor explicitly, and it is
+  // main_admin's sidebar item, but the route guard's allow-list omitted
+  // it -- the auditor could never open a page the DB meant to let them read.
+  it("auditor can view /main-management/cash-bank (0113's RLS policy names it explicitly), though no other main-management page", () => {
+    expect(canAccessPath("auditor", "/main-management/cash-bank")).toBe(true);
+    expect(canAccessPath("auditor", "/main-management/settings")).toBe(false);
+  });
+
   it("auditor can view a specific formula's/purchase's/sale's detail page (a real [id] route) but not its write sub-route", () => {
     const id = "11111111-1111-1111-1111-111111111111";
     expect(canAccessPath("auditor", `/formulas/${id}`)).toBe(true);

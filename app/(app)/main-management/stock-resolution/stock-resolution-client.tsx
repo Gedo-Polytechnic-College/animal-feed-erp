@@ -23,6 +23,7 @@ export function StockResolutionClient({
   pendingWastage,
   rawMaterials,
   products,
+  viewerId,
 }: {
   openCases: TransferCase[];
   transfersById: Map<string, Transfer>;
@@ -30,6 +31,7 @@ export function StockResolutionClient({
   pendingWastage: WastageRecord[];
   rawMaterials: RawMaterial[];
   products: Product[];
+  viewerId: string | null;
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -170,12 +172,14 @@ export function StockResolutionClient({
       <DecideAdjustmentDialog
         adjustment={decision?.adjustment ?? null}
         approved={decision?.approved ?? true}
+        isOwnRequest={decision?.adjustment.requested_by === viewerId}
         open={decision !== null}
         onOpenChange={(open) => !open && setDecision(null)}
       />
       <DecideWastageDialog
         record={wastageDecision?.record ?? null}
         approved={wastageDecision?.approved ?? true}
+        isOwnRequest={wastageDecision?.record.requested_by === viewerId}
         open={wastageDecision !== null}
         onOpenChange={(open) => !open && setWastageDecision(null)}
       />
