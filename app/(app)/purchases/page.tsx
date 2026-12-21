@@ -34,7 +34,7 @@ export default async function PurchasesPage() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">{t("menuManagement.purchaseList")}</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <PrintButton />
           <ExportCsvButton
             rows={purchaseList.map((p) => ({
