@@ -132,7 +132,23 @@ test("a signed-out visitor with a real email-change link lands on /profile with 
     // a "load" event, which a client-side transition never fires, so it
     // times out unreliably (passed once, then hung). expect(...).toHaveURL
     // polls page.url() directly instead, same as the recovery test above.
-    await expect(page).not.toHaveURL(/\/auth\/confirm/);
+    try {
+      await expect(page).not.toHaveURL(/\/auth\/confirm/);
+    } catch (e) {
+      // Diagnostic for the intermittent otp_expired-shaped failure found
+      // 2026-12-21 even with double_confirm_changes = false and no
+      // concurrent sign-in to race -- confirmEmailLink (lib/auth/actions.ts)
+      // already writes the real verifyOtp error code here on failure, so
+      // surface it instead of just letting the URL-timeout error speak.
+      const { data: failures } = await admin()
+        .from("audit_log")
+        .select("reason, after, created_at")
+        .eq("action", "auth_link_confirm_failed")
+        .order("created_at", { ascending: false })
+        .limit(3);
+      console.error("auth-confirm email-change diagnostics -- recent auth_link_confirm_failed rows:", JSON.stringify(failures));
+      throw e;
+    }
 
     // Found 2026-12-21: this reliably failed with otp_expired until
     // supabase/config.jsonc's auth.email.double_confirm_changes was set
