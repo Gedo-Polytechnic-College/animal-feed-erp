@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
+import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAppSettings } from "@/lib/settings";
@@ -14,8 +15,10 @@ import {
   signInSchema,
 } from "./validators";
 import { resolveSignInRedirect } from "./sign-in-redirect";
+import { resolveConfirmRedirect } from "./safe-redirect";
 import { isCredentialExpired } from "./credential-expiry";
 import { idleActivityCookie } from "./idle-session";
+import { confirmFailureReason } from "./confirm-failure-reason";
 
 export interface ActionError {
   error: string;
@@ -255,4 +258,100 @@ export async function signOut(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/sign-in");
+}
+
+/**
+ * The POST half of app/auth/confirm's two-step confirmation (the GET
+ * page only renders a button -- see its own comment for why: Supabase's
+ * documented cause of "otp_expired" on a link that was never actually
+ * clicked is an email scanner's GET prefetch consuming the one-time
+ * token first). This is the only place verifyOtp runs for a password-
+ * recovery or email-change link.
+ *
+ * redirect() here takes a relative path, which Next.js resolves against
+ * the actual request host itself -- unlike app/auth/confirm's old
+ * NextResponse.redirect(`${origin}...`), there's no origin string to
+ * build and so no way for this to repeat that bug.
+ */
+export async function confirmEmailLink(input: {
+  tokenHash: string;
+  type: string;
+  next: string;
+}): Promise<ActionError | undefined> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.verifyOtp({
+    type: input.type as EmailOtpType,
+    token_hash: input.tokenHash,
+  });
+
+  const t = await getTranslations();
+
+  if (error || !data.user) {
+    const admin = createAdminClient();
+    // No profile_id here, by construction: a failed verifyOtp never
+    // reveals which account the token was for (GoTrue's own anti-
+    // enumeration design), so this can only be an unattributed event --
+    // the reason code, never the token.
+    await admin.from("audit_log").insert({
+      action: "auth_link_confirm_failed",
+      record_type: "auth_link",
+      reason: confirmFailureReason(error),
+      after: { link_type: input.type },
+    });
+    return { error: t("app.confirmLinkExpiredOrUsed") };
+  }
+
+  if (input.type === "email_change") {
+    await recordEmailChangeConfirmed(data.user.id);
+  }
+
+  // SH-17: set this NOW, same as signIn() -- verifyOtp above just
+  // established a fresh session, and proxy.ts treats a missing cookie
+  // as idle-expired (fail closed), which would otherwise sign the
+  // visitor straight back out on the very next request.
+  const idleSecret = process.env.IDLE_COOKIE_SECRET;
+  if (idleSecret) {
+    const idle = idleActivityCookie(idleSecret);
+    const cookieStore = await cookies();
+    cookieStore.set(idle.name, idle.value, idle.options);
+  }
+
+  redirect(resolveConfirmRedirect(input.next));
+}
+
+/**
+ * profiles.email/email_status are already synced by the sync_profile_email
+ * trigger (0006/0147) the moment verifyOtp above applies the change --
+ * this only writes the audit entry, via the service-role client because
+ * verifyOtp's own session result is not guaranteed here (unconfirmed by
+ * Supabase's docs for the email_change type), so auth.uid() may not be
+ * reliable in this request.
+ */
+async function recordEmailChangeConfirmed(profileId: string): Promise<void> {
+  const admin = createAdminClient();
+  const { data: profile } = await admin
+    .from("profiles")
+    .select("email, pending_email_change_requested_by, pending_email_change_reason")
+    .eq("id", profileId)
+    .single();
+  if (!profile) return;
+
+  const actedAs = profile.pending_email_change_requested_by
+    ? "main_admin (requested) + profile owner (confirmed via email link)"
+    : "self-service (confirmed via email link)";
+
+  await admin.from("audit_log").insert({
+    user_id: profile.pending_email_change_requested_by ?? profileId,
+    acted_as: actedAs,
+    action: "email_changed",
+    record_type: "profile",
+    record_id: profileId,
+    after: { email: profile.email, email_status: "real" },
+    reason: profile.pending_email_change_reason,
+  });
+
+  await admin
+    .from("profiles")
+    .update({ pending_email_change_requested_by: null, pending_email_change_reason: null })
+    .eq("id", profileId);
 }

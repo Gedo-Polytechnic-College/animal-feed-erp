@@ -9,11 +9,11 @@ const RESET_PASSWORD_PATH = "/reset-password";
 // /auth/confirm: a recovery/email-change link is typically opened by a
 // visitor with NO session yet (that is the whole point of the link) --
 // the old logic here would have redirected any unauthenticated visit to
-// /sign-in before app/auth/confirm/route.ts ever ran verifyOtp, which
-// would have broken every such link (found and fixed 2026-12-21 while
-// adding the idle-timeout check, which raised the same question for a
-// visitor who DOES have a session: that link must not idle-sign-out
-// them mid-confirmation either).
+// /sign-in before app/auth/confirm/page.tsx (then route.ts) ever ran
+// verifyOtp, which would have broken every such link (found and fixed
+// 2026-12-21 while adding the idle-timeout check, which raised the same
+// question for a visitor who DOES have a session: that link must not
+// idle-sign-out them mid-confirmation either).
 const ALWAYS_PUBLIC_PATHS = ["/health", "/auth/confirm"];
 
 function matches(pathname: string, path: string): boolean {
