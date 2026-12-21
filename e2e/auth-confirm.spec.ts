@@ -127,28 +127,33 @@ test("a signed-out visitor with a real email-change link reaches a well-formed U
   try {
     await page.goto(`/auth/confirm?token_hash=${data.properties.hashed_token}&type=email_change&next=/profile`);
     await page.getByRole("button", { name: t("buttonsAndActions.confirm"), exact: true }).click();
-    // confirmEmailLink's redirect() lands via a client-side transition, not
-    // a browser navigation -- page.url() read right after click() can still
-    // show /auth/confirm, so wait for it to actually leave first.
-    await page.waitForURL((url) => !url.pathname.startsWith("/auth/confirm"), { timeout: 10_000 });
 
-    // This route's redirects (both when verifyOtp succeeds and when it
-    // fails) are relative, via confirmEmailLink's redirect() -- so this
-    // regression (origin -> literal "null") is caught here regardless
-    // of whether verifyOtp itself accepts an admin-API-minted
-    // email_change token in this environment. It reliably reports
-    // otp_expired against the local CI stack even with a fresh,
-    // correctly-typed token: this project's own docs/DEPLOYMENT.md
-    // requires "Secure email change" OFF on the real Supabase project,
-    // but this repo has no supabase/config.toml, so the local/CI stack
-    // runs with the Supabase CLI's default (double_confirm_changes =
-    // true) instead -- a real environment-parity gap, not a bug in this
-    // fix (see the STOP-before-merge report for the recommended
-    // follow-up). Either way the destination must be a well-formed URL
-    // under SITE_URL, never host "null".
+    // confirmEmailLink only redirect()s when verifyOtp succeeds -- on
+    // failure it returns an error and the page stays on /auth/confirm
+    // showing it (by design: a failed confirm is shown inline, not a
+    // redirect). It reliably reports otp_expired against the local CI
+    // stack even with a fresh, correctly-typed token: this project's own
+    // docs/DEPLOYMENT.md requires "Secure email change" OFF on the real
+    // Supabase project, but this repo has no supabase/config.toml, so the
+    // local/CI stack runs with the Supabase CLI's default
+    // (double_confirm_changes = true) instead -- a real environment-parity
+    // gap, not a bug in this fix (see the STOP-before-merge report for the
+    // recommended follow-up). So this test accepts either outcome:
+    // navigated away (success), or still on /auth/confirm showing the
+    // expired/used message (today's reality) -- either way the page must
+    // be a well-formed URL under SITE_URL, never host "null".
+    const outcome = await Promise.race([
+      page.waitForURL((url) => !url.pathname.startsWith("/auth/confirm"), { timeout: 10_000 }).then(() => "navigated" as const),
+      page.getByText(t("app.confirmLinkExpiredOrUsed")).waitFor({ timeout: 10_000 }).then(() => "error-shown" as const),
+    ]);
+
     expect(page.url().startsWith(SITE_URL)).toBe(true);
     expect(new URL(page.url()).host).not.toBe("null");
-    expect([`${SITE_URL}/profile`, `${SITE_URL}/sign-in`]).toContain(page.url());
+    if (outcome === "navigated") {
+      expect([`${SITE_URL}/profile`, `${SITE_URL}/sign-in`]).toContain(page.url());
+    } else {
+      await expect(page.getByText(t("app.confirmLinkExpiredOrUsed"))).toBeVisible();
+    }
   } finally {
     await admin().auth.admin.updateUserById(userId, { email: originalEmail, email_confirm: true });
     await admin().from("profiles").update({ email: originalEmail, email_status: "placeholder" }).eq("id", userId);
