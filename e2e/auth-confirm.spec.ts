@@ -103,6 +103,13 @@ test("a signed-out visitor with a real email-change link reaches /auth/confirm a
     throw error ?? new Error("generateLink did not return a hashed_token");
   }
   const userId = data.user.id;
+  console.log("DEBUG generateLink", JSON.stringify({
+    verification_type: data.properties.verification_type,
+    action_link: data.properties.action_link,
+    hashed_token_len: data.properties.hashed_token.length,
+    user_email: data.user.email,
+    user_new_email: data.user.new_email,
+  }));
 
   try {
     await page.goto(`/auth/confirm?token_hash=${data.properties.hashed_token}&type=email_change_new&next=/profile`);
