@@ -82,8 +82,12 @@ test("a signed-out visitor with a real email-change link reaches /auth/confirm a
   const originalEmail = "e2e_production@placeholder.animal-feed-erp.local";
   const newEmail = "e2e-new-address@placeholder.animal-feed-erp.local";
 
+  // email_change_new (not email_change_current): production's own flow
+  // -- and the bug report this regression-tests -- sends a single
+  // confirmation link to the NEW address ("Secure email change" is OFF),
+  // not the old one.
   const { data, error } = await admin().auth.admin.generateLink({
-    type: "email_change_current",
+    type: "email_change_new",
     email: originalEmail,
     newEmail,
   });
