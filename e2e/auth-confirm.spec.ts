@@ -147,9 +147,9 @@ test("a signed-out visitor with a real email-change link lands on /profile with 
       // even reached the audit_log insert.
       const { data: failures, error: queryError } = await admin()
         .from("audit_log")
-        .select("reason, after, created_at")
+        .select("reason, after, occurred_at")
         .eq("action", "auth_link_confirm_failed")
-        .order("created_at", { ascending: false })
+        .order("occurred_at", { ascending: false })
         .limit(3);
       console.error(
         "auth-confirm email-change diagnostics:",
