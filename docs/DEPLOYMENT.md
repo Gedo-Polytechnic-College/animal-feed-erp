@@ -307,6 +307,7 @@ account or email exists (SH-02 — unchanged by this feature).
 |---|---|
 | `SUPABASE_SERVICE_ROLE_KEY` | Used by Server Actions and `lib/supabase/admin.ts`. Never prefix with `NEXT_PUBLIC_`. |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` | Section 7 step 6 — only used by `requestStaffEmailChange` (MM user screen) to email a staff member's own verification link directly; same credentials as Supabase's own SMTP settings |
+| `IDLE_COOKIE_SECRET` | SH-17 server-side idle timeout (`proxy.ts`, `lib/auth/idle-session.ts`) — signs the `last_activity` cookie so it can't be rewritten client-side to hold a session open past `session.idle_timeout_minutes`. **Generate and set this before the deploy that first includes it** — missing or wrong, every signed-in request fails closed (looks idle-expired, forced straight back to sign-in). Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Set it in two places, each its own value: `.env.local` for `npm run dev`/local e2e, and the Render dashboard (service → Environment → New Environment Variable) for the deployed app — never the same value in both, never typed on a shared command line, never committed. |
 
 **Secret, local/CI only — never needed as a Render env var for the running app:**
 | Variable | Notes |

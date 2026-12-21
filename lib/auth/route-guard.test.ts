@@ -107,4 +107,86 @@ describe("resolveRouteGuardRedirect", () => {
       }),
     ).toBeNull();
   });
+
+  it("SH-17: signs out and redirects an idle-expired session to sign-in", () => {
+    expect(
+      resolveRouteGuardRedirect({
+        pathname: "/dashboard",
+        authenticated: true,
+        role: "seller",
+        mustChangePassword: false,
+        idleExpired: true,
+      }),
+    ).toBe("/sign-in?idle=1");
+  });
+
+  it("idle-expiry wins over a forced password change (there is no session left to force it on)", () => {
+    expect(
+      resolveRouteGuardRedirect({
+        pathname: "/dashboard",
+        authenticated: true,
+        role: "seller",
+        mustChangePassword: true,
+        idleExpired: true,
+      }),
+    ).toBe("/sign-in?idle=1");
+  });
+
+  it("idle-expiry wins over a role check too", () => {
+    expect(
+      resolveRouteGuardRedirect({
+        pathname: "/main-management/users",
+        authenticated: true,
+        role: "seller",
+        mustChangePassword: false,
+        idleExpired: true,
+      }),
+    ).toBe("/sign-in?idle=1");
+  });
+
+  it("does not idle-redirect when idleExpired is false or omitted", () => {
+    expect(
+      resolveRouteGuardRedirect({
+        pathname: "/dashboard",
+        authenticated: true,
+        role: "seller",
+        mustChangePassword: false,
+        idleExpired: false,
+      }),
+    ).toBeNull();
+    expect(
+      resolveRouteGuardRedirect({
+        pathname: "/dashboard",
+        authenticated: true,
+        role: "seller",
+        mustChangePassword: false,
+      }),
+    ).toBeNull();
+  });
+
+  it("/health is reachable even for an idle-expired session", () => {
+    expect(
+      resolveRouteGuardRedirect({
+        pathname: "/health",
+        authenticated: true,
+        role: "seller",
+        idleExpired: true,
+      }),
+    ).toBeNull();
+  });
+
+  it("/auth/confirm is reachable with no session at all (recovery/email-change links)", () => {
+    expect(resolveRouteGuardRedirect({ pathname: "/auth/confirm", authenticated: false })).toBeNull();
+  });
+
+  it("/auth/confirm is reachable even for an idle-expired session (a link opened mid-confirmation)", () => {
+    expect(
+      resolveRouteGuardRedirect({
+        pathname: "/auth/confirm",
+        authenticated: true,
+        role: "seller",
+        idleExpired: true,
+      }),
+    ).toBeNull();
+  });
 });

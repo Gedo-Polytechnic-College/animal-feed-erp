@@ -3,9 +3,18 @@ import type { UserRole } from "@/lib/supabase/types";
 
 const PRE_AUTH_ONLY_PATHS = ["/sign-in", "/forgot-password"];
 const RESET_PASSWORD_PATH = "/reset-password";
-// Reachable by anyone, signed in or not -- uptime monitors and the deploy
-// smoke test (scripts/smoke-deploy.ts) hit this with no session at all.
-const ALWAYS_PUBLIC_PATHS = ["/health"];
+// Reachable by anyone, signed in or not, and exempt from the idle-
+// timeout check below. /health: uptime monitors and the deploy smoke
+// test (scripts/smoke-deploy.ts) hit this with no session at all.
+// /auth/confirm: a recovery/email-change link is typically opened by a
+// visitor with NO session yet (that is the whole point of the link) --
+// the old logic here would have redirected any unauthenticated visit to
+// /sign-in before app/auth/confirm/route.ts ever ran verifyOtp, which
+// would have broken every such link (found and fixed 2026-12-21 while
+// adding the idle-timeout check, which raised the same question for a
+// visitor who DOES have a session: that link must not idle-sign-out
+// them mid-confirmation either).
+const ALWAYS_PUBLIC_PATHS = ["/health", "/auth/confirm"];
 
 function matches(pathname: string, path: string): boolean {
   return pathname === path || pathname.startsWith(`${path}/`);
@@ -17,6 +26,11 @@ export interface RouteGuardInput {
   /** Only meaningful when authenticated and the profile was found. */
   role?: UserRole;
   mustChangePassword?: boolean;
+  /** SH-17 server-side enforcement: true when `authenticated` but the
+   * signed last-activity cookie is missing, tampered, or older than
+   * `session.idle_timeout_minutes`. Ignored when `authenticated` is
+   * false -- there is no session to expire. */
+  idleExpired?: boolean;
 }
 
 /**
@@ -40,6 +54,14 @@ export function resolveRouteGuardRedirect(input: RouteGuardInput): string | null
   if (!input.authenticated) {
     if (isPreAuthOnlyPath || isResetPasswordPath) return null;
     return "/sign-in";
+  }
+
+  // Checked before everything else below: an idle-expired session is,
+  // for routing purposes, no session at all -- proxy.ts signs the user
+  // out in the same request, so this must win over mustChangePassword
+  // and role checks, not just sit alongside them.
+  if (input.idleExpired) {
+    return "/sign-in?idle=1";
   }
 
   if (isPreAuthOnlyPath) {

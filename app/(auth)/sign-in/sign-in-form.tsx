@@ -11,7 +11,15 @@ import { signIn } from "@/lib/auth/actions";
 import Link from "next/link";
 import type { AppLanguage } from "@/lib/supabase/types";
 
-export function SignInForm({ language }: { language: AppLanguage }) {
+export function SignInForm({
+  language,
+  idle = false,
+  idleTimeoutMinutes = null,
+}: {
+  language: AppLanguage;
+  idle?: boolean;
+  idleTimeoutMinutes?: number | null;
+}) {
   const t = useTranslations();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -57,6 +65,14 @@ export function SignInForm({ language }: { language: AppLanguage }) {
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
+
+          {idle && (
+            <p className="text-sm text-foreground/60">
+              {idleTimeoutMinutes !== null
+                ? t("app.sessionExpiredBody", { n: idleTimeoutMinutes })
+                : t("messagesAndValidation.sessionExpired")}
+            </p>
+          )}
 
           {error && <p className="text-sm text-status-error">{error}</p>}
 

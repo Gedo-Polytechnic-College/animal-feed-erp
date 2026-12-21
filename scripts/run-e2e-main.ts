@@ -38,12 +38,13 @@ const roleSpecsExit = run("role-specs");
 // role-specs already left them at (see that file's own comment).
 const SKIP_GLOBAL_SETUP = { ...process.env, E2E_SKIP_GLOBAL_SETUP: "1" };
 const crossCuttingExit = run("cross-cutting", SKIP_GLOBAL_SETUP);
-// route-crawl, access-matrix and business-day each run as their own
-// phase, never overlapping each other or the two above -- see each
-// project's own comment in playwright.config.ts for why.
+// idle-timeout, route-crawl, access-matrix and business-day each run as
+// their own phase, never overlapping each other or the two above -- see
+// each project's own comment in playwright.config.ts for why.
+const idleTimeoutExit = run("idle-timeout", SKIP_GLOBAL_SETUP);
 const routeCrawlExit = run("route-crawl", SKIP_GLOBAL_SETUP);
 const accessMatrixExit = run("access-matrix", SKIP_GLOBAL_SETUP);
 const businessDayExit = run("business-day", SKIP_GLOBAL_SETUP);
 
-const exitCodes = [roleSpecsExit, crossCuttingExit, routeCrawlExit, accessMatrixExit, businessDayExit];
+const exitCodes = [roleSpecsExit, crossCuttingExit, idleTimeoutExit, routeCrawlExit, accessMatrixExit, businessDayExit];
 process.exit(exitCodes.find((code) => code !== 0) ?? 0);

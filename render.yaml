@@ -32,6 +32,13 @@ services:
         sync: false
       - key: NEXT_PUBLIC_SITE_URL
         sync: false
+      # SH-17 server-side idle timeout, section 8 of docs/DEPLOYMENT.md.
+      # Generate with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+      # A missing/wrong value forces every signed-in request to look
+      # idle-expired (fail closed) -- set this BEFORE the first deploy
+      # that includes it, not after.
+      - key: IDLE_COOKIE_SECRET
+        sync: false
       # Section 7, docs/DEPLOYMENT.md: only used by requestStaffEmailChange
       # (MM user screen) to email a staff member's own verification link
       # directly. Leave unset if that path isn't needed yet.

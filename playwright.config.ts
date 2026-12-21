@@ -80,13 +80,15 @@ export default defineConfig({
       // shared-state shape as cross-cutting.spec.ts, so they run
       // through the same race-safe sign-in helpers in the same project.
       name: "cross-cutting",
-      testMatch: /e2e\/(cross-cutting|reports|dashboard|auditor|messages)\.spec\.ts/,
+      testMatch: /e2e\/(cross-cutting|reports|dashboard|auditor|messages|auth-confirm)\.spec\.ts/,
       use: { browserName: "chromium" },
     },
-    // Run alone (npm run e2e:idle), never together with the rest: it
-    // lowers session.idle_timeout_minutes for the whole dev project for
-    // the duration of one test, which would otherwise force every other
-    // concurrently-running spec's session to idle-time-out too.
+    // Own serialized phase in scripts/run-e2e-main.ts (also runnable
+    // alone via npm run e2e:idle), never together with role-specs or
+    // cross-cutting: its first test lowers session.idle_timeout_minutes
+    // for the whole stack for a few seconds, which would otherwise
+    // force every other concurrently-running spec's session to
+    // idle-time-out too.
     {
       name: "idle-timeout",
       testMatch: /e2e\/idle-timeout\.spec\.ts/,
@@ -127,6 +129,15 @@ export default defineConfig({
     {
       name: "business-day",
       testMatch: /e2e\/business-day\.spec\.ts/,
+      fullyParallel: false,
+      use: { browserName: "chromium" },
+    },
+    // One-off investigation (e2e/mobile-screenshot-audit.spec.ts's own
+    // header comment), never part of scripts/run-e2e-main.ts: run
+    // directly with `npx playwright test --project=mobile-audit`.
+    {
+      name: "mobile-audit",
+      testMatch: /e2e\/mobile-screenshot-audit\.spec\.ts/,
       fullyParallel: false,
       use: { browserName: "chromium" },
     },
