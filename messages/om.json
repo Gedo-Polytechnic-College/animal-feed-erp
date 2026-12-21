@@ -215,7 +215,8 @@
     "closeDelivery": "Geessuu cufi",
     "proposeCloseDelivery": "Geessuu cufuu dhiyeessi",
     "yes": "Eeyyee",
-    "no": "Lakki"
+    "no": "Lakki",
+    "verifyCode": "Verify code"
   },
   "formLabels": {
     "usernameOrEmail": "Maqaa Fayyadamaa ykn Imeelii",
@@ -494,6 +495,13 @@
     "confirmLinkTitle": "Liinkii kana mirkaneessi",
     "confirmLinkBody": "Nageenya keetiif, liinkiin kun hanga ati gadii \"Mirkaneessi\" tuqxutti hin fayyadamu.",
     "confirmLinkExpiredOrUsed": "Liinkiin kun yeroon isaa darbeera yookiin duraan fayyadameera — kan haaraa gaafadhu.",
+    "confirmCodeToggle": "Enter the code from the email instead",
+    "confirmCodeIntro": "Enter the email address the code was sent to, and the 6-digit code from that email.",
+    "confirmCodeLabel": "6-digit code",
+    "confirmCodeTypeLabel": "What is this code for?",
+    "confirmCodeTypeRecovery": "Resetting my password",
+    "confirmCodeTypeEmailChange": "Confirming an email change",
+    "confirmCodeInvalidFormat": "Enter a valid email address and the 6-digit code from the email.",
     "deactivateAccount": "Herrega hojii irraa dhaabi",
     "activateAccount": "Herrega hojii irra oolchi",
     "issueTemporaryCredential": "Ragaa seensaa yeroo kenni",

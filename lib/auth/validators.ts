@@ -44,6 +44,17 @@ export const forgotPasswordSchema = z.object({
   email: z.string().trim().email("Enter a valid email address."),
 });
 
+/** The "enter the code instead" fallback on /auth/confirm (recovery or email_change only). */
+export const confirmCodeSchema = z.object({
+  email: z.string().trim().toLowerCase().email("Enter a valid email address."),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter the 6-digit code from the email."),
+  type: z.enum(["recovery", "email_change"]),
+  next: z.string(),
+});
+
 export function resetPasswordSchema(policy: PasswordPolicy) {
   return z
     .object({
