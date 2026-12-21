@@ -140,13 +140,21 @@ test("a signed-out visitor with a real email-change link lands on /profile with 
       // concurrent sign-in to race -- confirmEmailLink (lib/auth/actions.ts)
       // already writes the real verifyOtp error code here on failure, so
       // surface it instead of just letting the URL-timeout error speak.
-      const { data: failures } = await admin()
+      // First attempt at this (now fixed) ignored the query's own `error`
+      // and only logged `data`, which is null on a failed query too --
+      // indistinguishable from "no matching row". Logging both this time,
+      // plus the page's own visible text, in case verifyOtp's error never
+      // even reached the audit_log insert.
+      const { data: failures, error: queryError } = await admin()
         .from("audit_log")
         .select("reason, after, created_at")
         .eq("action", "auth_link_confirm_failed")
         .order("created_at", { ascending: false })
         .limit(3);
-      console.error("auth-confirm email-change diagnostics -- recent auth_link_confirm_failed rows:", JSON.stringify(failures));
+      console.error(
+        "auth-confirm email-change diagnostics:",
+        JSON.stringify({ failures, queryError, pageUrl: page.url(), bodyText: await page.locator("body").innerText() }),
+      );
       throw e;
     }
 
