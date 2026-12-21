@@ -62,7 +62,11 @@ test("idle timeout shows the forced sign-out dialog after inactivity", async ({ 
     // whatever page was requested.
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/sign-in\?idle=1/);
-    await expect(page.getByText("Session expired")).toBeVisible();
+    // The sign-in page renders app.sessionExpiredBody ("You were signed
+    // out after {n} minutes without activity"), not the client dialog's
+    // "Session expired" title -- a different string for a different
+    // context, confirmed by reading app/(auth)/sign-in/sign-in-form.tsx.
+    await expect(page.getByText(/signed out/i)).toBeVisible();
   } finally {
     await admin.from("settings").update({ value: originalValue }).eq("key", "session.idle_timeout_minutes");
   }
