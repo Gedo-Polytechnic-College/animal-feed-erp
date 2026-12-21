@@ -23,9 +23,9 @@ const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
 const { data, error } = await admin
   .from("audit_log")
-  .select("created_at, reason, after")
+  .select("occurred_at, reason, after")
   .eq("action", "auth_link_confirm_failed")
-  .order("created_at", { ascending: false })
+  .order("occurred_at", { ascending: false })
   .limit(10);
 
 if (error) {
