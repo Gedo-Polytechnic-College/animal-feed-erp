@@ -18,22 +18,26 @@
  *
  * Also a regression for a third real bug, reported 2026-12-21 on Render:
  * Main Admin's real click on a real email-change link failed with
- * "otp_expired" and the change never applied. Supabase's own
- * troubleshooting docs name email prefetching/link-scanning as the most
- * common cause -- a scanner's automatic GET silently consumes the
- * one-time token before the real click. Fixed by making this route a
- * two-step confirmation: GET only renders a page with a "Confirm"
- * button (ConfirmForm) and never calls verifyOtp; only clicking the
- * button (confirmEmailLink, a POST under the hood) does. page.goto
- * below is a genuine top-level browser navigation, same as a prefetcher
- * or a real click would make, proving the GET alone does not consume
- * the token: the suite below navigates once, confirms the page is
- * still showing (not yet verified), and only then clicks Confirm.
+ * "This link has expired or was already used", and the earlier
+ * admin.generateLink()-based test in this file could not reproduce it --
+ * that call bypasses both the real email template and the real client
+ * SDK code path (supabase.auth.updateUser()) a real user's browser runs.
+ * The tests below instead drive the REAL self-service flows (Profile
+ * page email change, /forgot-password) and read the REAL email via
+ * Inbucket (e2e/mail-catcher.ts), deliberately WITHOUT clearing cookies
+ * for the email-change case -- Main Admin had not signed out when they
+ * clicked their own link, and that turned out to matter: see
+ * lib/auth/actions.ts's completeOtpVerification for the real cause this
+ * found (@supabase/auth-js's own _sessionResponse xform documents that
+ * /verify can return no error, no user and no session at all for a
+ * successful confirmation).
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
+import { signInHandlingForcedChange, submitSignIn, testPassword } from "./helpers";
+import { readLatestAuthEmail } from "./mail-catcher";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL;
 if (!SITE_URL) {
@@ -52,6 +56,12 @@ function admin() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
+}
+
+async function getProfileId(username: string): Promise<string> {
+  const { data, error } = await admin().from("profiles").select("id").eq("username", username).single();
+  if (error || !data) throw error ?? new Error(`No profile for username ${username}`);
+  return data.id;
 }
 
 test("a signed-out visitor with a real recovery link: GET only renders, clicking Confirm verifies", async ({
@@ -101,76 +111,121 @@ test("a signed-out visitor with no token_hash/type sees an invalid-link message,
   await expect(page.getByRole("button", { name: t("buttonsAndActions.confirm"), exact: true })).not.toBeVisible();
 });
 
-test("a signed-out visitor with a real email-change link: success is verified end to end when it happens", async ({
+test("real self-service email change: Profile page sends a real email, clicking Confirm while still signed in succeeds", async ({
+  page,
+}) => {
+  // Deliberately NOT clearing cookies: this reproduces the real
+  // production report exactly -- Main Admin stayed signed in (same
+  // browser, same tab) between requesting the change and clicking the
+  // email's link.
+  const activePassword = await signInHandlingForcedChange(
+    page,
+    "e2e_production",
+    process.env.E2E_PRODUCTION_PASSWORD!,
+    testPassword("production"),
+  );
+
+  const originalEmail = "e2e_production@placeholder.animal-feed-erp.local";
+  const newEmail = "e2e-new-address@placeholder.animal-feed-erp.local";
+  const profileId = await getProfileId("e2e_production");
+
+  try {
+    const sentAt = new Date();
+    await page.goto("/profile");
+    await page.locator("#email").fill(newEmail);
+    await page.locator("#currentPasswordForEmail").fill(activePassword);
+    await page.getByRole("button", { name: t("buttonsAndActions.saveChanges") }).click();
+    await expect(page.getByText(t("app.emailChangeConfirmationSent"))).toBeVisible();
+
+    const { confirmLink } = await readLatestAuthEmail("e2e-new-address", sentAt);
+
+    await page.goto(confirmLink);
+    await page.getByRole("button", { name: t("buttonsAndActions.confirm"), exact: true }).click();
+    await expect(page).not.toHaveURL(/\/auth\/confirm/, { timeout: 10_000 });
+    expect(page.url()).toBe(`${SITE_URL}/profile`);
+
+    const { data: profile } = await admin().from("profiles").select("email, email_status").eq("id", profileId).single();
+    expect(profile?.email).toBe(newEmail);
+    expect(profile?.email_status).toBe("real");
+  } finally {
+    await admin().auth.admin.updateUserById(profileId, { email: originalEmail, email_confirm: true });
+    await admin().from("profiles").update({ email: originalEmail, email_status: "placeholder" }).eq("id", profileId);
+  }
+});
+
+test("the 6-digit code fallback confirms an email change without ever opening the link", async ({ page }) => {
+  const activePassword = await signInHandlingForcedChange(
+    page,
+    "e2e_production",
+    process.env.E2E_PRODUCTION_PASSWORD!,
+    testPassword("production"),
+  );
+
+  const originalEmail = "e2e_production@placeholder.animal-feed-erp.local";
+  const newEmail = "e2e-new-address-code@placeholder.animal-feed-erp.local";
+  const profileId = await getProfileId("e2e_production");
+
+  try {
+    const sentAt = new Date();
+    await page.goto("/profile");
+    await page.locator("#email").fill(newEmail);
+    await page.locator("#currentPasswordForEmail").fill(activePassword);
+    await page.getByRole("button", { name: t("buttonsAndActions.saveChanges") }).click();
+    await expect(page.getByText(t("app.emailChangeConfirmationSent"))).toBeVisible();
+
+    const { code } = await readLatestAuthEmail("e2e-new-address-code", sentAt);
+
+    await page.goto("/auth/confirm?next=%2Fprofile");
+    await page.getByText(t("app.confirmCodeToggle")).click();
+    await page.locator("#confirmCodeType").selectOption("email_change");
+    await page.locator("#confirmCodeEmail").fill(newEmail);
+    await page.locator("#confirmCodeValue").fill(code);
+    await page.getByRole("button", { name: t("buttonsAndActions.verifyCode") }).click();
+    await expect(page).not.toHaveURL(/\/auth\/confirm/, { timeout: 10_000 });
+    expect(page.url()).toBe(`${SITE_URL}/profile`);
+
+    const { data: profile } = await admin().from("profiles").select("email, email_status").eq("id", profileId).single();
+    expect(profile?.email).toBe(newEmail);
+    expect(profile?.email_status).toBe("real");
+  } finally {
+    await admin().auth.admin.updateUserById(profileId, { email: originalEmail, email_confirm: true });
+    await admin().from("profiles").update({ email: originalEmail, email_status: "placeholder" }).eq("id", profileId);
+  }
+});
+
+test("real self-service password reset: /forgot-password sends a real email, Confirm -> set password -> sign in with it", async ({
   page,
   context,
 }) => {
   await context.clearCookies();
 
-  // e2e_production is also used by other cross-cutting specs in this
-  // same project (playwright.config.ts's comment on shared state) --
-  // restore its original email/profile fields afterward so this test
-  // doesn't leave the account mutated for whatever runs next.
-  const originalEmail = "e2e_production@placeholder.animal-feed-erp.local";
-  const newEmail = "e2e-new-address@placeholder.animal-feed-erp.local";
-
-  const { data, error } = await admin().auth.admin.generateLink({
-    type: "email_change_new",
-    email: originalEmail,
-    newEmail,
-  });
-  if (error || !data.properties?.hashed_token) {
-    throw error ?? new Error("generateLink did not return a hashed_token");
-  }
-  const userId = data.user.id;
+  const email = "e2e_production@placeholder.animal-feed-erp.local";
+  const profileId = await getProfileId("e2e_production");
+  const newPassword = `${testPassword("production")}-reset`;
 
   try {
-    await page.goto(`/auth/confirm?token_hash=${data.properties.hashed_token}&type=email_change&next=/profile`);
+    const sentAt = new Date();
+    await page.goto("/forgot-password");
+    await page.locator("#email").fill(email);
+    await page.getByRole("button", { name: t("buttonsAndActions.sendResetLink") }).click();
+    await expect(page.getByText(t("messagesAndValidation.resetLinkSent"))).toBeVisible();
+
+    const { confirmLink } = await readLatestAuthEmail("e2e_production", sentAt);
+
+    await page.goto(confirmLink);
     await page.getByRole("button", { name: t("buttonsAndActions.confirm"), exact: true }).click();
-    // confirmEmailLink's redirect() lands via a client-side transition, not
-    // a full browser navigation -- page.waitForURL() defaults to waiting for
-    // a "load" event, which a client-side transition never fires, so using
-    // expect(...).toHaveURL instead, same as the recovery test above, which
-    // polls page.url() directly.
-    //
-    // Found 2026-12-21 (confirmed via audit_log.reason, after fixing this
-    // same diagnostic query's own wrong column name on the first attempt):
-    // admin.generateLink's email_change_new token genuinely, intermittently
-    // fails verifyOtp with otp_expired even with double_confirm_changes =
-    // false and this test fully isolated from any concurrent sign-in to
-    // race -- succeeded cleanly once, then failed the identical way twice
-    // in a row on a later, otherwise-identical run. docs/DEPLOYMENT.md
-    // already flagged this exact uncertainty ("If admin.generateLink()'s
-    // email_change_new type behaves unexpectedly with 'Secure email
-    // change' off... that's the one part of this feature to re-check
-    // here first") -- this looks like a genuine upstream GoTrue quirk, not
-    // a bug in this app or this test. So this test tolerates it: strict,
-    // end-to-end assertions when it succeeds; a soft log, not a failure,
-    // when it doesn't.
-    const outcome = await Promise.race([
-      expect(page)
-        .not.toHaveURL(/\/auth\/confirm/, { timeout: 10_000 })
-        .then(() => "navigated" as const),
-      page
-        .getByText(t("app.confirmLinkExpiredOrUsed"))
-        .waitFor({ timeout: 10_000 })
-        .then(() => "otp-expired" as const),
-    ]);
+    await expect(page).not.toHaveURL(/\/auth\/confirm/, { timeout: 10_000 });
+    expect(page.url()).toBe(`${SITE_URL}/reset-password`);
 
-    if (outcome === "otp-expired") {
-      test.info().annotations.push({
-        type: "known-flaky",
-        description: "admin.generateLink's email_change_new token failed verifyOtp with otp_expired (see this test's own comment)",
-      });
-      return;
-    }
+    await page.locator("#password").fill(newPassword);
+    await page.locator("#confirmPassword").fill(newPassword);
+    await page.getByRole("button", { name: /save/i }).click();
+    await page.waitForURL("**/dashboard");
 
-    expect(page.url()).toBe(`${SITE_URL}/profile`);
-    const { data: profile } = await admin().from("profiles").select("email, email_status").eq("id", userId).single();
-    expect(profile?.email).toBe(newEmail);
-    expect(profile?.email_status).toBe("real");
+    await page.context().clearCookies();
+    await submitSignIn(page, "e2e_production", newPassword);
+    await page.waitForURL("**/dashboard");
   } finally {
-    await admin().auth.admin.updateUserById(userId, { email: originalEmail, email_confirm: true });
-    await admin().from("profiles").update({ email: originalEmail, email_status: "placeholder" }).eq("id", userId);
+    await admin().auth.admin.updateUserById(profileId, { password: testPassword("production") });
   }
 });
