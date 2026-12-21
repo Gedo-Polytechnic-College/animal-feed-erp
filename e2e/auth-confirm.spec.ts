@@ -86,6 +86,14 @@ test("a signed-out visitor with a real email-change link reaches /auth/confirm a
   // -- and the bug report this regression-tests -- sends a single
   // confirmation link to the NEW address ("Secure email change" is OFF),
   // not the old one.
+  //
+  // admin.generateLink tags the resulting token with this exact subtype
+  // (email_change_new), not the generic "email_change" the production
+  // email template hardcodes in its link -- that generic type only
+  // matches a token minted by a live updateUser() call, which is what
+  // production actually does. verifyOtp here must use the same subtype
+  // generateLink produced, or it reports "otp_expired" regardless of
+  // whether the token is actually fresh.
   const { data, error } = await admin().auth.admin.generateLink({
     type: "email_change_new",
     email: originalEmail,
@@ -97,7 +105,7 @@ test("a signed-out visitor with a real email-change link reaches /auth/confirm a
   const userId = data.user.id;
 
   try {
-    await page.goto(`/auth/confirm?token_hash=${data.properties.hashed_token}&type=email_change&next=/profile`);
+    await page.goto(`/auth/confirm?token_hash=${data.properties.hashed_token}&type=email_change_new&next=/profile`);
 
     await expect(page).not.toHaveURL(/\/sign-in$/);
     expect(page.url().startsWith(SITE_URL)).toBe(true);
