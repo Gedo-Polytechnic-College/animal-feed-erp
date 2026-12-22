@@ -51,3 +51,19 @@ export function getPeriodRange(period: ReportPeriod, reference: Date = new Date(
 export function isReportPeriod(value: string | undefined): value is ReportPeriod {
   return !!value && (REPORT_PERIODS as string[]).includes(value);
 }
+
+/**
+ * The immediately preceding period of the same length -- e.g. the
+ * calendar month before `currentStart`'s month, not literally "30 days
+ * earlier." `currentStart` is a [start, end) boundary from
+ * `getPeriodRange` (a YYYY-MM-DD string, which `Date.parse` reads as UTC
+ * midnight), so one millisecond before it always falls on the last
+ * instant of the previous period -- `getPeriodRange`'s own UTC-field
+ * arithmetic then derives that period's own boundaries correctly for
+ * every period length, including the two of unequal size (year: leap
+ * years; month: 28-31 days).
+ */
+export function getPreviousPeriodRange(period: ReportPeriod, currentStart: string): { start: string; end: string } {
+  const previousReference = new Date(Date.parse(currentStart) - 1);
+  return getPeriodRange(period, previousReference);
+}

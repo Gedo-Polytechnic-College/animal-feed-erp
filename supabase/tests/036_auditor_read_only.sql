@@ -18,7 +18,7 @@
 --      SELECT in without needing a policy at all, which would be a gap
 --      the other checks here could not catch).
 begin;
-select plan(24);
+select plan(25);
 
 select set_config('test.auditor_id', (select id::text from pg_temp.real_profiles where role = 'auditor'), false);
 select set_config('test.main_admin_id', (select id::text from pg_temp.real_profiles where role = 'main_admin'), false);
@@ -184,6 +184,10 @@ select lives_ok(
 select lives_ok(
   $$ select count(*) from public.batches $$,
   'auditor can read batches'
+);
+select lives_ok(
+  $$ select count(*) from public.wastage_records $$,
+  'auditor can read wastage_records (0150: closed a gap this table never got in 0075)'
 );
 
 select * from finish();
