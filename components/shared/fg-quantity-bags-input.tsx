@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,9 +51,20 @@ export function FgQuantityBagsInput({
   const blocked = hasValue && converted !== null && !allowFractionalBags && !isWholeBags(converted.bags);
   const resolvedBags = hasValue && converted !== null && !blocked ? (allowFractionalBags ? converted.bags : Math.round(converted.bags)) : null;
 
+  // onBagsChange is often a fresh inline closure on every parent render
+  // (e.g. `(bags) => updateLine(i, { bags_sent: bags })`) -- putting it in
+  // the deps array re-fires this effect every render even when nothing the
+  // user did changed, and each firing updates the parent's state, which
+  // renders a new closure, which fires again: an infinite loop (caught via
+  // CI e2e timeouts on the Sales/Transfers forms that pass such a closure).
+  // A ref always calls the latest callback without making it a dep.
+  const onBagsChangeRef = useRef(onBagsChange);
   useEffect(() => {
-    onBagsChange(resolvedBags);
-  }, [resolvedBags, onBagsChange]);
+    onBagsChangeRef.current = onBagsChange;
+  });
+  useEffect(() => {
+    onBagsChangeRef.current(resolvedBags);
+  }, [resolvedBags]);
 
   function pickWholeBags(bags: number, kg: number) {
     setEntered(String(unit === "kg" ? kg : bags));
