@@ -15,12 +15,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { FgQuantityBagsInput } from "@/components/shared/fg-quantity-bags-input";
 import { useToast } from "@/hooks/use-toast";
 import { saveSale } from "@/lib/sales/actions";
 import { findMatchingOpenOrder, fulfillCustomerOrder } from "@/lib/customer-orders/actions";
 import type { Customer, Product, FgStockSummary } from "@/lib/supabase/types";
 
-type Line = { product_id: string; bags: string };
+type Line = { id: string; product_id: string; bags: number | null };
 
 /** S-02: multi-line sale. The price is resolved and copied server-side
  * (Q6) -- it is never computed or sent from the client. Q7: the
@@ -42,7 +43,7 @@ export function NewSaleClient({
 
   const [customerId, setCustomerId] = useState(customers[0]?.id ?? "");
   const [govReceiptNo, setGovReceiptNo] = useState("");
-  const [lines, setLines] = useState<Line[]>([{ product_id: products[0]?.id ?? "", bags: "" }]);
+  const [lines, setLines] = useState<Line[]>(() => [{ id: crypto.randomUUID(), product_id: products[0]?.id ?? "", bags: null }]);
   const [paymentType, setPaymentType] = useState<"cash" | "partial" | "credit">("cash");
   const [amountReceived, setAmountReceived] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "bank_transfer">("cash");
@@ -68,19 +69,20 @@ export function NewSaleClient({
     setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
   }
   function addLine() {
-    setLines((prev) => [...prev, { product_id: products[0]?.id ?? "", bags: "" }]);
+    setLines((prev) => [...prev, { id: crypto.randomUUID(), product_id: products[0]?.id ?? "", bags: null }]);
   }
   function removeLine(i: number) {
     setLines((prev) => prev.filter((_, idx) => idx !== i));
   }
 
   function handleSubmit() {
+    if (!canSubmit) return;
     setError(null);
     startTransition(async () => {
       const result = await saveSale({
         customer_id: customerId,
         gov_receipt_no: govReceiptNo,
-        lines: lines.map((l) => ({ product_id: l.product_id, bags: Number(l.bags) })),
+        lines: lines.map((l) => ({ product_id: l.product_id, bags: l.bags as number })),
         payment_type: paymentType,
         amount_received: paymentType === "partial" ? Number(amountReceived) : null,
         payment_method: paymentType === "credit" ? null : paymentMethod,
@@ -127,7 +129,7 @@ export function NewSaleClient({
   const canSubmit =
     customerId &&
     !!govReceiptNo.trim() &&
-    lines.every((l) => l.product_id && Number(l.bags) > 0) &&
+    lines.every((l) => l.product_id && l.bags !== null && l.bags > 0) &&
     (paymentType === "credit" || !!paymentMethod) &&
     (paymentMethod !== "bank_transfer" || paymentType === "credit" || !!paymentReference) &&
     (paymentType !== "partial" || Number(amountReceived) > 0);
@@ -159,7 +161,7 @@ export function NewSaleClient({
 
         <div className="flex flex-col gap-3">
           {lines.map((line, i) => (
-            <div key={i} className="flex flex-wrap items-end gap-2">
+            <div key={line.id} className="flex flex-wrap items-end gap-2">
               <div className="flex flex-col gap-1.5">
                 <Label>{t("formLabels.product")}</Label>
                 <select
@@ -172,17 +174,13 @@ export function NewSaleClient({
                   ))}
                 </select>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <Label>{t("formLabels.bags")} ({t("app.locationSellerWarehouse")}: {stockByProduct.get(line.product_id) ?? 0})</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={line.bags}
-                  onChange={(e) => updateLine(i, { bags: e.target.value })}
-                  className="w-28"
-                />
-              </div>
+              <FgQuantityBagsInput
+                idPrefix={`sale-line-${i}`}
+                label={`${t("formLabels.bags")} (${t("app.locationSellerWarehouse")}: ${stockByProduct.get(line.product_id) ?? 0})`}
+                packKg={products.find((p) => p.id === line.product_id)?.pack_kg ?? 50}
+                allowFractionalBags={false}
+                onBagsChange={(bags) => updateLine(i, { bags })}
+              />
               {lines.length > 1 && (
                 <Button variant="outline" size="sm" onClick={() => removeLine(i)}>
                   {t("buttonsAndActions.remove")}

@@ -6,6 +6,8 @@ import { getPeriodRange, isReportPeriod, REPORT_PERIODS, type ReportPeriod } fro
 import { ExportCsvButton } from "@/components/export/export-csv-button";
 import { PrintButton } from "@/components/export/print-button";
 import { ComingSoon } from "@/components/states/coming-soon";
+import { FgQuantityDisplay } from "@/components/shared/fg-quantity-display";
+import { formatQuantityNumber } from "@/lib/units/quantity";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type {
@@ -141,8 +143,11 @@ async function StockAndOutputSection({
   const batchList = (batches ?? []) as Batch[];
   const rmStockList = (rmStock ?? []) as RmStockSummary[];
   const fgStockList = (fgStock ?? []) as FgStockSummary[];
-  const productById = new Map(((products ?? []) as Product[]).map((p) => [p.id, p.name]));
+  const productList = (products ?? []) as Product[];
+  const productById = new Map(productList.map((p) => [p.id, p.name]));
+  const packKgByProduct = new Map(productList.map((p) => [p.id, p.pack_kg]));
   const totalBags = batchList.reduce((sum, b) => sum + Number(b.bags_produced), 0);
+  const totalKg = batchList.reduce((sum, b) => sum + Number(b.bags_produced) * (packKgByProduct.get(b.product_id) ?? 50), 0);
   const overLimitBatches = batchList.filter((b) => b.variance_status === "over_limit");
 
   return (
@@ -154,7 +159,16 @@ async function StockAndOutputSection({
         </Card>
         <Card>
           <CardHeader><CardTitle className="text-sm">{t("app.bagsProducedInPeriodLabel")}</CardTitle></CardHeader>
-          <CardContent><p className="text-2xl font-semibold">{totalBags.toLocaleString()}</p></CardContent>
+          <CardContent>
+            <p className="text-2xl font-semibold">
+              {t("app.quantityEqualsLabel", {
+                primary: formatQuantityNumber(totalKg),
+                primaryUnit: t("app.unitKg"),
+                secondary: totalBags.toLocaleString(),
+                secondaryUnit: t("app.unitBags"),
+              })}
+            </p>
+          </CardContent>
         </Card>
       </div>
       <Table>
@@ -187,8 +201,8 @@ async function StockAndOutputSection({
           {fgStockList.map((f) => (
             <TableRow key={f.product_id}>
               <TableCell>{f.product_name}</TableCell>
-              <TableCell>{Number(f.production_area_bags).toLocaleString()}</TableCell>
-              <TableCell>{Number(f.seller_warehouse_bags).toLocaleString()}</TableCell>
+              <TableCell><FgQuantityDisplay bags={Number(f.production_area_bags)} packKg={f.pack_kg} /></TableCell>
+              <TableCell><FgQuantityDisplay bags={Number(f.seller_warehouse_bags)} packKg={f.pack_kg} /></TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -213,7 +227,7 @@ async function StockAndOutputSection({
                   <TableRow key={b.id}>
                     <TableCell>{formatDate(b.batch_date, locale)}</TableCell>
                     <TableCell>{productById.get(b.product_id) ?? "—"}</TableCell>
-                    <TableCell>{b.bags_produced}</TableCell>
+                    <TableCell><FgQuantityDisplay bags={Number(b.bags_produced)} packKg={packKgByProduct.get(b.product_id) ?? 50} /></TableCell>
                     <TableCell>
                       <Link href={`/production/batches/${b.id}`} className="text-primary underline-offset-4 hover:underline">
                         {t("buttonsAndActions.viewDetails")}

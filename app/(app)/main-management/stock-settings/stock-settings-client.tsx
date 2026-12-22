@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { setMinimumStockLevel, setRawMaterialBagWeight } from "@/lib/stock/actions";
+import { formatQuantityNumber } from "@/lib/units/quantity";
 import type { RawMaterial, Product } from "@/lib/supabase/types";
 
 export function StockSettingsClient({
@@ -148,6 +149,16 @@ export function StockSettingsClient({
                       onChange={(e) => setProductValues((prev) => ({ ...prev, [p.id]: e.target.value }))}
                       className="max-w-[140px]"
                     />
+                    {productValues[p.id] && Number(productValues[p.id]) > 0 && (
+                      <p className="mt-1 text-xs text-foreground/60">
+                        {t("app.quantityEqualsLabel", {
+                          primary: formatQuantityNumber(Number(productValues[p.id]) * p.pack_kg),
+                          primaryUnit: t("app.unitKg"),
+                          secondary: formatQuantityNumber(Number(productValues[p.id])),
+                          secondaryUnit: t("app.unitBags"),
+                        })}
+                      </p>
+                    )}
                   </TableCell>
                   <TableCell>
                     <Button size="sm" onClick={() => saveProduct(p.id)} disabled={isPending}>

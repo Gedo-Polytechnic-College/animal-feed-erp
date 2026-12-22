@@ -3,7 +3,7 @@ import type { createClient } from "@/lib/supabase/server";
 import { isRmLowStock } from "./low-stock-rule";
 
 export type LowStockRawMaterial = { id: string; name: string; available_kg: number; min_stock_kg: number };
-export type LowStockProduct = { id: string; name: string; usable_bags: number; min_stock_bags: number };
+export type LowStockProduct = { id: string; name: string; pack_kg: number; usable_bags: number; min_stock_bags: number };
 
 /**
  * Phase 4.2 item 2. Your answer: only usable stock counts -- Available
@@ -18,7 +18,7 @@ export async function getLowStockWarnings(
     supabase.from("rm_stock_summary").select("raw_material_id, available_kg"),
     supabase
       .from("product_stock_settings")
-      .select("product_id, min_stock_bags, products ( name )")
+      .select("product_id, min_stock_bags, products ( name, pack_kg )")
       .not("min_stock_bags", "is", null),
     supabase.from("fg_stock_summary").select("product_id, production_area_bags, seller_warehouse_bags"),
   ]);
@@ -37,10 +37,11 @@ export async function getLowStockWarnings(
     }))
     .filter((m) => isRmLowStock(m.available_kg, m.min_stock_kg));
 
-  const products_: LowStockProduct[] = ((settings ?? []) as unknown as { product_id: string; min_stock_bags: number; products: { name: string } | null }[])
+  const products_: LowStockProduct[] = ((settings ?? []) as unknown as { product_id: string; min_stock_bags: number; products: { name: string; pack_kg: number } | null }[])
     .map((s) => ({
       id: s.product_id,
       name: s.products?.name ?? "—",
+      pack_kg: s.products?.pack_kg ?? 50,
       usable_bags: usableByProduct.get(s.product_id) ?? 0,
       min_stock_bags: Number(s.min_stock_bags),
     }))

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { FgQuantityBagsInput } from "@/components/shared/fg-quantity-bags-input";
 import { useToast } from "@/hooks/use-toast";
 import { saveBatch } from "@/lib/production/actions";
 import {
@@ -57,7 +58,7 @@ export function NewBatchClient({
   const [batchDate, setBatchDate] = useState(new Date().toISOString().slice(0, 10));
   const [bagsPlanned, setBagsPlanned] = useState("10");
   const [actualKg, setActualKg] = useState<Record<string, string>>({});
-  const [bagsProduced, setBagsProduced] = useState("");
+  const [bagsProduced, setBagsProduced] = useState<number | null>(null);
   const [leftoverKg, setLeftoverKg] = useState("");
   const [shortfallReason, setShortfallReason] = useState("");
   const [kanDaaku, setKanDaaku] = useState(false);
@@ -90,14 +91,14 @@ export function NewBatchClient({
   const totalActualKg = rows.reduce((sum, r) => sum + r.actual, 0);
   const bagsExpected = bagsExpectedFromActualKg(totalActualKg, bagWeightKg);
   const anyOutOfVariance = rows.some((r) => r.outOfVariance);
-  const producedNum = Number(bagsProduced) || 0;
+  const producedNum = bagsProduced ?? 0;
   const leftoverNum = Number(leftoverKg) || 0;
-  const needsShortfallReason = bagsProduced !== "" && producedNum < bagsExpected;
+  const needsShortfallReason = bagsProduced !== null && producedNum < bagsExpected;
 
   const liveOutputKg = outputKg(producedNum, bagWeightKg, leftoverNum);
   const liveLossKg = lossKg(totalActualKg, liveOutputKg);
   const liveLossPercent = lossPercent(liveLossKg, totalActualKg);
-  const liveOverNormalLoss = bagsProduced !== "" && isOverNormalLoss(liveLossPercent, normalLossLimitPercent);
+  const liveOverNormalLoss = bagsProduced !== null && isOverNormalLoss(liveLossPercent, normalLossLimitPercent);
 
   function handleSave() {
     setError(null);
@@ -200,8 +201,14 @@ export function NewBatchClient({
       <Card>
         <CardContent className="grid gap-4 pt-6 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="batch-bags-produced">{t("dashboardAndReports.bagsProduced")}</Label>
-            <Input id="batch-bags-produced" type="number" min="0" step="1" value={bagsProduced} onChange={(e) => setBagsProduced(e.target.value)} />
+            <FgQuantityBagsInput
+              idPrefix="batch-bags-produced"
+              quantityId="batch-bags-produced"
+              label={t("dashboardAndReports.bagsProduced")}
+              packKg={bagWeightKg}
+              allowFractionalBags={true}
+              onBagsChange={setBagsProduced}
+            />
             <p className="text-xs text-foreground/60">{t("app.bagsExpectedLabel")}: {bagsExpected}</p>
           </div>
           <div className="flex flex-col gap-1.5">
@@ -214,7 +221,7 @@ export function NewBatchClient({
               <Input id="batch-shortfall-reason" value={shortfallReason} onChange={(e) => setShortfallReason(e.target.value)} />
             </div>
           )}
-          {bagsProduced !== "" && (
+          {bagsProduced !== null && (
             <div className="flex flex-col gap-1 sm:col-span-2">
               <p className="text-sm text-foreground/80">
                 {t("app.outputLossLabel")}: {liveLossKg.toFixed(1)} kg ({liveLossPercent.toFixed(1)}%)
@@ -274,7 +281,7 @@ export function NewBatchClient({
 
       <Button
         onClick={handleSave}
-        disabled={isPending || !productId || todaysWorkers.length === 0 || bagsProduced === "" || (needsShortfallReason && !shortfallReason)}
+        disabled={isPending || !productId || todaysWorkers.length === 0 || bagsProduced === null || (needsShortfallReason && !shortfallReason)}
         className="w-fit"
       >
         {t("buttonsAndActions.save")}

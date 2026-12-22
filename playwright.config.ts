@@ -79,8 +79,12 @@ export default defineConfig({
       // its account via a cross-role (Main Admin) UI flow first -- same
       // shared-state shape as cross-cutting.spec.ts, so they run
       // through the same race-safe sign-in helpers in the same project.
+      // fg-kg-display.spec.ts joins them for the same reason (seller/
+      // production/main_admin, in one file) -- it never submits a
+      // form, so it can't move any shared commission/balance-sheet
+      // figure business-day.spec.ts depends on.
       name: "cross-cutting",
-      testMatch: /e2e\/(cross-cutting|reports|dashboard|auditor|messages)\.spec\.ts/,
+      testMatch: /e2e\/(cross-cutting|reports|dashboard|auditor|messages|fg-kg-display)\.spec\.ts/,
       use: { browserName: "chromium" },
     },
     // Found 2026-12-21, intermittently, only after ci/supabase-config-

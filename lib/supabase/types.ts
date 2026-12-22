@@ -263,6 +263,7 @@ export type RmStockSummary = {
 export type FgStockSummary = {
   product_id: string;
   product_name: string;
+  pack_kg: number;
   production_area_bags: number;
   in_transit_bags: number;
   seller_warehouse_bags: number;

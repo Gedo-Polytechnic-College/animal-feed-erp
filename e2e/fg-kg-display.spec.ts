@@ -1,0 +1,75 @@
+/**
+ * Spot-checks for docs/proposals/stages-and-kg.md part 2 (kg alongside
+ * bags for finished goods): the quick-pick blocking behavior on a
+ * non-whole-bag kg entry (Sales/Orders/Transfers-send), the
+ * fractional-allowed pass-through on Production batch output, and the
+ * FG stock list showing both units. Self-contained -- no new fixtures,
+ * no submission (these only need to observe client-side conversion
+ * behavior, not create real records), so it can't disturb
+ * business-day.spec.ts's shared state or commission checkpoints.
+ */
+import { test, expect } from "@playwright/test";
+import { signInHandlingForcedChange, testPassword } from "./helpers";
+
+// "Horii Foonii" has pack_kg = 50 (0010) and an existing approved
+// formula (022_batches_and_variance.sql's own comment), so it's
+// selectable on both the new-sale and new-batch forms.
+const PRODUCT_NAME = "Horii Foonii";
+
+test("new sale: a non-whole-bag kg entry blocks submit and offers a whole-bag quick-pick", async ({ page }) => {
+  const password = process.env.E2E_SELLER_PASSWORD!;
+  await signInHandlingForcedChange(page, "e2e_seller", password, testPassword("seller"));
+  await page.goto("/sales/new");
+
+  await page.locator("select").nth(1).selectOption({ label: PRODUCT_NAME });
+  await page.locator("#sale-line-0-unit").selectOption("kg");
+  await page.locator('input[type="number"]').first().fill("15");
+
+  // 15 kg / 50 kg-per-bag = 0.3 bags -- not whole, so it must block
+  // rather than silently round (the user's explicit Stop-2 decision).
+  await expect(page.getByText("15 kg is not a whole number of bags")).toBeVisible();
+  const quickPick = page.getByRole("button", { name: "1 bags (50 kg)", exact: true });
+  await expect(quickPick).toBeVisible();
+
+  await quickPick.click();
+  await expect(page.getByText("50 kg (= 1 bags)")).toBeVisible();
+  await expect(page.getByText("15 kg is not a whole number of bags")).not.toBeVisible();
+});
+
+test("new sale: a whole-bag-equivalent kg entry passes straight through, no blocking", async ({ page }) => {
+  const password = process.env.E2E_SELLER_PASSWORD!;
+  await signInHandlingForcedChange(page, "e2e_seller", password, testPassword("seller"));
+  await page.goto("/sales/new");
+
+  await page.locator("select").nth(1).selectOption({ label: PRODUCT_NAME });
+  await page.locator("#sale-line-0-unit").selectOption("kg");
+  await page.locator('input[type="number"]').first().fill("250");
+
+  // 250 kg / 50 kg-per-bag = 5 bags exactly -- no blocking message.
+  await expect(page.getByText("250 kg (= 5 bags)")).toBeVisible();
+  await expect(page.getByText("is not a whole number of bags")).not.toBeVisible();
+});
+
+test("production batch output: a fractional-bag kg entry passes straight through (option C)", async ({ page }) => {
+  const password = process.env.E2E_PRODUCTION_PASSWORD!;
+  await signInHandlingForcedChange(page, "e2e_production", password, testPassword("production"));
+  await page.goto("/production/batches/new");
+
+  await page.locator("#batch-product").selectOption({ label: PRODUCT_NAME });
+  await page.locator("#batch-bags-produced-unit").selectOption("kg");
+  await page.locator("#batch-bags-produced").fill("275");
+
+  // 275 kg / 50 kg-per-bag = 5.5 bags -- a real partial bag, kept
+  // exactly rather than blocked (batch output already has a
+  // recognized partial-bag reality via the existing leftover-kg field).
+  await expect(page.getByText("275 kg (= 5.5 bags)")).toBeVisible();
+  await expect(page.getByText("is not a whole number of bags")).not.toBeVisible();
+});
+
+test("finished-goods stock list shows kg alongside bags", async ({ page }) => {
+  const password = process.env.E2E_MAINADMIN_PASSWORD!;
+  await signInHandlingForcedChange(page, "e2e_mainadmin", password, testPassword("mainadmin"));
+  await page.goto("/finished-goods");
+
+  await expect(page.getByText(/kg \(= [\d.,]+ bags\)/).first()).toBeVisible();
+});

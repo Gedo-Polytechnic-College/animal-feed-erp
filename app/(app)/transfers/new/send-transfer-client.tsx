@@ -7,11 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FgQuantityBagsInput } from "@/components/shared/fg-quantity-bags-input";
 import { useToast } from "@/hooks/use-toast";
 import { sendTransfer } from "@/lib/transfers/actions";
 import type { Product } from "@/lib/supabase/types";
 
-type Line = { product_id: string; bags_sent: string };
+type Line = { id: string; product_id: string; bags_sent: number | null };
 
 /** P-12: send a finished-goods transfer to the seller warehouse. */
 export function SendTransferClient({ products }: { products: Product[] }) {
@@ -20,7 +21,7 @@ export function SendTransferClient({ products }: { products: Product[] }) {
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
 
-  const [lines, setLines] = useState<Line[]>([{ product_id: products[0]?.id ?? "", bags_sent: "" }]);
+  const [lines, setLines] = useState<Line[]>(() => [{ id: crypto.randomUUID(), product_id: products[0]?.id ?? "", bags_sent: null }]);
   const [vehiclePlate, setVehiclePlate] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -29,17 +30,18 @@ export function SendTransferClient({ products }: { products: Product[] }) {
     setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
   }
   function addLine() {
-    setLines((prev) => [...prev, { product_id: products[0]?.id ?? "", bags_sent: "" }]);
+    setLines((prev) => [...prev, { id: crypto.randomUUID(), product_id: products[0]?.id ?? "", bags_sent: null }]);
   }
   function removeLine(i: number) {
     setLines((prev) => prev.filter((_, idx) => idx !== i));
   }
 
   function handleSubmit() {
+    if (!canSubmit) return;
     setError(null);
     startTransition(async () => {
       const result = await sendTransfer({
-        lines: lines.map((l) => ({ product_id: l.product_id, bags_sent: Number(l.bags_sent) })),
+        lines: lines.map((l) => ({ product_id: l.product_id, bags_sent: l.bags_sent as number })),
         vehicle_plate: vehiclePlate || null,
         note: note || null,
       });
@@ -52,7 +54,7 @@ export function SendTransferClient({ products }: { products: Product[] }) {
     });
   }
 
-  const canSubmit = lines.every((l) => l.product_id && Number(l.bags_sent) > 0);
+  const canSubmit = lines.every((l) => l.product_id && l.bags_sent !== null && l.bags_sent > 0);
 
   return (
     <Card>
@@ -62,7 +64,7 @@ export function SendTransferClient({ products }: { products: Product[] }) {
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-col gap-3">
           {lines.map((line, i) => (
-            <div key={i} className="flex flex-wrap items-end gap-2">
+            <div key={line.id} className="flex flex-wrap items-end gap-2">
               <div className="flex flex-col gap-1.5">
                 <Label>{t("formLabels.product")}</Label>
                 <select
@@ -75,17 +77,13 @@ export function SendTransferClient({ products }: { products: Product[] }) {
                   ))}
                 </select>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <Label>{t("formLabels.bags")}</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={line.bags_sent}
-                  onChange={(e) => updateLine(i, { bags_sent: e.target.value })}
-                  className="w-28"
-                />
-              </div>
+              <FgQuantityBagsInput
+                idPrefix={`transfer-line-${i}`}
+                label={t("formLabels.bags")}
+                packKg={products.find((p) => p.id === line.product_id)?.pack_kg ?? 50}
+                allowFractionalBags={false}
+                onBagsChange={(bags) => updateLine(i, { bags_sent: bags })}
+              />
               {lines.length > 1 && (
                 <Button variant="outline" size="sm" onClick={() => removeLine(i)}>
                   {t("buttonsAndActions.remove")}

@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { HomeActionButton } from "@/components/app-shell/home-action-button";
+import { FgQuantityDisplay } from "@/components/shared/fg-quantity-display";
 import {
   ShoppingCart,
   Wallet,
@@ -66,7 +67,9 @@ async function LowStockCard() {
         {products.map((p) => (
           <div key={p.id} className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm">
             <span>{p.name}</span>
-            <Badge status="error">{p.usable_bags.toLocaleString()} / {p.min_stock_bags.toLocaleString()} {t("formLabels.bags")}</Badge>
+            <Badge status="error">
+              <FgQuantityDisplay bags={p.usable_bags} packKg={p.pack_kg} /> / <FgQuantityDisplay bags={p.min_stock_bags} packKg={p.pack_kg} />
+            </Badge>
           </div>
         ))}
       </CardContent>

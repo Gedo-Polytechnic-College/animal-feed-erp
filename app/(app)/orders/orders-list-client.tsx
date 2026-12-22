@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { EmptyState } from "@/components/states/empty-state";
 import { useToast } from "@/hooks/use-toast";
 import { cancelCustomerOrder } from "@/lib/customer-orders/actions";
+import { FgQuantityDisplayClient } from "@/components/shared/fg-quantity-display-client";
 import type { CustomerOrder, CustomerName, Product, CustomerOrderStatus } from "@/lib/supabase/types";
 
 const STATUS_BADGE: Record<CustomerOrderStatus, "pending" | "approved" | "neutral"> = {
@@ -97,7 +98,7 @@ export function OrdersListClient({
               <TableRow key={o.id}>
                 <TableCell>{customerById.get(o.customer_id)?.name ?? t("app.unknownCustomer")}</TableCell>
                 <TableCell>{productById.get(o.product_id)?.name ?? "—"}</TableCell>
-                <TableCell>{o.bags}</TableCell>
+                <TableCell><FgQuantityDisplayClient bags={o.bags} packKg={productById.get(o.product_id)?.pack_kg ?? 50} /></TableCell>
                 <TableCell>{o.needed_by_date ? formatDate(o.needed_by_date, locale) : "—"}</TableCell>
                 <TableCell>
                   <Badge status={STATUS_BADGE[o.status]}>{t(`app.orderStatus.${o.status}`)}</Badge>

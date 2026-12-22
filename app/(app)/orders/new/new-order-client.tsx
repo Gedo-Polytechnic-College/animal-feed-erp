@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
+import { FgQuantityBagsInput } from "@/components/shared/fg-quantity-bags-input";
 import { useToast } from "@/hooks/use-toast";
 import { createCustomerOrder } from "@/lib/customer-orders/actions";
 import type { Customer, Product } from "@/lib/supabase/types";
@@ -19,18 +20,21 @@ export function NewOrderClient({ customers, products }: { customers: Customer[];
 
   const [customerId, setCustomerId] = useState(customers[0]?.id ?? "");
   const [productId, setProductId] = useState(products[0]?.id ?? "");
-  const [bags, setBags] = useState("");
+  const [bags, setBags] = useState<number | null>(null);
   const [neededBy, setNeededBy] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  const packKg = products.find((p) => p.id === productId)?.pack_kg ?? 50;
+
   function handleSubmit() {
+    if (bags === null) return;
     setError(null);
     startTransition(async () => {
       const result = await createCustomerOrder({
         customer_id: customerId,
         product_id: productId,
-        bags: Number(bags),
+        bags,
         needed_by_date: neededBy || null,
         note: note || null,
       });
@@ -72,10 +76,14 @@ export function NewOrderClient({ customers, products }: { customers: Customer[];
             ))}
           </select>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="order-bags">{t("formLabels.bags")} <span aria-hidden>*</span></Label>
-          <Input id="order-bags" type="number" min="0" step="1" value={bags} onChange={(e) => setBags(e.target.value)} />
-        </div>
+        <FgQuantityBagsInput
+          idPrefix="order"
+          quantityId="order-bags"
+          label={t("formLabels.bags")}
+          packKg={packKg}
+          allowFractionalBags={false}
+          onBagsChange={setBags}
+        />
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="order-needed-by">{t("formLabels.neededByDate")}</Label>
           <Input id="order-needed-by" type="date" value={neededBy} onChange={(e) => setNeededBy(e.target.value)} />
@@ -87,7 +95,7 @@ export function NewOrderClient({ customers, products }: { customers: Customer[];
 
         {error && <p className="text-sm text-status-error sm:col-span-2">{error}</p>}
 
-        <Button onClick={handleSubmit} disabled={isPending || !customerId || !productId || !bags} className="sm:col-span-2 sm:w-fit">
+        <Button onClick={handleSubmit} disabled={isPending || !customerId || !productId || bags === null} className="sm:col-span-2 sm:w-fit">
           {t("buttonsAndActions.submit")}
         </Button>
       </CardContent>

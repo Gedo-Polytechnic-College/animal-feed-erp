@@ -49,6 +49,7 @@ describe("aggregateSales", () => {
     });
     expect(result.revenue).toEqual({ current: 0, previous: 0, pctChange: null });
     expect(result.bagsSold).toEqual({ current: 0, previous: 0, pctChange: null });
+    expect(result.kgSold).toEqual({ current: 0, previous: 0, pctChange: null });
     expect(result.byProduct).toEqual([]);
     expect(result.bySeller).toEqual([]);
   });
@@ -61,37 +62,39 @@ describe("aggregateSales", () => {
       ],
       previousSales: [{ total_amount: 1200 }],
       currentLines: [
-        { sale_id: "sale-1", product_id: "product-x", bags: 10, line_total: 700 },
-        { sale_id: "sale-1", product_id: "product-y", bags: 5, line_total: 300 },
-        { sale_id: "sale-2", product_id: "product-x", bags: 4, line_total: 500 },
+        { sale_id: "sale-1", product_id: "product-x", bags: 10, pack_kg: 50, line_total: 700 },
+        { sale_id: "sale-1", product_id: "product-y", bags: 5, pack_kg: 25, line_total: 300 },
+        { sale_id: "sale-2", product_id: "product-x", bags: 4, pack_kg: 50, line_total: 500 },
       ],
-      previousLines: [{ bags: 20 }],
+      previousLines: [{ bags: 20, pack_kg: 50 }],
       voidCount: 1,
       returnCount: 2,
     });
 
     expect(result.revenue).toEqual({ current: 1500, previous: 1200, pctChange: 25 });
     expect(result.bagsSold).toEqual({ current: 19, previous: 20, pctChange: -5 });
+    // kg: product-x 10*50 + 5*25 (product-y) + 4*50 (product-x) = 500 + 125 + 200 = 825; previous: 20*50 = 1000.
+    expect(result.kgSold).toEqual({ current: 825, previous: 1000, pctChange: -17.5 });
     expect(result.voidCount).toBe(1);
     expect(result.returnCount).toBe(2);
 
-    expect(result.byProduct).toContainEqual({ productId: "product-x", revenue: 1200, bags: 14 });
-    expect(result.byProduct).toContainEqual({ productId: "product-y", revenue: 300, bags: 5 });
+    expect(result.byProduct).toContainEqual({ productId: "product-x", revenue: 1200, bags: 14, kg: 700 });
+    expect(result.byProduct).toContainEqual({ productId: "product-y", revenue: 300, bags: 5, kg: 125 });
 
-    expect(result.bySeller).toContainEqual({ sellerId: "seller-a", revenue: 1000, bags: 15 });
-    expect(result.bySeller).toContainEqual({ sellerId: "seller-b", revenue: 500, bags: 4 });
+    expect(result.bySeller).toContainEqual({ sellerId: "seller-a", revenue: 1000, bags: 15, kg: 625 });
+    expect(result.bySeller).toContainEqual({ sellerId: "seller-b", revenue: 500, bags: 4, kg: 200 });
   });
 
   it("buckets a line whose sale has no created_by under 'unknown' instead of dropping it", () => {
     const result = aggregateSales({
       currentSales: [{ id: "sale-1", total_amount: 100, created_by: null }],
       previousSales: [],
-      currentLines: [{ sale_id: "sale-1", product_id: "product-x", bags: 1, line_total: 100 }],
+      currentLines: [{ sale_id: "sale-1", product_id: "product-x", bags: 1, pack_kg: 50, line_total: 100 }],
       previousLines: [],
       voidCount: 0,
       returnCount: 0,
     });
-    expect(result.bySeller).toEqual([{ sellerId: "unknown", revenue: 100, bags: 1 }]);
+    expect(result.bySeller).toEqual([{ sellerId: "unknown", revenue: 100, bags: 1, kg: 50 }]);
   });
 });
 
@@ -134,6 +137,7 @@ describe("aggregateProductionAndWastage", () => {
     });
     expect(result.batchCount).toEqual({ current: 0, previous: 0, pctChange: null });
     expect(result.bagsProduced).toEqual({ current: 0, previous: 0, pctChange: null });
+    expect(result.kgProduced).toEqual({ current: 0, previous: 0, pctChange: null });
     expect(result.overLimitCount).toEqual({ current: 0, previous: 0, pctChange: null });
     expect(result.wastageLoss).toEqual({ current: 0, previous: 0, pctChange: null });
     expect(result.wastageByReason).toEqual([]);
@@ -143,9 +147,9 @@ describe("aggregateProductionAndWastage", () => {
   it("counts a batch as over-limit from either variance_status or loss_over_limit, not just one", () => {
     const result = aggregateProductionAndWastage({
       currentBatches: [
-        { bags_produced: 10, variance_status: "over_limit", loss_over_limit: false },
-        { bags_produced: 10, variance_status: "ok", loss_over_limit: true },
-        { bags_produced: 10, variance_status: "ok", loss_over_limit: false },
+        { bags_produced: 10, pack_kg: 50, variance_status: "over_limit", loss_over_limit: false },
+        { bags_produced: 10, pack_kg: 50, variance_status: "ok", loss_over_limit: true },
+        { bags_produced: 10, pack_kg: 50, variance_status: "ok", loss_over_limit: false },
       ],
       previousBatches: [],
       currentWastage: [],
@@ -153,6 +157,7 @@ describe("aggregateProductionAndWastage", () => {
     });
     expect(result.overLimitCount.current).toBe(2);
     expect(result.bagsProduced.current).toBe(30);
+    expect(result.kgProduced.current).toBe(1500);
   });
 
   it("sums wastage loss by reason and by location, treating a null location as 'unknown'", () => {
@@ -301,6 +306,7 @@ describe("buildKpiRow", () => {
     expect(kpi.salesRevenue).toBe(sales.revenue);
     expect(kpi.purchasesSpend).toBe(purchases.spend);
     expect(kpi.bagsProduced).toBe(production.bagsProduced);
+    expect(kpi.bagsProducedKg).toBe(production.kgProduced);
     expect(kpi.wastageLoss).toBe(production.wastageLoss);
     expect(kpi.customerReceivables).toBe(customerDebts.totalOutstanding);
   });

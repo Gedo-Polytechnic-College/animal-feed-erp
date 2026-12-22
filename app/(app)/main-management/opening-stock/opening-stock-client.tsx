@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { FgQuantityBagsInput } from "@/components/shared/fg-quantity-bags-input";
 import { useToast } from "@/hooks/use-toast";
 import { recordRawMaterialOpeningStock, recordFinishedGoodOpeningStock } from "@/lib/stock/actions";
 import type { RawMaterial, Product, RmBucket, FgLocation } from "@/lib/supabase/types";
@@ -52,7 +53,7 @@ export function OpeningStockClient({
 
   const [fgProductId, setFgProductId] = useState(products[0]?.id ?? "");
   const [fgLocation, setFgLocation] = useState<FgLocation>("production_area");
-  const [fgQuantity, setFgQuantity] = useState("");
+  const [fgQuantity, setFgQuantity] = useState<number | null>(null);
   const [fgUnitCost, setFgUnitCost] = useState("");
   const [fgNote, setFgNote] = useState("");
   const [fgError, setFgError] = useState<string | null>(null);
@@ -101,7 +102,8 @@ export function OpeningStockClient({
       setFgError(t("app.openingStockReasonRequired"));
       return;
     }
-    if (FG_SELLABLE_LOCATIONS.includes(fgLocation) && Number(fgQuantity) > 0 && !fgUnitCost) {
+    if (fgQuantity === null) return;
+    if (FG_SELLABLE_LOCATIONS.includes(fgLocation) && fgQuantity > 0 && !fgUnitCost) {
       setFgError(t("app.openingStockUnitCostRequired"));
       return;
     }
@@ -109,7 +111,7 @@ export function OpeningStockClient({
       const result = await recordFinishedGoodOpeningStock(
         fgProductId,
         fgLocation,
-        Number(fgQuantity),
+        fgQuantity,
         fgNote,
         fgUnitCost ? Number(fgUnitCost) : null,
       );
@@ -118,7 +120,7 @@ export function OpeningStockClient({
         return;
       }
       setFgRecorded((prev) => new Set(prev).add(fgKey));
-      setFgQuantity("");
+      setFgQuantity(null);
       setFgUnitCost("");
       setFgNote("");
       toast({ title: t("menuMainManagement.openingStock") });
@@ -231,10 +233,14 @@ export function OpeningStockClient({
             </div>
           ) : (
             <>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="fg-quantity">{t("formLabels.bags")} <span aria-hidden>*</span></Label>
-                <Input id="fg-quantity" type="number" min="0" step="1" value={fgQuantity} onChange={(e) => setFgQuantity(e.target.value)} />
-              </div>
+              <FgQuantityBagsInput
+                idPrefix="fg-quantity"
+                quantityId="fg-quantity"
+                label={t("formLabels.bags")}
+                packKg={products.find((p) => p.id === fgProductId)?.pack_kg ?? 50}
+                allowFractionalBags={true}
+                onBagsChange={setFgQuantity}
+              />
               {FG_SELLABLE_LOCATIONS.includes(fgLocation) && (
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="fg-unit-cost">{t("app.openingStockUnitCostLabel")} <span aria-hidden>*</span></Label>
@@ -247,7 +253,7 @@ export function OpeningStockClient({
               </div>
               {fgError && <p className="text-sm text-destructive sm:col-span-2">{fgError}</p>}
               <div className="sm:col-span-2">
-                <Button onClick={handleRecordFg} disabled={isPending || !fgQuantity}>
+                <Button onClick={handleRecordFg} disabled={isPending || fgQuantity === null}>
                   {t("buttonsAndActions.submit")}
                 </Button>
               </div>

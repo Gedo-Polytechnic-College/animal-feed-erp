@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/states/empty-state";
+import { FgQuantityDisplay } from "@/components/shared/fg-quantity-display";
 import type { FgStockSummary } from "@/lib/supabase/types";
 
 /**
@@ -35,7 +36,7 @@ export default async function SellerStockPage() {
             {rows.map((row) => (
               <TableRow key={row.product_id}>
                 <TableCell className="font-medium">{row.product_name}</TableCell>
-                <TableCell>{row.seller_warehouse_bags}</TableCell>
+                <TableCell><FgQuantityDisplay bags={row.seller_warehouse_bags} packKg={row.pack_kg} /></TableCell>
               </TableRow>
             ))}
           </TableBody>

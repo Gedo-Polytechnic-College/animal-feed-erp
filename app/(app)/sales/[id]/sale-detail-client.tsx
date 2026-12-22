@@ -17,6 +17,7 @@ import { RequestVoidDialog } from "./request-void-dialog";
 import { DecideVoidDialog } from "./decide-void-dialog";
 import { RecordReturnDialog } from "./record-return-dialog";
 import { RecordRefundDialog } from "./record-refund-dialog";
+import { FgQuantityDisplayClient } from "@/components/shared/fg-quantity-display-client";
 import type {
   Sale,
   SaleLine,
@@ -138,7 +139,7 @@ export function SaleDetailClient({
               {lines.map((l) => (
                 <TableRow key={l.id}>
                   <TableCell>{productById.get(l.product_id)?.name ?? "—"}</TableCell>
-                  <TableCell>{l.bags}</TableCell>
+                  <TableCell><FgQuantityDisplayClient bags={Number(l.bags)} packKg={productById.get(l.product_id)?.pack_kg ?? 50} /></TableCell>
                   <TableCell>{Number(l.price_per_bag).toLocaleString()}</TableCell>
                   <TableCell>{Number(l.line_total).toLocaleString()}</TableCell>
                 </TableRow>

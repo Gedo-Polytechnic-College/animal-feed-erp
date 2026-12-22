@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TransferDetailClient } from "./transfer-detail-client";
+import { FgQuantityDisplay } from "@/components/shared/fg-quantity-display";
 import type { Transfer, TransferLine, TransferCase, Product } from "@/lib/supabase/types";
 
 const STATUS_BADGE = {
@@ -67,7 +68,7 @@ export default async function TransferDetailPage({ params }: { params: Promise<{
               {lineList.map((l) => (
                 <TableRow key={l.id}>
                   <TableCell>{productById.get(l.product_id)?.name ?? "—"}</TableCell>
-                  <TableCell>{l.bags_sent}</TableCell>
+                  <TableCell><FgQuantityDisplay bags={Number(l.bags_sent)} packKg={productById.get(l.product_id)?.pack_kg ?? 50} /></TableCell>
                 </TableRow>
               ))}
             </TableBody>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baseUnitForItemType, convertQuantity, formatQuantityNumber, otherUnit } from "./quantity";
+import { baseUnitForItemType, convertQuantity, formatQuantityNumber, isWholeBags, otherUnit, wholeBagQuickPicks } from "./quantity";
 
 describe("convertQuantity", () => {
   it("passes kg through unchanged and derives bags", () => {
@@ -53,5 +53,38 @@ describe("formatQuantityNumber", () => {
 
   it("rounds at the 3rd decimal, not truncates", () => {
     expect(formatQuantityNumber(0.3006)).toBe("0.301");
+  });
+});
+
+describe("isWholeBags", () => {
+  it("is true for an exact whole number", () => {
+    expect(isWholeBags(11)).toBe(true);
+    expect(isWholeBags(0)).toBe(true);
+  });
+
+  it("is true within floating-point noise of a whole number", () => {
+    expect(isWholeBags(10.000000001)).toBe(true);
+  });
+
+  it("is false for a real fraction", () => {
+    expect(isWholeBags(10.74)).toBe(false);
+    expect(isWholeBags(0.3)).toBe(false);
+  });
+});
+
+describe("wholeBagQuickPicks", () => {
+  it("offers the floor and ceiling bag counts either side of a fraction, each with its kg equivalent", () => {
+    expect(wholeBagQuickPicks(10.74, 50)).toEqual([
+      { bags: 10, kg: 500 },
+      { bags: 11, kg: 550 },
+    ]);
+  });
+
+  it("omits the zero-bag option when the figure is under 1 bag", () => {
+    expect(wholeBagQuickPicks(0.3, 50)).toEqual([{ bags: 1, kg: 50 }]);
+  });
+
+  it("returns nothing extra for an already-whole figure", () => {
+    expect(wholeBagQuickPicks(5, 50)).toEqual([{ bags: 5, kg: 250 }]);
   });
 });

@@ -9,7 +9,18 @@ import { PrintButton } from "@/components/export/print-button";
 import { ComingSoon } from "@/components/states/coming-soon";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatQuantityNumber } from "@/lib/units/quantity";
 import type { UserRole } from "@/lib/supabase/types";
+
+/** "590 kg (= 11.80 bags)" for a bags figure that's a cross-product sum, so there's no single pack_kg to hand FgQuantityDisplay (docs/proposals/stages-and-kg.md, part 2). */
+function bagsWithKg(bags: number, kg: number, t: Translator): string {
+  return t("app.quantityEqualsLabel", {
+    primary: formatQuantityNumber(kg),
+    primaryUnit: t("app.unitKg"),
+    secondary: bags.toLocaleString(),
+    secondaryUnit: t("app.unitBags"),
+  });
+}
 
 type Translator = Awaited<ReturnType<typeof getTranslations>>;
 
@@ -59,12 +70,15 @@ function Trend({ comparison, favorable, t }: { comparison: PeriodComparison; fav
 function KpiCard({
   label,
   value,
+  valueText,
   comparison,
   favorable,
   t,
 }: {
   label: string;
   value: number;
+  /** Overrides the plain-number display, e.g. for a bags figure shown with its kg equivalent. */
+  valueText?: string;
   comparison: PeriodComparison;
   favorable: "up" | "down";
   t: Translator;
@@ -75,7 +89,7 @@ function KpiCard({
         <CardTitle className="text-sm">{label}</CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="text-2xl font-semibold">{value.toLocaleString()}</p>
+        <p className="text-2xl font-semibold">{valueText ?? value.toLocaleString()}</p>
         <Trend comparison={comparison} favorable={favorable} t={t} />
       </CardContent>
     </Card>
@@ -119,7 +133,14 @@ export default async function CompanyWideReportsPage({
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <KpiCard label={t("app.kpiSalesRevenueLabel")} value={kpi.salesRevenue.current} comparison={kpi.salesRevenue} favorable="up" t={t} />
           <KpiCard label={t("app.kpiPurchasesSpendLabel")} value={kpi.purchasesSpend.current} comparison={kpi.purchasesSpend} favorable="down" t={t} />
-          <KpiCard label={t("app.kpiBagsProducedLabel")} value={kpi.bagsProduced.current} comparison={kpi.bagsProduced} favorable="up" t={t} />
+          <KpiCard
+            label={t("app.kpiBagsProducedLabel")}
+            value={kpi.bagsProduced.current}
+            valueText={bagsWithKg(kpi.bagsProduced.current, kpi.bagsProducedKg.current, t)}
+            comparison={kpi.bagsProduced}
+            favorable="up"
+            t={t}
+          />
           <KpiCard label={t("app.kpiWastageLossLabel")} value={kpi.wastageLoss.current} comparison={kpi.wastageLoss} favorable="down" t={t} />
           <KpiCard
             label={t("app.kpiCustomerReceivablesLabel")}
@@ -135,7 +156,14 @@ export default async function CompanyWideReportsPage({
         <h2 className="text-lg font-semibold">{t("app.salesSectionTitle")}</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <KpiCard label={t("app.kpiSalesRevenueLabel")} value={sales.revenue.current} comparison={sales.revenue} favorable="up" t={t} />
-          <KpiCard label={t("app.bagsColumnLabel")} value={sales.bagsSold.current} comparison={sales.bagsSold} favorable="up" t={t} />
+          <KpiCard
+            label={t("app.bagsColumnLabel")}
+            value={sales.bagsSold.current}
+            valueText={bagsWithKg(sales.bagsSold.current, sales.kgSold.current, t)}
+            comparison={sales.bagsSold}
+            favorable="up"
+            t={t}
+          />
           <Card>
             <CardHeader>
               <CardTitle className="text-sm">{t("app.voidedSalesCountLabel")}</CardTitle>
@@ -168,7 +196,7 @@ export default async function CompanyWideReportsPage({
               <TableRow key={row.productId}>
                 <TableCell>{productNameById.get(row.productId) ?? row.productId}</TableCell>
                 <TableCell>{row.revenue.toLocaleString()}</TableCell>
-                <TableCell>{row.bags.toLocaleString()}</TableCell>
+                <TableCell>{bagsWithKg(row.bags, row.kg, t)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -188,7 +216,7 @@ export default async function CompanyWideReportsPage({
               <TableRow key={row.sellerId}>
                 <TableCell>{sellerNameById.get(row.sellerId) ?? t("app.unknownUser")}</TableCell>
                 <TableCell>{row.revenue.toLocaleString()}</TableCell>
-                <TableCell>{row.bags.toLocaleString()}</TableCell>
+                <TableCell>{bagsWithKg(row.bags, row.kg, t)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -200,12 +228,14 @@ export default async function CompanyWideReportsPage({
               seller: sellerNameById.get(row.sellerId) ?? row.sellerId,
               revenue: row.revenue,
               bags: row.bags,
+              kg: row.kg,
             }))}
             filename={`sales-by-seller-${period}.csv`}
             columns={[
               { key: "seller", header: t("app.sellerColumnLabel") },
               { key: "revenue", header: t("app.revenueColumnLabel") },
               { key: "bags", header: t("app.bagsColumnLabel") },
+              { key: "kg", header: t("app.unitKg") },
             ]}
           />
         </div>
@@ -249,7 +279,14 @@ export default async function CompanyWideReportsPage({
         <h2 className="text-lg font-semibold">{t("app.productionWastageSectionTitle")}</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <KpiCard label={t("app.batchCountLabel")} value={production.batchCount.current} comparison={production.batchCount} favorable="up" t={t} />
-          <KpiCard label={t("app.kpiBagsProducedLabel")} value={production.bagsProduced.current} comparison={production.bagsProduced} favorable="up" t={t} />
+          <KpiCard
+            label={t("app.kpiBagsProducedLabel")}
+            value={production.bagsProduced.current}
+            valueText={bagsWithKg(production.bagsProduced.current, production.kgProduced.current, t)}
+            comparison={production.bagsProduced}
+            favorable="up"
+            t={t}
+          />
           <KpiCard
             label={t("app.overLimitBatchCountLabel")}
             value={production.overLimitCount.current}

@@ -6,6 +6,7 @@ import { formatDate } from "@/lib/i18n/format-date";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { FgQuantityDisplayClient } from "@/components/shared/fg-quantity-display-client";
 import type { Batch, BatchLine, BatchWorker, RawMaterial, ProductionWorkerName } from "@/lib/supabase/types";
 
 const STATUS_BADGE = {
@@ -22,12 +23,14 @@ export function BatchDetailClient({
   batchWorkers,
   rawMaterials,
   workers,
+  packKg,
 }: {
   batch: Batch;
   lines: BatchLine[];
   batchWorkers: BatchWorker[];
   rawMaterials: RawMaterial[];
   workers: ProductionWorkerName[];
+  packKg: number;
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -43,9 +46,9 @@ export function BatchDetailClient({
           <Badge status={STATUS_BADGE[batch.variance_status]}>{t(`app.varianceStatus.${batch.variance_status}`)}</Badge>
         </CardHeader>
         <CardContent className="grid gap-2 text-sm sm:grid-cols-3">
-          <p>{t("app.bagsPlannedLabel")}: {batch.bags_planned}</p>
-          <p>{t("app.bagsExpectedLabel")}: {batch.bags_expected}</p>
-          <p>{t("dashboardAndReports.bagsProduced")}: {batch.bags_produced}</p>
+          <p>{t("app.bagsPlannedLabel")}: <FgQuantityDisplayClient bags={Number(batch.bags_planned)} packKg={packKg} /></p>
+          <p>{t("app.bagsExpectedLabel")}: <FgQuantityDisplayClient bags={Number(batch.bags_expected)} packKg={packKg} /></p>
+          <p>{t("dashboardAndReports.bagsProduced")}: <FgQuantityDisplayClient bags={Number(batch.bags_produced)} packKg={packKg} /></p>
           {batch.bags_shortfall_reason && <p className="sm:col-span-3">{t("app.bagsShortfallReasonLabel")}: {batch.bags_shortfall_reason}</p>}
           <p>{t("app.leftoverKgLabel")}: {Number(batch.leftover_kg).toLocaleString()} kg</p>
           <p>{t("app.outputKgLabel")}: {batch.output_kg === null ? "—" : Number(batch.output_kg).toLocaleString()} kg</p>

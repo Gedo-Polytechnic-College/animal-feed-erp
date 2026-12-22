@@ -108,12 +108,12 @@ export async function buildCompanyWideReportData(supabase: Supabase, period: Rep
     supabase.from("purchases").select("quantity_kg, unit_price").gte("purchase_date", previous.start).lt("purchase_date", previous.end),
     supabase
       .from("batches")
-      .select("bags_produced, variance_status, loss_over_limit")
+      .select("bags_produced, product_id, variance_status, loss_over_limit")
       .gte("batch_date", current.start)
       .lt("batch_date", current.end),
     supabase
       .from("batches")
-      .select("bags_produced, variance_status, loss_over_limit")
+      .select("bags_produced, product_id, variance_status, loss_over_limit")
       .gte("batch_date", previous.start)
       .lt("batch_date", previous.end),
     supabase
@@ -152,7 +152,7 @@ export async function buildCompanyWideReportData(supabase: Supabase, period: Rep
     supabase.from("profiles").select("id, role, full_name"),
     supabase.rpc("balance_sheet_as_of", { p_as_of_date: currentAsOf }),
     supabase.rpc("balance_sheet_as_of", { p_as_of_date: previousAsOf }),
-    supabase.from("products").select("id, name"),
+    supabase.from("products").select("id, name, pack_kg"),
     getLowStockWarnings(supabase),
   ]);
 
@@ -164,11 +164,12 @@ export async function buildCompanyWideReportData(supabase: Supabase, period: Rep
       ? supabase.from("sale_lines").select("sale_id, product_id, bags, line_total").in("sale_id", currentSaleIds)
       : Promise.resolve({ data: [] as { sale_id: string; product_id: string; bags: number; line_total: number }[] }),
     previousSaleIds.length
-      ? supabase.from("sale_lines").select("bags").in("sale_id", previousSaleIds)
-      : Promise.resolve({ data: [] as { bags: number }[] }),
+      ? supabase.from("sale_lines").select("product_id, bags").in("sale_id", previousSaleIds)
+      : Promise.resolve({ data: [] as { product_id: string; bags: number }[] }),
   ]);
 
   const roleByProfileId = new Map(((profiles ?? []) as { id: string; role: string }[]).map((p) => [p.id, p.role]));
+  const packKgByProductId = new Map(((products ?? []) as { id: string; name: string; pack_kg: number }[]).map((p) => [p.id, p.pack_kg]));
 
   const commissionAccrualRows: CommissionFlowRow[] = (
     (currentAccrual ?? []) as { beneficiary_type: string; beneficiary_id: string; amount: number }[]
@@ -196,8 +197,14 @@ export async function buildCompanyWideReportData(supabase: Supabase, period: Rep
   const sales = aggregateSales({
     currentSales: (currentSales ?? []) as { id: string; total_amount: number; created_by: string | null }[],
     previousSales: (previousSales ?? []) as { total_amount: number }[],
-    currentLines: (currentLines ?? []) as { sale_id: string; product_id: string; bags: number; line_total: number }[],
-    previousLines: (previousLines ?? []) as { bags: number }[],
+    currentLines: ((currentLines ?? []) as { sale_id: string; product_id: string; bags: number; line_total: number }[]).map((l) => ({
+      ...l,
+      pack_kg: packKgByProductId.get(l.product_id) ?? 50,
+    })),
+    previousLines: ((previousLines ?? []) as { product_id: string; bags: number }[]).map((l) => ({
+      bags: l.bags,
+      pack_kg: packKgByProductId.get(l.product_id) ?? 50,
+    })),
     voidCount: voidCount ?? 0,
     returnCount: returnCount ?? 0,
   });
@@ -210,8 +217,14 @@ export async function buildCompanyWideReportData(supabase: Supabase, period: Rep
   });
 
   const production = aggregateProductionAndWastage({
-    currentBatches: (currentBatches ?? []) as { bags_produced: number; variance_status: string; loss_over_limit: boolean }[],
-    previousBatches: (previousBatches ?? []) as { bags_produced: number; variance_status: string; loss_over_limit: boolean }[],
+    currentBatches: ((currentBatches ?? []) as { bags_produced: number; product_id: string; variance_status: string; loss_over_limit: boolean }[]).map((b) => ({
+      ...b,
+      pack_kg: packKgByProductId.get(b.product_id) ?? 50,
+    })),
+    previousBatches: ((previousBatches ?? []) as { bags_produced: number; product_id: string; variance_status: string; loss_over_limit: boolean }[]).map((b) => ({
+      ...b,
+      pack_kg: packKgByProductId.get(b.product_id) ?? 50,
+    })),
     currentWastage: (currentWastage ?? []) as { valued_amount: number | null; reason: string; location: string | null }[],
     previousWastage: (previousWastage ?? []) as { valued_amount: number | null; reason: string; location: string | null }[],
   });

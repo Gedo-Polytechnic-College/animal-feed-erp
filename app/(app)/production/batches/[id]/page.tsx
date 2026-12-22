@@ -37,6 +37,7 @@ export default async function BatchDetailPage({
         batchWorkers={(batchWorkers ?? []) as BatchWorker[]}
         rawMaterials={(rawMaterials ?? []) as RawMaterial[]}
         workers={(workers ?? []) as ProductionWorkerName[]}
+        packKg={(product as Product | null)?.pack_kg ?? 50}
       />
     </div>
   );

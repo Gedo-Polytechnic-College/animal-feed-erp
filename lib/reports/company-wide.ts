@@ -47,23 +47,26 @@ export interface SalesLineRow {
   sale_id: string;
   product_id: string;
   bags: number;
+  pack_kg: number;
   line_total: number;
 }
 
 export interface SalesAggregate {
   revenue: PeriodComparison;
   bagsSold: PeriodComparison;
+  /** bagsSold converted to kg per line (display-only -- bags stays the stored/authoritative figure). */
+  kgSold: PeriodComparison;
   voidCount: number;
   returnCount: number;
-  byProduct: { productId: string; revenue: number; bags: number }[];
-  bySeller: { sellerId: string; revenue: number; bags: number }[];
+  byProduct: { productId: string; revenue: number; bags: number; kg: number }[];
+  bySeller: { sellerId: string; revenue: number; bags: number; kg: number }[];
 }
 
 export function aggregateSales(params: {
   currentSales: SalesRevenueRow[];
   previousSales: { total_amount: number }[];
   currentLines: SalesLineRow[];
-  previousLines: { bags: number }[];
+  previousLines: { bags: number; pack_kg: number }[];
   voidCount: number;
   returnCount: number;
 }): SalesAggregate {
@@ -71,27 +74,32 @@ export function aggregateSales(params: {
   const previousRevenue = sumBy(params.previousSales, (s) => s.total_amount);
   const currentBags = sumBy(params.currentLines, (l) => l.bags);
   const previousBags = sumBy(params.previousLines, (l) => l.bags);
+  const currentKg = sumBy(params.currentLines, (l) => l.bags * l.pack_kg);
+  const previousKg = sumBy(params.previousLines, (l) => l.bags * l.pack_kg);
 
   const sellerBySaleId = new Map(params.currentSales.map((s) => [s.id, s.created_by ?? "unknown"]));
-  const byProductMap = new Map<string, { revenue: number; bags: number }>();
-  const bySellerMap = new Map<string, { revenue: number; bags: number }>();
+  const byProductMap = new Map<string, { revenue: number; bags: number; kg: number }>();
+  const bySellerMap = new Map<string, { revenue: number; bags: number; kg: number }>();
 
   for (const line of params.currentLines) {
-    const product = byProductMap.get(line.product_id) ?? { revenue: 0, bags: 0 };
+    const product = byProductMap.get(line.product_id) ?? { revenue: 0, bags: 0, kg: 0 };
     product.revenue += line.line_total;
     product.bags += line.bags;
+    product.kg += line.bags * line.pack_kg;
     byProductMap.set(line.product_id, product);
 
     const sellerId = sellerBySaleId.get(line.sale_id) ?? "unknown";
-    const seller = bySellerMap.get(sellerId) ?? { revenue: 0, bags: 0 };
+    const seller = bySellerMap.get(sellerId) ?? { revenue: 0, bags: 0, kg: 0 };
     seller.revenue += line.line_total;
     seller.bags += line.bags;
+    seller.kg += line.bags * line.pack_kg;
     bySellerMap.set(sellerId, seller);
   }
 
   return {
     revenue: compareToPreviousPeriod(currentRevenue, previousRevenue),
     bagsSold: compareToPreviousPeriod(currentBags, previousBags),
+    kgSold: compareToPreviousPeriod(currentKg, previousKg),
     voidCount: params.voidCount,
     returnCount: params.returnCount,
     byProduct: [...byProductMap.entries()].map(([productId, v]) => ({ productId, ...v })),
@@ -133,6 +141,7 @@ export function aggregatePurchases(params: {
 
 export interface BatchRow {
   bags_produced: number;
+  pack_kg: number;
   variance_status: string;
   loss_over_limit: boolean;
 }
@@ -146,6 +155,8 @@ export interface WastageRow {
 export interface ProductionAndWastageAggregate {
   batchCount: PeriodComparison;
   bagsProduced: PeriodComparison;
+  /** bagsProduced converted to kg per batch (display-only -- bags stays the stored/authoritative figure). */
+  kgProduced: PeriodComparison;
   overLimitCount: PeriodComparison;
   wastageLoss: PeriodComparison;
   wastageByReason: { reason: string; amount: number }[];
@@ -164,6 +175,8 @@ export function aggregateProductionAndWastage(params: {
 }): ProductionAndWastageAggregate {
   const currentBags = sumBy(params.currentBatches, (b) => b.bags_produced);
   const previousBags = sumBy(params.previousBatches, (b) => b.bags_produced);
+  const currentKg = sumBy(params.currentBatches, (b) => b.bags_produced * b.pack_kg);
+  const previousKg = sumBy(params.previousBatches, (b) => b.bags_produced * b.pack_kg);
   const currentOverLimit = params.currentBatches.filter(isOverLimitBatch).length;
   const previousOverLimit = params.previousBatches.filter(isOverLimitBatch).length;
   const currentWastageTotal = sumBy(params.currentWastage, (w) => w.valued_amount ?? 0);
@@ -181,6 +194,7 @@ export function aggregateProductionAndWastage(params: {
   return {
     batchCount: compareToPreviousPeriod(params.currentBatches.length, params.previousBatches.length),
     bagsProduced: compareToPreviousPeriod(currentBags, previousBags),
+    kgProduced: compareToPreviousPeriod(currentKg, previousKg),
     overLimitCount: compareToPreviousPeriod(currentOverLimit, previousOverLimit),
     wastageLoss: compareToPreviousPeriod(currentWastageTotal, previousWastageTotal),
     wastageByReason: [...byReasonMap.entries()].map(([reason, amount]) => ({ reason, amount })),
@@ -285,6 +299,8 @@ export interface KpiRow {
   salesRevenue: PeriodComparison;
   purchasesSpend: PeriodComparison;
   bagsProduced: PeriodComparison;
+  /** bagsProduced converted to kg (display-only). */
+  bagsProducedKg: PeriodComparison;
   wastageLoss: PeriodComparison;
   customerReceivables: PeriodComparison;
 }
@@ -299,6 +315,7 @@ export function buildKpiRow(params: {
     salesRevenue: params.sales.revenue,
     purchasesSpend: params.purchases.spend,
     bagsProduced: params.production.bagsProduced,
+    bagsProducedKg: params.production.kgProduced,
     wastageLoss: params.production.wastageLoss,
     customerReceivables: params.customerDebts.totalOutstanding,
   };

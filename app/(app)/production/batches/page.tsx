@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/states/empty-state";
+import { FgQuantityDisplay } from "@/components/shared/fg-quantity-display";
 import type { Batch, Product } from "@/lib/supabase/types";
 
 const STATUS_BADGE = {
@@ -55,7 +56,7 @@ export default async function ProductionBatchesPage() {
               <TableRow key={b.id}>
                 <TableCell>{formatDate(b.batch_date, locale)}</TableCell>
                 <TableCell>{productById.get(b.product_id)?.name ?? "—"}</TableCell>
-                <TableCell>{b.bags_produced}</TableCell>
+                <TableCell><FgQuantityDisplay bags={Number(b.bags_produced)} packKg={productById.get(b.product_id)?.pack_kg ?? 50} /></TableCell>
                 <TableCell>
                   <Badge status={STATUS_BADGE[b.variance_status]}>{t(`app.varianceStatus.${b.variance_status}`)}</Badge>
                 </TableCell>

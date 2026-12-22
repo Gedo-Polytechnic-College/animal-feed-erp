@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/states/empty-state";
+import { formatQuantityNumber } from "@/lib/units/quantity";
 import type { Transfer, TransferLine, Product } from "@/lib/supabase/types";
 
 const STATUS_BADGE = {
@@ -78,7 +79,18 @@ export function TransfersListClient({
                 <TableCell className="font-mono">{formatDocNumber("T", tr.transfer_no)}</TableCell>
                 <TableCell>{formatDate(tr.dispatch_at, locale)}</TableCell>
                 <TableCell>{trLines.map((l) => productById.get(l.product_id)?.name ?? "—").join(", ")}</TableCell>
-                <TableCell>{trLines.reduce((sum, l) => sum + Number(l.bags_sent), 0)}</TableCell>
+                <TableCell>
+                  {(() => {
+                    const totalBags = trLines.reduce((sum, l) => sum + Number(l.bags_sent), 0);
+                    const totalKg = trLines.reduce((sum, l) => sum + Number(l.bags_sent) * (productById.get(l.product_id)?.pack_kg ?? 50), 0);
+                    return t("app.quantityEqualsLabel", {
+                      primary: formatQuantityNumber(totalKg),
+                      primaryUnit: t("app.unitKg"),
+                      secondary: formatQuantityNumber(totalBags),
+                      secondaryUnit: t("app.unitBags"),
+                    });
+                  })()}
+                </TableCell>
                 <TableCell>
                   <Badge status={STATUS_BADGE[tr.status]}>{t(`app.transferStatus.${tr.status}`)}</Badge>
                 </TableCell>
