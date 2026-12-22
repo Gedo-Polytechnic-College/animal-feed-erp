@@ -66,7 +66,10 @@ group by p.proname
 having count(*) > 1;
 
 -- (5) pgtap is a test-only tool (removed from 0000_extensions.sql for
--- exactly this reason) and must never be installed here.
+-- exactly this reason) and must never be installed on the real
+-- PRODUCTION project. Expected to FAIL (find pgtap installed) on DEV --
+-- npm run test:pgtap installs it there on purpose for every pgTAP run;
+-- this check only enforces the never-on-production rule.
 select extname from pg_extension where extname = 'pgtap';
 
 -- (6) How many migrations this database has actually applied -- the
