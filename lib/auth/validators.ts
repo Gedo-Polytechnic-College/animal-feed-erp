@@ -45,12 +45,19 @@ export const forgotPasswordSchema = z.object({
 });
 
 /** The "enter the code instead" fallback on /auth/confirm (recovery or email_change only). */
+/**
+ * Supabase Auth's email OTP length (auth.email.otp_length) is a
+ * per-project setting, not a fixed constant -- DEV is configured for
+ * 8, local/CI's config.jsonc declares 6, and nothing stops a future
+ * project from using yet another value in between. Accept any length
+ * GoTrue is realistically configured for rather than hardcoding one.
+ */
 export const confirmCodeSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address."),
   code: z
     .string()
     .trim()
-    .regex(/^\d{6}$/, "Enter the 6-digit code from the email."),
+    .regex(/^\d{6,10}$/, "Enter the code from the email."),
   type: z.enum(["recovery", "email_change"]),
   next: z.string(),
 });

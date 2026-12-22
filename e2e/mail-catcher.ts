@@ -52,9 +52,13 @@ async function fetchJson<T>(url: string): Promise<T> {
 /**
  * Polls for the newest message sent to `address` received at/after
  * `since`, and extracts both the /auth/confirm link and the
- * {{ .Token }} 6-digit code from its body. Supabase's own email send
- * happens asynchronously relative to the server action returning, so
- * this retries for a few seconds rather than reading once.
+ * {{ .Token }} code (length is per-project config, not fixed -- see
+ * lib/auth/validators.ts's confirmCodeSchema comment) from its body.
+ * The code is matched inside the templates' own <strong>...</strong>
+ * wrapper, not a bare \d+, so it can't accidentally match some other
+ * number in the email body. Supabase's own email send happens
+ * asynchronously relative to the server action returning, so this
+ * retries for a few seconds rather than reading once.
  */
 export async function readLatestAuthEmail(
   address: string,
@@ -79,7 +83,7 @@ export async function readLatestAuthEmail(
         const full = await fetchJson<Message>(`${base}/api/v1/message/${newest.ID}`);
         const body = full.HTML || full.Text;
         const linkMatch = body.match(/https?:\/\/[^\s"'<]*\/auth\/confirm\?[^\s"'<]*/);
-        const codeMatch = body.match(/\b(\d{6})\b/);
+        const codeMatch = body.match(/<strong>(\d+)<\/strong>/);
         if (linkMatch && codeMatch) {
           return { confirmLink: linkMatch[0].replace(/&amp;/g, "&"), code: codeMatch[1] };
         }
@@ -91,7 +95,7 @@ export async function readLatestAuthEmail(
   }
 
   throw new Error(
-    `Timed out waiting for an email to "${address}" with a confirm link and a 6-digit code.${
+    `Timed out waiting for an email to "${address}" with a confirm link and a code.${
       lastError ? ` Last error: ${String(lastError)}` : ""
     }`,
   );

@@ -307,7 +307,7 @@ async function describeEmailStatusIfSignedIn(
 }
 
 /**
- * Shared tail for both confirmation paths below (link click and 6-digit
+ * Shared tail for both confirmation paths below (link click and typed
  * code entry): everything from the verifyOtp result onward is identical
  * either way.
  *
@@ -394,9 +394,11 @@ export async function confirmEmailLink(input: {
 
 /**
  * The "enter the code instead" fallback on /auth/confirm: both email
- * templates also carry {{ .Token }}, a 6-digit code good for the same
- * window as the link, verified the way Supabase's own docs describe for
- * a typed-in OTP -- email + token + type, not token_hash. Exists
+ * templates also carry {{ .Token }}, a code (length is this project's
+ * own Email OTP Length setting, not a fixed 6 -- see
+ * confirmCodeSchema's comment) good for the same window as the link,
+ * verified the way Supabase's own docs describe for a typed-in OTP --
+ * email + token + type, not token_hash. Exists
  * because a clickable link depends on the email client/scanner not
  * interfering with it; typing a code never goes near a URL at all.
  */
