@@ -16,6 +16,7 @@ import { convertQuantity, formatQuantityNumber, otherUnit } from "@/lib/units/qu
  */
 export function QuantityUnitInput({
   idPrefix,
+  quantityId,
   quantityLabel,
   quantity,
   onQuantityChange,
@@ -24,6 +25,8 @@ export function QuantityUnitInput({
   bagWeightKg,
 }: {
   idPrefix: string;
+  /** Overrides the quantity input's id (defaults to `${idPrefix}-quantity`) -- for a field whose pre-existing id (e.g. "adj-counted") a caller must keep. */
+  quantityId?: string;
   quantityLabel: string;
   quantity: string;
   onQuantityChange: (value: string) => void;
@@ -37,13 +40,14 @@ export function QuantityUnitInput({
   const showPreview = quantity !== "" && Number.isFinite(parsed) && parsed > 0;
   const converted = showPreview ? convertQuantity(parsed, unit, bagWeightKg) : null;
   const other = otherUnit(unit);
+  const resolvedQuantityId = quantityId ?? `${idPrefix}-quantity`;
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={`${idPrefix}-quantity`}>{quantityLabel} <span aria-hidden>*</span></Label>
+      <Label htmlFor={resolvedQuantityId}>{quantityLabel} <span aria-hidden>*</span></Label>
       <div className="flex gap-2">
         <Input
-          id={`${idPrefix}-quantity`}
+          id={resolvedQuantityId}
           type="number"
           min="0"
           step="0.001"

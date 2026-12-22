@@ -146,6 +146,7 @@ export function RequestAdjustmentDialog({
           )}
           <QuantityUnitInput
             idPrefix="adj"
+            quantityId="adj-counted"
             quantityLabel={t("app.countedQuantityLabel")}
             quantity={counted}
             onQuantityChange={setCounted}
