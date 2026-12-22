@@ -79,7 +79,7 @@ select is(
 -- ===== Negative adjustment: a recount finds 8 bags instead of 10 =====
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.seller_id'), 'role', 'authenticated')::text, true);
 select set_config('test.neg_adj_id', (select public.request_stock_adjustment(
-  'finished_goods', 8, 'recount', '060 fixture recount note', null, current_setting('test.product_id')::uuid, 'seller_warehouse'
+  'finished_goods', 8, 'bags', 'recount', '060 fixture recount note', null, current_setting('test.product_id')::uuid, 'seller_warehouse'
 ))::text, false);
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
 select public.approve_adjustment(current_setting('test.neg_adj_id')::uuid, true, '060 fixture approve negative');
@@ -97,7 +97,7 @@ select is(
 -- ===== Positive adjustment: a recount finds 9 bags instead of 8 =====
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.seller_id'), 'role', 'authenticated')::text, true);
 select set_config('test.pos_adj_id', (select public.request_stock_adjustment(
-  'finished_goods', 9, 'recount', '060 fixture recount note 2', null, current_setting('test.product_id')::uuid, 'seller_warehouse'
+  'finished_goods', 9, 'bags', 'recount', '060 fixture recount note 2', null, current_setting('test.product_id')::uuid, 'seller_warehouse'
 ))::text, false);
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
 select public.approve_adjustment(current_setting('test.pos_adj_id')::uuid, true, '060 fixture approve positive');

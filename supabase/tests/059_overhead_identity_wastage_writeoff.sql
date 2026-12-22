@@ -77,7 +77,7 @@ select is(
 -- ===== Write off 2 bags (torn bags) at the seller warehouse =====
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.seller_id'), 'role', 'authenticated')::text, true);
 select set_config('test.wastage_id', (select public.request_wastage(
-  'finished_goods', 2, 'torn_bag', '059 fixture wastage note', null, current_setting('test.product_id')::uuid, 'seller_warehouse'
+  'finished_goods', 2, 'bags', 'torn_bag', '059 fixture wastage note', null, current_setting('test.product_id')::uuid, 'seller_warehouse'
 ))::text, false);
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
 select public.decide_wastage(current_setting('test.wastage_id')::uuid, true, '059 fixture approve');

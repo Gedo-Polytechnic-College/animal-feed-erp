@@ -6,7 +6,7 @@
 -- against the LIVE balance at decision time, not the figure shown at
 -- request time, so the result always equals exactly what was counted.
 begin;
-select plan(12);
+select plan(14);
 
 insert into public.raw_materials (name) values ('Stock adjustment test fixture material');
 select set_config('test.rm_id', (select id::text from public.raw_materials where name = 'Stock adjustment test fixture material'), false);
@@ -24,19 +24,27 @@ select public.record_opening_stock('finished_good', null, null, current_setting(
 -- Role gating: only Production requests a raw-material adjustment.
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.seller_id'), 'role', 'authenticated')::text, true);
 select throws_ok(
-  format($fmt$ select public.request_stock_adjustment('raw_material', 950, 'Shrinkage', 'Recounted twice', %L::uuid) $fmt$, current_setting('test.rm_id')),
+  format($fmt$ select public.request_stock_adjustment('raw_material', 950, 'kg', 'Shrinkage', 'Recounted twice', %L::uuid) $fmt$, current_setting('test.rm_id')),
   null, 'the Seller cannot request a raw-material adjustment'
 );
 
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.production_id'), 'role', 'authenticated')::text, true);
 select set_config(
   'test.adj1',
-  (select public.request_stock_adjustment('raw_material', 950, 'Shrinkage during storage', 'Recounted twice', current_setting('test.rm_id')::uuid)::text),
+  (select public.request_stock_adjustment('raw_material', 950, 'kg', 'Shrinkage during storage', 'Recounted twice', current_setting('test.rm_id')::uuid)::text),
   false
 );
 select is(
   (select system_quantity_at_request from public.stock_adjustments where id = current_setting('test.adj1')::uuid),
   1000::numeric, 'the system quantity shown at request time is captured as 1000'
+);
+select results_eq(
+  format(
+    $$ select counted_quantity, entered_quantity, entered_unit from public.stock_adjustments where id = %L $$,
+    current_setting('test.adj1')
+  ),
+  $$ values (950::numeric, 950::numeric, 'kg') $$,
+  'kg entry on a raw material: counted_quantity and entered_quantity both 950, in kg'
 );
 
 select throws_ok(
@@ -61,7 +69,7 @@ select is(
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.production_id'), 'role', 'authenticated')::text, true);
 select set_config(
   'test.adj2',
-  (select public.request_stock_adjustment('raw_material', 950, 'Recount after the first rejection', 'Third count, consistent', current_setting('test.rm_id')::uuid)::text),
+  (select public.request_stock_adjustment('raw_material', 950, 'kg', 'Recount after the first rejection', 'Third count, consistent', current_setting('test.rm_id')::uuid)::text),
   false
 );
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
@@ -88,7 +96,7 @@ select is(
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.production_id'), 'role', 'authenticated')::text, true);
 select throws_ok(
   format(
-    $fmt$ select public.request_stock_adjustment('finished_goods', 190, 'Recount', 'Seller-warehouse count', null, %L::uuid, 'seller_warehouse') $fmt$,
+    $fmt$ select public.request_stock_adjustment('finished_goods', 190, 'bags', 'Recount', 'Seller-warehouse count', null, %L::uuid, 'seller_warehouse') $fmt$,
     current_setting('test.product_id')
   ),
   null, 'Production cannot request a seller-warehouse adjustment'
@@ -97,7 +105,7 @@ select throws_ok(
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.seller_id'), 'role', 'authenticated')::text, true);
 select throws_ok(
   format(
-    $fmt$ select public.request_stock_adjustment('finished_goods', 190, 'Recount', 'Production-area count', null, %L::uuid, 'production_area') $fmt$,
+    $fmt$ select public.request_stock_adjustment('finished_goods', 190, 'bags', 'Recount', 'Production-area count', null, %L::uuid, 'production_area') $fmt$,
     current_setting('test.product_id')
   ),
   null, 'the Seller cannot request a production-area adjustment'
@@ -105,7 +113,7 @@ select throws_ok(
 
 select set_config(
   'test.adj3',
-  (select public.request_stock_adjustment('finished_goods', 190, 'A few bags short', 'Recounted the seller warehouse', null, current_setting('test.product_id')::uuid, 'seller_warehouse')::text),
+  (select public.request_stock_adjustment('finished_goods', 190, 'bags', 'A few bags short', 'Recounted the seller warehouse', null, current_setting('test.product_id')::uuid, 'seller_warehouse')::text),
   false
 );
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
@@ -120,6 +128,14 @@ select is(
 select is(
   (select posted_delta from public.stock_adjustments where id = current_setting('test.adj3')::uuid),
   -10::numeric, 'the posted delta (-10) is recorded on the request'
+);
+select results_eq(
+  format(
+    $$ select counted_quantity, entered_quantity, entered_unit from public.stock_adjustments where id = %L $$,
+    current_setting('test.adj3')
+  ),
+  $$ values (190::numeric, 190::numeric, 'bags') $$,
+  'bags entry on a finished good: counted_quantity and entered_quantity both 190, in bags'
 );
 
 select * from finish();

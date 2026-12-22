@@ -174,6 +174,7 @@ export type RawMaterial = {
   active: boolean;
   notes: string | null;
   min_stock_kg: number | null;
+  bag_weight_kg: number;
   created_at: string;
   created_by: string | null;
 };
@@ -457,6 +458,7 @@ export type RawMaterialName = {
   id: string;
   name: string;
   active: boolean;
+  bag_weight_kg: number;
 };
 
 export type ProfileName = {
@@ -523,6 +525,7 @@ export type ReturnCondition = "fit_for_resale" | "damaged";
 export type ReturnStatus = "pending_verification" | "verified";
 export type StockAdjustmentItemType = "raw_material" | "finished_goods";
 export type StockAdjustmentLocation = "production_area" | "seller_warehouse";
+export type QuantityUnit = "kg" | "bags";
 export type StockAdjustmentStatus = "pending" | "approved" | "rejected";
 export type WastageReason = "moisture_mould" | "rodents_pests" | "torn_bag" | "expired" | "other";
 export type WastageStatus = "pending" | "approved" | "rejected";
@@ -734,6 +737,8 @@ export type StockAdjustment = {
   location: StockAdjustmentLocation | null;
   system_quantity_at_request: number;
   counted_quantity: number;
+  entered_quantity: number | null;
+  entered_unit: QuantityUnit | null;
   reason: string;
   count_note: string;
   status: StockAdjustmentStatus;
@@ -756,6 +761,8 @@ export type WastageRecord = {
   product_id: string | null;
   location: StockAdjustmentLocation | null;
   quantity: number;
+  entered_quantity: number | null;
+  entered_unit: QuantityUnit | null;
   reason: WastageReason;
   note: string | null;
   status: WastageStatus;
@@ -1633,6 +1640,7 @@ export type Database = {
         Args: {
           p_item_type: StockAdjustmentItemType;
           p_counted_quantity: number;
+          p_unit: QuantityUnit;
           p_reason: string;
           p_count_note: string;
           p_raw_material_id?: string | null;
@@ -1649,6 +1657,7 @@ export type Database = {
         Args: {
           p_item_type: StockAdjustmentItemType;
           p_quantity: number;
+          p_unit: QuantityUnit;
           p_reason: WastageReason;
           p_note?: string | null;
           p_raw_material_id?: string | null;
@@ -1690,6 +1699,10 @@ export type Database = {
       };
       set_minimum_stock_level: {
         Args: { p_entity_type: "raw_material" | "product"; p_entity_id: string; p_minimum: number | null };
+        Returns: undefined;
+      };
+      set_raw_material_bag_weight: {
+        Args: { p_raw_material_id: string; p_bag_weight_kg: number };
         Returns: undefined;
       };
       record_commission_payment: {

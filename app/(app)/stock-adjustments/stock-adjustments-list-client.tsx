@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/states/empty-state";
+import { QuantityWithUnit } from "@/components/shared/quantity-with-unit";
+import { baseUnitForItemType } from "@/lib/units/quantity";
 import { RequestAdjustmentDialog } from "./request-adjustment-dialog";
 import type { StockAdjustment, RawMaterialName, Product } from "@/lib/supabase/types";
 
@@ -60,7 +62,19 @@ export function StockAdjustmentsListClient({
                         ? rmById.get(a.raw_material_id ?? "")?.name ?? t("app.unknownRawMaterial")
                         : productById.get(a.product_id ?? "")?.name}
                     </TableCell>
-                    <TableCell>{a.counted_quantity}</TableCell>
+                    <TableCell>
+                      <QuantityWithUnit
+                        baseQuantity={a.counted_quantity}
+                        baseUnit={baseUnitForItemType(a.item_type)}
+                        enteredQuantity={a.entered_quantity}
+                        enteredUnit={a.entered_unit}
+                        bagWeightKg={
+                          a.item_type === "raw_material"
+                            ? rmById.get(a.raw_material_id ?? "")?.bag_weight_kg ?? 100
+                            : productById.get(a.product_id ?? "")?.pack_kg ?? 50
+                        }
+                      />
+                    </TableCell>
                     <TableCell>{a.reason}</TableCell>
                     <TableCell>
                       <Badge status={STATUS_BADGE[a.status]}>{t(`statusLabels.${a.status}`)}</Badge>

@@ -332,7 +332,7 @@ async function ManagementDashboard({ profileId }: { profileId: string }) {
 async function MainAdminDashboard() {
   const t = await getTranslations();
   const supabase = await createClient();
-  const waiting = await getWaitingForMainAdmin(supabase);
+  const waiting = await getWaitingForMainAdmin(supabase, t);
 
   return (
     <div className="flex flex-col gap-4">

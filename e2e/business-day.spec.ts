@@ -641,6 +641,11 @@ test.describe("Business day", () => {
     const dialog = page.getByRole("dialog");
     await dialog.locator("#wst-product").selectOption({ label: PRODUCT_NAME });
     await dialog.locator("#wst-quantity").fill("1");
+    // docs/proposals/wastage-units.md: the unit selector defaults to
+    // bags for finished goods, with a live converted preview (Horii
+    // Foonii's pack_kg is 50) -- confirms the preview renders without
+    // changing what actually gets submitted (still 1 bag).
+    await expect(dialog.getByText(/1 bags.*50 kg/)).toBeVisible();
     await dialog.locator("#wst-reason").selectOption("torn_bag");
     await dialog.getByRole("button", { name: t("buttonsAndActions.submit"), exact: true }).click();
     await expect(dialog).not.toBeVisible();
@@ -662,6 +667,8 @@ test.describe("Business day", () => {
     const dialog = page.getByRole("dialog");
     await dialog.locator("#adj-product").selectOption({ label: PRODUCT_NAME });
     await dialog.locator("#adj-counted").fill("8");
+    // Same unit preview as the wastage dialog (Horii Foonii: pack_kg 50).
+    await expect(dialog.getByText(/8 bags.*400 kg/)).toBeVisible();
     await dialog.locator("#adj-reason").fill(`E2E-${RUN_TAG}-adjustment`);
     await dialog.locator("#adj-count-note").fill(`E2E-${RUN_TAG}-count-note`);
     await dialog.getByRole("button", { name: t("buttonsAndActions.submit"), exact: true }).click();

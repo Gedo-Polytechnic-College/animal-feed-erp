@@ -233,7 +233,7 @@ select is(
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.seller_id'), 'role', 'authenticated')::text, true);
 select set_config(
   'test.adj_up',
-  (select public.request_stock_adjustment('finished_goods', 15, 'Found extra bags', 'Recounted twice', null, current_setting('test.product_id')::uuid, 'seller_warehouse')::text),
+  (select public.request_stock_adjustment('finished_goods', 15, 'bags', 'Found extra bags', 'Recounted twice', null, current_setting('test.product_id')::uuid, 'seller_warehouse')::text),
   false
 );
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
@@ -247,7 +247,7 @@ select is(
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.seller_id'), 'role', 'authenticated')::text, true);
 select set_config(
   'test.adj_down',
-  (select public.request_stock_adjustment('finished_goods', 5, 'Shrinkage', 'Recounted twice', null, current_setting('test.product_id')::uuid, 'seller_warehouse')::text),
+  (select public.request_stock_adjustment('finished_goods', 5, 'bags', 'Shrinkage', 'Recounted twice', null, current_setting('test.product_id')::uuid, 'seller_warehouse')::text),
   false
 );
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);

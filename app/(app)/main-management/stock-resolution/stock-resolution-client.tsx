@@ -9,6 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/states/empty-state";
+import { QuantityWithUnit } from "@/components/shared/quantity-with-unit";
+import { baseUnitForItemType } from "@/lib/units/quantity";
 import { TransferDetailClient } from "../../transfers/[id]/transfer-detail-client";
 import { DecideAdjustmentDialog } from "../../stock-adjustments/decide-adjustment-dialog";
 import { DecideWastageDialog } from "../../wastage/decide-wastage-dialog";
@@ -39,6 +41,10 @@ export function StockResolutionClient({
   const [wastageDecision, setWastageDecision] = useState<{ record: WastageRecord; approved: boolean } | null>(null);
   const rmById = new Map(rawMaterials.map((m) => [m.id, m]));
   const productById = new Map(products.map((p) => [p.id, p]));
+  const bagWeightFor = (itemType: "raw_material" | "finished_goods", rawMaterialId: string | null, productId: string | null) =>
+    itemType === "raw_material"
+      ? rmById.get(rawMaterialId ?? "")?.bag_weight_kg ?? 100
+      : productById.get(productId ?? "")?.pack_kg ?? 50;
 
   return (
     <Tabs defaultValue="transfers">
@@ -96,8 +102,24 @@ export function StockResolutionClient({
                         {a.item_type === "raw_material" ? rmById.get(a.raw_material_id ?? "")?.name : productById.get(a.product_id ?? "")?.name}
                         {a.location && <Badge status="neutral" className="ml-1">{t(`app.location.${a.location}`)}</Badge>}
                       </TableCell>
-                      <TableCell>{a.system_quantity_at_request}</TableCell>
-                      <TableCell>{a.counted_quantity}</TableCell>
+                      <TableCell>
+                        <QuantityWithUnit
+                          baseQuantity={a.system_quantity_at_request}
+                          baseUnit={baseUnitForItemType(a.item_type)}
+                          enteredQuantity={null}
+                          enteredUnit={null}
+                          bagWeightKg={bagWeightFor(a.item_type, a.raw_material_id, a.product_id)}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <QuantityWithUnit
+                          baseQuantity={a.counted_quantity}
+                          baseUnit={baseUnitForItemType(a.item_type)}
+                          enteredQuantity={a.entered_quantity}
+                          enteredUnit={a.entered_unit}
+                          bagWeightKg={bagWeightFor(a.item_type, a.raw_material_id, a.product_id)}
+                        />
+                      </TableCell>
                       <TableCell>{a.reason}</TableCell>
                       <TableCell>
                         <div className="flex gap-2">
@@ -145,7 +167,15 @@ export function StockResolutionClient({
                         {r.item_type === "raw_material" ? rmById.get(r.raw_material_id ?? "")?.name : productById.get(r.product_id ?? "")?.name}
                         {r.location && <Badge status="neutral" className="ml-1">{t(`app.location.${r.location}`)}</Badge>}
                       </TableCell>
-                      <TableCell>{r.quantity}</TableCell>
+                      <TableCell>
+                        <QuantityWithUnit
+                          baseQuantity={r.quantity}
+                          baseUnit={baseUnitForItemType(r.item_type)}
+                          enteredQuantity={r.entered_quantity}
+                          enteredUnit={r.entered_unit}
+                          bagWeightKg={bagWeightFor(r.item_type, r.raw_material_id, r.product_id)}
+                        />
+                      </TableCell>
                       <TableCell>
                         {t(`app.wastageReason.${r.reason}`)}
                         {r.note && <span className="ml-1 text-foreground/60">({r.note})</span>}
