@@ -24,6 +24,7 @@ export async function requestStockAdjustment(
   const { data, error } = await supabase.rpc("request_stock_adjustment", {
     p_item_type: v.item_type,
     p_counted_quantity: v.counted_quantity,
+    p_unit: v.unit,
     p_reason: v.reason,
     p_count_note: v.count_note,
     p_raw_material_id: v.raw_material_id ?? null,

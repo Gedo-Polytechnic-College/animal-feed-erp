@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/states/empty-state";
+import { QuantityWithUnit } from "@/components/shared/quantity-with-unit";
+import { baseUnitForItemType } from "@/lib/units/quantity";
 import { RequestWastageDialog } from "./request-wastage-dialog";
 import type { WastageRecord, RawMaterialName, Product } from "@/lib/supabase/types";
 
@@ -61,7 +63,19 @@ export function WastageListClient({
                         : productById.get(r.product_id ?? "")?.name}
                       {r.location && <Badge status="neutral" className="ml-1">{t(`app.location.${r.location}`)}</Badge>}
                     </TableCell>
-                    <TableCell>{r.quantity}</TableCell>
+                    <TableCell>
+                      <QuantityWithUnit
+                        baseQuantity={r.quantity}
+                        baseUnit={baseUnitForItemType(r.item_type)}
+                        enteredQuantity={r.entered_quantity}
+                        enteredUnit={r.entered_unit}
+                        bagWeightKg={
+                          r.item_type === "raw_material"
+                            ? rmById.get(r.raw_material_id ?? "")?.bag_weight_kg ?? 100
+                            : productById.get(r.product_id ?? "")?.pack_kg ?? 50
+                        }
+                      />
+                    </TableCell>
                     <TableCell>{t(`app.wastageReason.${r.reason}`)}</TableCell>
                     <TableCell>
                       <Badge status={STATUS_BADGE[r.status]}>{t(`statusLabels.${r.status}`)}</Badge>

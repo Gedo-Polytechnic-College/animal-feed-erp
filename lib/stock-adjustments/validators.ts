@@ -8,6 +8,7 @@ export const requestStockAdjustmentSchema = z
   .object({
     item_type: z.enum(["raw_material", "finished_goods"]),
     counted_quantity: z.coerce.number().min(0, "Counted quantity must be zero or more."),
+    unit: z.enum(["kg", "bags"]),
     reason: z.string().trim().min(1, "A reason is required."),
     count_note: z.string().trim().min(1, "A note on how it was counted is required."),
     raw_material_id: z.string().uuid().optional().nullable(),

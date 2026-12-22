@@ -8,7 +8,7 @@ import { WaitingForMeClient } from "./waiting-for-me-client";
 export default async function WaitingForMePage() {
   const t = await getTranslations();
   const supabase = await createClient();
-  const items = await getWaitingForMainAdmin(supabase);
+  const items = await getWaitingForMainAdmin(supabase, t);
 
   return (
     <div className="flex flex-col gap-4">

@@ -9,6 +9,7 @@ export const requestWastageSchema = z
   .object({
     item_type: z.enum(["raw_material", "finished_goods"]),
     quantity: z.coerce.number().positive("Quantity must be greater than zero."),
+    unit: z.enum(["kg", "bags"]),
     reason: z.enum(["moisture_mould", "rodents_pests", "torn_bag", "expired", "other"]),
     note: z.string().trim().max(2000).optional().nullable(),
     raw_material_id: z.string().uuid().optional().nullable(),

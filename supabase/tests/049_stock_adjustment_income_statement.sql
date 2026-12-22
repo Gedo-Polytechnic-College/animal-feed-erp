@@ -40,7 +40,7 @@ select public.record_opening_stock('raw_material', current_setting('test.rm_id')
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.production_id'), 'role', 'authenticated')::text, true);
 select set_config(
   'test.shortage_id',
-  (select public.request_stock_adjustment('raw_material', 700, '7A fixture shortage', '7A fixture count note', current_setting('test.rm_id')::uuid))::text,
+  (select public.request_stock_adjustment('raw_material', 700, 'kg', '7A fixture shortage', '7A fixture count note', current_setting('test.rm_id')::uuid))::text,
   false
 );
 
@@ -68,7 +68,7 @@ select is(
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.production_id'), 'role', 'authenticated')::text, true);
 select set_config(
   'test.gain_id',
-  (select public.request_stock_adjustment('raw_material', 900, '7A fixture overage', '7A fixture count note', current_setting('test.rm_id')::uuid))::text,
+  (select public.request_stock_adjustment('raw_material', 900, 'kg', '7A fixture overage', '7A fixture count note', current_setting('test.rm_id')::uuid))::text,
   false
 );
 

@@ -73,3 +73,27 @@ export async function setMinimumStockLevel(
 
   return { ok: true };
 }
+
+/**
+ * docs/proposals/wastage-units.md: the kg-per-bag conversion factor
+ * used by the Wastage/Stock Adjustment unit selector for a raw
+ * material (products.pack_kg already serves the same role for
+ * finished goods, editable on the products screen). Main Admin only,
+ * same restriction as setMinimumStockLevel. Never touches any
+ * existing wastage_records/stock_adjustments row -- those already
+ * froze their own converted quantity at request time.
+ */
+export async function setRawMaterialBagWeight(
+  rawMaterialId: string,
+  bagWeightKg: number,
+): Promise<{ error: string } | { ok: true }> {
+  const { supabase } = await requireRole(["main_admin"]);
+
+  const { error } = await supabase.rpc("set_raw_material_bag_weight", {
+    p_raw_material_id: rawMaterialId,
+    p_bag_weight_kg: bagWeightKg,
+  });
+  if (error) return { error: error.message };
+
+  return { ok: true };
+}

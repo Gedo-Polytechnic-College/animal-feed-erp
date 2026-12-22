@@ -22,6 +22,7 @@ export async function requestWastage(input: RequestWastageFormValues): Promise<A
   const { data, error } = await supabase.rpc("request_wastage", {
     p_item_type: v.item_type,
     p_quantity: v.quantity,
+    p_unit: v.unit,
     p_reason: v.reason,
     p_note: v.note ?? null,
     p_raw_material_id: v.raw_material_id ?? null,

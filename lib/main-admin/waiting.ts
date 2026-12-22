@@ -1,7 +1,15 @@
 import "server-only";
+import type { getTranslations } from "next-intl/server";
 import type { createClient } from "@/lib/supabase/server";
 
 export type WaitingItem = { category: string; label: string; href: string };
+
+type Translator = Awaited<ReturnType<typeof getTranslations>>;
+
+function formatQuantity(quantity: number, itemType: "raw_material" | "finished_goods", t: Translator): string {
+  const unitLabel = itemType === "raw_material" ? t("app.unitKg") : t("app.unitBags");
+  return `${quantity.toLocaleString(undefined, { maximumFractionDigits: 3 })} ${unitLabel}`;
+}
 
 /**
  * Phase 4.2 item 7, five categories (0091: held batches are no longer one
@@ -15,6 +23,7 @@ export type WaitingItem = { category: string; label: string; href: string };
  */
 export async function getWaitingForMainAdmin(
   supabase: Awaited<ReturnType<typeof createClient>>,
+  t: Translator,
 ): Promise<WaitingItem[]> {
   const [
     { data: purchases },
@@ -27,9 +36,9 @@ export async function getWaitingForMainAdmin(
     supabase.from("purchases").select("id, purchase_no").eq("status", "waiting_u5"),
     supabase.from("price_proposals").select("id").eq("status", "pending"),
     supabase.from("void_requests").select("id, sale_id, sales ( sale_no )").eq("status", "pending"),
-    supabase.from("stock_adjustments").select("id").eq("status", "pending"),
+    supabase.from("stock_adjustments").select("id, item_type, counted_quantity").eq("status", "pending"),
     supabase.from("returns").select("id, void_request_id, void_requests ( sale_id, sales ( sale_no ) )").eq("status", "pending_verification"),
-    supabase.from("wastage_records").select("id").eq("status", "pending"),
+    supabase.from("wastage_records").select("id, item_type, quantity").eq("status", "pending"),
   ]);
 
   const items: WaitingItem[] = [];
@@ -49,7 +58,11 @@ export async function getWaitingForMainAdmin(
     });
   }
   for (const a of adjustments ?? []) {
-    items.push({ category: "stock_adjustment", label: a.id, href: "/main-management/stock-resolution" });
+    items.push({
+      category: "stock_adjustment",
+      label: formatQuantity(a.counted_quantity, a.item_type, t),
+      href: "/main-management/stock-resolution",
+    });
   }
   for (const r of pendingReturns ?? []) {
     const voidRequest = (r as unknown as { void_requests: { sale_id: string; sales: { sale_no: number } | null } | null }).void_requests;
@@ -61,7 +74,11 @@ export async function getWaitingForMainAdmin(
     });
   }
   for (const w of wastageRecords ?? []) {
-    items.push({ category: "wastage_request", label: w.id, href: "/main-management/stock-resolution" });
+    items.push({
+      category: "wastage_request",
+      label: formatQuantity(w.quantity, w.item_type, t),
+      href: "/main-management/stock-resolution",
+    });
   }
 
   return items;

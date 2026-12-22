@@ -14,9 +14,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { QuantityUnitInput } from "@/components/shared/quantity-unit-input";
 import { useToast } from "@/hooks/use-toast";
 import { requestStockAdjustment } from "@/lib/stock-adjustments/actions";
-import type { RawMaterialName, Product } from "@/lib/supabase/types";
+import type { RawMaterialName, Product, QuantityUnit } from "@/lib/supabase/types";
 
 /** P-19/Q11: Production requests a raw-material or production-area
  * count; the Seller requests a seller-warehouse count. Only User 5 approves. */
@@ -42,14 +43,25 @@ export function RequestAdjustmentDialog({
   const [rawMaterialId, setRawMaterialId] = useState(rawMaterials[0]?.id ?? "");
   const [productId, setProductId] = useState(products[0]?.id ?? "");
   const [counted, setCounted] = useState("");
+  const [unit, setUnit] = useState<QuantityUnit>(itemType === "raw_material" ? "kg" : "bags");
   const [reason, setReason] = useState("");
   const [countNote, setCountNote] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const location = role === "seller" ? "seller_warehouse" : "production_area";
+  const bagWeightKg =
+    itemType === "raw_material"
+      ? rawMaterials.find((m) => m.id === rawMaterialId)?.bag_weight_kg ?? 100
+      : products.find((p) => p.id === productId)?.pack_kg ?? 50;
+
+  function handleItemTypeChange(next: "raw_material" | "finished_goods") {
+    setItemType(next);
+    setUnit(next === "raw_material" ? "kg" : "bags");
+  }
 
   function reset() {
     setCounted("");
+    setUnit(itemType === "raw_material" ? "kg" : "bags");
     setReason("");
     setCountNote("");
     setError(null);
@@ -61,6 +73,7 @@ export function RequestAdjustmentDialog({
       const result = await requestStockAdjustment({
         item_type: itemType,
         counted_quantity: Number(counted),
+        unit,
         reason,
         count_note: countNote,
         raw_material_id: itemType === "raw_material" ? rawMaterialId : null,
@@ -94,7 +107,7 @@ export function RequestAdjustmentDialog({
               <select
                 id="adj-item-type"
                 value={itemType}
-                onChange={(e) => setItemType(e.target.value as "raw_material" | "finished_goods")}
+                onChange={(e) => handleItemTypeChange(e.target.value as "raw_material" | "finished_goods")}
                 className="h-10 rounded-md border border-border bg-surface px-3 text-sm"
               >
                 <option value="raw_material">{t("formLabels.rawMaterial")}</option>
@@ -131,10 +144,15 @@ export function RequestAdjustmentDialog({
               </select>
             </div>
           )}
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="adj-counted">{t("app.countedQuantityLabel")} <span aria-hidden>*</span></Label>
-            <Input id="adj-counted" type="number" min="0" step="0.001" value={counted} onChange={(e) => setCounted(e.target.value)} />
-          </div>
+          <QuantityUnitInput
+            idPrefix="adj"
+            quantityLabel={t("app.countedQuantityLabel")}
+            quantity={counted}
+            onQuantityChange={setCounted}
+            unit={unit}
+            onUnitChange={setUnit}
+            bagWeightKg={bagWeightKg}
+          />
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="adj-reason">{t("formLabels.reason")} <span aria-hidden>*</span></Label>
             <Input id="adj-reason" value={reason} onChange={(e) => setReason(e.target.value)} />

@@ -26,7 +26,7 @@ select set_config('request.jwt.claims', json_build_object('sub', current_setting
 select public.record_opening_stock('raw_material', current_setting('test.adj_rm_id')::uuid, 'available', null, null, 500, 'fixture', 5);
 select set_config(
   'test.adj1',
-  (select public.request_stock_adjustment('raw_material', 480, 'Self-requested recount', '067 fixture note', current_setting('test.adj_rm_id')::uuid)::text),
+  (select public.request_stock_adjustment('raw_material', 480, 'kg', 'Self-requested recount', '067 fixture note', current_setting('test.adj_rm_id')::uuid)::text),
   false
 );
 select throws_ok(
@@ -46,7 +46,7 @@ select is(
 select public.record_opening_stock('raw_material', current_setting('test.wst_rm_id')::uuid, 'available', null, null, 200, 'fixture', 4);
 select set_config(
   'test.wst1',
-  (select public.request_wastage('raw_material', 20, 'rodents_pests', null, current_setting('test.wst_rm_id')::uuid)::text),
+  (select public.request_wastage('raw_material', 20, 'kg', 'rodents_pests', null, current_setting('test.wst_rm_id')::uuid)::text),
   false
 );
 select throws_ok(
