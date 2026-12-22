@@ -46,7 +46,9 @@ export function FgQuantityBagsInput({
   const resolvedQuantityId = quantityId ?? `${idPrefix}-quantity`;
 
   const parsed = Number(entered);
-  const hasValue = entered !== "" && Number.isFinite(parsed) && parsed > 0;
+  // >= 0, not > 0: a 0-bags/0-kg batch output (e.g. a total-loss batch)
+  // is a real, submittable value, not "nothing entered yet".
+  const hasValue = entered !== "" && Number.isFinite(parsed) && parsed >= 0;
   const converted = hasValue ? convertQuantity(parsed, unit, packKg) : null;
   const blocked = hasValue && converted !== null && !allowFractionalBags && !isWholeBags(converted.bags);
   const resolvedBags = hasValue && converted !== null && !blocked ? (allowFractionalBags ? converted.bags : Math.round(converted.bags)) : null;
