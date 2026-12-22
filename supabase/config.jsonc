@@ -282,8 +282,13 @@
       // "require_current_password": true,
       // Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
       "max_frequency": "1s",
-      // Number of characters used in the email OTP.
-      "otp_length": 6,
+      // Number of characters used in the email OTP. Matches DEV's real
+      // dashboard-configured value (8, discovered via `supabase config
+      // diff` -- it had drifted from this file's old declared default
+      // of 6, which is what let the 6-digit-code e2e test pass while
+      // the real DEV/production otp_length broke it) so CI exercises
+      // the actual value in use, not an arbitrary local default.
+      "otp_length": 8,
       // Number of seconds before the email OTP expires (defaults to 1 hour).
       "otp_expiry": 3600,
 

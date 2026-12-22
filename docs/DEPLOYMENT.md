@@ -264,7 +264,7 @@ Password."** Replace the body with:
 <p>Follow this link to reset your password:</p>
 <p><a href="{{ .RedirectTo }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=%2Freset-password">Reset password</a></p>
 
-<p>Or, on the same page, choose "Enter the code from the email instead" and enter this 6-digit code:</p>
+<p>Or, on the same page, choose "Enter the code from the email instead" and enter this code:</p>
 <p><strong>{{ .Token }}</strong></p>
 
 <p>If you did not request this, you can ignore this email.</p>
@@ -276,10 +276,13 @@ exact template is what's being tested.) The default template's
 and `/reset-password` would never see a session — the link would look
 valid but do nothing. `next` is a fixed, allowlisted value
 (`lib/auth/safe-redirect.ts`), not `{{ .RedirectTo }}` — never put
-user-controlled input there. The 6-digit code is the fallback on
+user-controlled input there. The code is the fallback on
 `/auth/confirm` ("Enter the code from the email instead") for whenever
 the link itself doesn't work — `app/auth/confirm/confirm-form.tsx`'s
-`confirmEmailCode` action, `verifyOtp({ email, token, type })`.
+`confirmEmailCode` action, `verifyOtp({ email, token, type })`. Its
+length is whatever this project's Authentication → Email → "Email OTP
+Length" dashboard setting says (DEV is 8, not the 6 GoTrue defaults to)
+— the app accepts 6–10 digits rather than assuming one length.
 
 **7. Supabase dashboard → Authentication → Email Templates → "Change
 Email Address."** This is the one Supabase sends automatically for the
@@ -293,7 +296,7 @@ the body with:
 <p>Follow this link to confirm this address:</p>
 <p><a href="{{ .RedirectTo }}/auth/confirm?token_hash={{ .TokenHash }}&type=email_change&next=%2Fprofile">Confirm new email</a></p>
 
-<p>Or, on the same page, choose "Enter the code from the email instead" and enter this 6-digit code:</p>
+<p>Or, on the same page, choose "Enter the code from the email instead" and enter this code:</p>
 <p><strong>{{ .Token }}</strong></p>
 
 <p>If you did not request this, you can ignore this email.</p>

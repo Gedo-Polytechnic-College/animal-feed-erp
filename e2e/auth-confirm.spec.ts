@@ -153,7 +153,7 @@ test("real self-service email change: Profile page sends a real email, clicking 
   }
 });
 
-test("the 6-digit code fallback confirms an email change without ever opening the link", async ({ page }) => {
+test("the typed-code fallback confirms an email change without ever opening the link", async ({ page }) => {
   const activePassword = await signInHandlingForcedChange(
     page,
     "e2e_production",
