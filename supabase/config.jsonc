@@ -190,7 +190,13 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["https://127.0.0.1:3000"],
+    // http://localhost:3100 is the e2e suite's own Next.js server (see
+    // playwright.config.ts's webServer -- a different port specifically
+    // to avoid colliding with a dev server on 3000), needed so
+    // resetPasswordForEmail's/updateUser's redirectTo/emailRedirectTo
+    // (a bare origin, used as {{ .RedirectTo }} in the email templates)
+    // isn't silently rejected and replaced with the default site_url.
+    "additional_redirect_urls": ["https://127.0.0.1:3000", "http://localhost:3100"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -228,7 +234,13 @@
 
     "rate_limit": {
       // Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
-      "email_sent": 2,
+      // Raised from the CLI's own default (2 -- meant for a human testing by
+      // hand) to match the other local-testing limits below: the e2e suite's
+      // own real-path tests (auth-confirm.spec.ts) send a real recovery and
+      // a real email-change email every run, plus Playwright's own retry on
+      // a flake -- 2 would intermittently rate-limit a retry and fail the
+      // suite for a reason that has nothing to do with the app under test.
+      "email_sent": 30,
       // Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
       "sms_sent": 30,
       // Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
@@ -286,13 +298,23 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Mirrors the real project's dashboard-configured "Reset Password" and
+      // "Change Email Address" templates (docs/DEPLOYMENT.md steps 6-7) --
+      // without this, the local/CI stack sends GoTrue's own default
+      // {{ .ConfirmationURL }}-based templates, which skip app/auth/confirm
+      // entirely, so no e2e test driving a REAL self-service flow (reading
+      // the actual email via Inbucket, not admin.generateLink) could ever
+      // get a link shaped like what a real user receives.
+      "template": {
+        "recovery": {
+          "subject": "Reset your password",
+          "content_path": "./supabase/templates/recovery.html"
+        },
+        "email_change": {
+          "subject": "Confirm your new email address",
+          "content_path": "./supabase/templates/email_change.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

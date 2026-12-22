@@ -3,12 +3,13 @@
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
-import type { EmailOtpType } from "@supabase/supabase-js";
+import type { EmailOtpType, User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAppSettings } from "@/lib/settings";
 import { LOCALE_COOKIE } from "@/lib/i18n/request";
 import {
+  confirmCodeSchema,
   forgotPasswordSchema,
   normalizeIdentifier,
   resetPasswordSchema,
@@ -18,7 +19,7 @@ import { resolveSignInRedirect } from "./sign-in-redirect";
 import { resolveConfirmRedirect } from "./safe-redirect";
 import { isCredentialExpired } from "./credential-expiry";
 import { idleActivityCookie } from "./idle-session";
-import { confirmFailureReason } from "./confirm-failure-reason";
+import { confirmFailureReason, describeConfirmError } from "./confirm-failure-reason";
 
 export interface ActionError {
   error: string;
@@ -161,13 +162,17 @@ export async function requestPasswordReset(input: {
 
   const supabase = await createClient();
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  // The Supabase recovery email template must be customized to build the
-  // actual link from {{ .TokenHash }} + this value (as {{ .RedirectTo }})
-  // through app/auth/confirm/route.ts -- see docs/DEPLOYMENT.md. The
-  // default {{ .ConfirmationURL }} template would skip that route
-  // entirely and /reset-password would never see a session.
+  // The Supabase recovery email template builds the actual link from
+  // {{ .RedirectTo }} (this value, a bare origin) + /auth/confirm +
+  // {{ .TokenHash }} -- see docs/DEPLOYMENT.md and
+  // supabase/templates/recovery.html. redirectTo must be a bare origin,
+  // not a path: the template appends /auth/confirm?...&next=%2Freset-password
+  // itself, so a path here would land on e.g. /reset-password/auth/confirm.
+  // The default {{ .ConfirmationURL }} template would skip
+  // app/auth/confirm/route.ts entirely and /reset-password would never
+  // see a session.
   await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${siteUrl}/reset-password`,
+    redirectTo: siteUrl,
   });
 
   return { ok: true };
@@ -260,49 +265,9 @@ export async function signOut(): Promise<void> {
   redirect("/sign-in");
 }
 
-/**
- * The POST half of app/auth/confirm's two-step confirmation (the GET
- * page only renders a button -- see its own comment for why: Supabase's
- * documented cause of "otp_expired" on a link that was never actually
- * clicked is an email scanner's GET prefetch consuming the one-time
- * token first). This is the only place verifyOtp runs for a password-
- * recovery or email-change link.
- *
- * redirect() here takes a relative path, which Next.js resolves against
- * the actual request host itself -- unlike app/auth/confirm's old
- * NextResponse.redirect(`${origin}...`), there's no origin string to
- * build and so no way for this to repeat that bug.
- */
-export async function confirmEmailLink(input: {
-  tokenHash: string;
-  type: string;
-  next: string;
-}): Promise<ActionError | undefined> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.verifyOtp({
-    type: input.type as EmailOtpType,
-    token_hash: input.tokenHash,
-  });
-
-  const t = await getTranslations();
-
-  if (error || !data.user) {
-    const admin = createAdminClient();
-    // No profile_id here, by construction: a failed verifyOtp never
-    // reveals which account the token was for (GoTrue's own anti-
-    // enumeration design), so this can only be an unattributed event --
-    // the reason code, never the token.
-    await admin.from("audit_log").insert({
-      action: "auth_link_confirm_failed",
-      record_type: "auth_link",
-      reason: confirmFailureReason(error),
-      after: { link_type: input.type },
-    });
-    return { error: t("app.confirmLinkExpiredOrUsed") };
-  }
-
-  if (input.type === "email_change") {
-    await recordEmailChangeConfirmed(data.user.id);
+async function finishConfirmSuccess(user: Pick<User, "id">, type: string): Promise<void> {
+  if (type === "email_change") {
+    await recordEmailChangeConfirmed(user.id);
   }
 
   // SH-17: set this NOW, same as signIn() -- verifyOtp above just
@@ -315,8 +280,149 @@ export async function confirmEmailLink(input: {
     const cookieStore = await cookies();
     cookieStore.set(idle.name, idle.value, idle.options);
   }
+}
 
-  redirect(resolveConfirmRedirect(input.next));
+/**
+ * Best-effort and diagnostic-only -- never changes what the visitor is
+ * shown. If this request's own cookies carry an authenticated session,
+ * record whether that profile's email is already "real", i.e. whether
+ * an email-change had actually applied despite verifyOtp reporting a
+ * failure. Only meaningful for email_change; recovery has no analogous
+ * "did it apply anyway" question.
+ */
+async function describeEmailStatusIfSignedIn(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+): Promise<Record<string, unknown>> {
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return { authenticated_user_present: false };
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("email_status")
+    .eq("id", data.user.id)
+    .maybeSingle();
+  return {
+    authenticated_user_present: true,
+    authenticated_user_email_status: profile?.email_status ?? null,
+  };
+}
+
+/**
+ * Shared tail for both confirmation paths below (link click and 6-digit
+ * code entry): everything from the verifyOtp result onward is identical
+ * either way.
+ *
+ * Found 2026-12-21 diagnosing a real production failure: @supabase/
+ * auth-js's own _sessionResponse xform documents that /verify can
+ * return `{ msg, code }` -- no error, no user, no session at all --
+ * for at least one real scenario ("secure email_change first-
+ * confirmation"). This app's old `if (error || !data.user)` check
+ * treated that identically to a real GoTrue error and showed "link
+ * expired", even though GoTrue raised no objection to the token at
+ * all. When error is null, this request's own cookies are asked
+ * directly (getUser()) for who that already-successful verification
+ * was for, rather than assuming failure from an empty body. This is
+ * never done when error is a real, non-null value (e.g. otp_expired):
+ * an unrelated pre-existing session would prove nothing about a token
+ * GoTrue just said is bad, and must not be allowed to manufacture a
+ * false success.
+ */
+async function completeOtpVerification(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  result: {
+    data: { user: User | null };
+    error: { name?: string; status?: number; code?: string; message?: string } | null;
+  },
+  context: { type: string; next: string; via: "link" | "code" },
+): Promise<ActionError | undefined> {
+  const { data, error } = result;
+
+  if (error || !data.user) {
+    if (!error) {
+      const { data: existing } = await supabase.auth.getUser();
+      if (existing.user) {
+        await finishConfirmSuccess(existing.user, context.type);
+        redirect(resolveConfirmRedirect(context.next));
+      }
+    }
+
+    const t = await getTranslations();
+    const admin = createAdminClient();
+    const diagnostics =
+      context.type === "email_change" ? await describeEmailStatusIfSignedIn(supabase) : {};
+    // No profile_id here, by construction: a failed verifyOtp never
+    // reveals which account the token was for (GoTrue's own anti-
+    // enumeration design), so this can only be an unattributed event --
+    // the reason code and these diagnostics, never the token or email.
+    await admin.from("audit_log").insert({
+      action: "auth_link_confirm_failed",
+      record_type: "auth_link",
+      reason: confirmFailureReason(error),
+      after: { link_type: context.type, via: context.via, ...describeConfirmError(error), ...diagnostics },
+    });
+    return { error: t("app.confirmLinkExpiredOrUsed") };
+  }
+
+  await finishConfirmSuccess(data.user, context.type);
+  redirect(resolveConfirmRedirect(context.next));
+}
+
+/**
+ * The POST half of app/auth/confirm's two-step confirmation (the GET
+ * page only renders a button -- see its own comment for why: Supabase's
+ * documented cause of "otp_expired" on a link that was never actually
+ * clicked is an email scanner's GET prefetch consuming the one-time
+ * token first). This is the only place verifyOtp runs for a clicked
+ * password-recovery or email-change link.
+ *
+ * redirect() here takes a relative path, which Next.js resolves against
+ * the actual request host itself -- unlike app/auth/confirm's old
+ * NextResponse.redirect(`${origin}...`), there's no origin string to
+ * build and so no way for this to repeat that bug.
+ */
+export async function confirmEmailLink(input: {
+  tokenHash: string;
+  type: string;
+  next: string;
+}): Promise<ActionError | undefined> {
+  const supabase = await createClient();
+  const result = await supabase.auth.verifyOtp({
+    type: input.type as EmailOtpType,
+    token_hash: input.tokenHash,
+  });
+  return completeOtpVerification(supabase, result, { type: input.type, next: input.next, via: "link" });
+}
+
+/**
+ * The "enter the code instead" fallback on /auth/confirm: both email
+ * templates also carry {{ .Token }}, a 6-digit code good for the same
+ * window as the link, verified the way Supabase's own docs describe for
+ * a typed-in OTP -- email + token + type, not token_hash. Exists
+ * because a clickable link depends on the email client/scanner not
+ * interfering with it; typing a code never goes near a URL at all.
+ */
+export async function confirmEmailCode(input: {
+  email: string;
+  code: string;
+  type: string;
+  next: string;
+}): Promise<ActionError | undefined> {
+  const parsed = confirmCodeSchema.safeParse(input);
+  if (!parsed.success) {
+    const t = await getTranslations();
+    return { error: t("app.confirmCodeInvalidFormat") };
+  }
+
+  const supabase = await createClient();
+  const result = await supabase.auth.verifyOtp({
+    email: parsed.data.email,
+    token: parsed.data.code,
+    type: parsed.data.type,
+  });
+  return completeOtpVerification(supabase, result, {
+    type: parsed.data.type,
+    next: parsed.data.next,
+    via: "code",
+  });
 }
 
 /**

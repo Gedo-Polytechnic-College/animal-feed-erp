@@ -236,34 +236,74 @@ is a non-deliverable placeholder (`...@placeholder.animal-feed-erp.local`).
 With it off, only the new address needs confirming.
 
 **4. Supabase dashboard → Authentication → URL Configuration → Site
-URL.** Set this to `https://feed-erp.onrender.com` — otherwise every
-`{{ .SiteURL }}` in the templates below still points at `localhost`,
-even for links Supabase sends from the live site.
+URL.** Set this to `https://feed-erp.onrender.com`. The templates below
+build the link from `{{ .RedirectTo }}`, not `{{ .SiteURL }}` (see step
+5 for why) — but Site URL is still GoTrue's fallback whenever a caller
+doesn't pass a `redirectTo`/`emailRedirectTo`, and the default landing
+page after a provider sign-in.
 
 **5. Supabase dashboard → Authentication → URL Configuration → Redirect
-URLs.** Add `https://feed-erp.onrender.com/auth/confirm` (keep
-`http://localhost:3000/auth/confirm` too, for local testing).
+URLs.** Add the bare origin `https://feed-erp.onrender.com` (no path —
+keep `http://localhost:3000` and `http://localhost:3100` too, for local
+testing). `requestPasswordReset` and `updateOwnContactDetails` both pass
+this bare origin as `redirectTo`/`emailRedirectTo` (`lib/auth/actions.ts`,
+`lib/profile/actions.ts`), which becomes `{{ .RedirectTo }}` in the
+templates below. **This exact entry is required**, not optional: if the
+redirect URL a caller passes isn't on this allow-list, GoTrue silently
+discards it and falls back to the static Site URL instead — which is
+what caused every confirm link to point at the wrong host whenever the
+app's actual origin differed from Site URL (this is what
+`fix/email-link-verification` actually diagnosed and fixed; see
+`docs/audits/2026-12-22-email-verification-report.md`).
 
 **6. Supabase dashboard → Authentication → Email Templates → "Reset
-Password."** Replace the body's link with:
+Password."** Replace the body with:
+```html
+<h2>Reset your password</h2>
+
+<p>Follow this link to reset your password:</p>
+<p><a href="{{ .RedirectTo }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=%2Freset-password">Reset password</a></p>
+
+<p>Or, on the same page, choose "Enter the code from the email instead" and enter this 6-digit code:</p>
+<p><strong>{{ .Token }}</strong></p>
+
+<p>If you did not request this, you can ignore this email.</p>
 ```
-{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=%2Freset-password
-```
-The default template's `{{ .ConfirmationURL }}` would skip
-`app/auth/confirm/route.ts` entirely, and `/reset-password` would never
-see a session — the link would look valid but do nothing. `next` is a
-fixed, allowlisted value (`lib/auth/safe-redirect.ts`), not
-`{{ .RedirectTo }}` — never put user-controlled input there.
+(Same text as `supabase/templates/recovery.html`, which the local/CI
+stack now uses too — kept in parity so a passing e2e run means this
+exact template is what's being tested.) The default template's
+`{{ .ConfirmationURL }}` would skip `app/auth/confirm/route.ts` entirely,
+and `/reset-password` would never see a session — the link would look
+valid but do nothing. `next` is a fixed, allowlisted value
+(`lib/auth/safe-redirect.ts`), not `{{ .RedirectTo }}` — never put
+user-controlled input there. The 6-digit code is the fallback on
+`/auth/confirm` ("Enter the code from the email instead") for whenever
+the link itself doesn't work — `app/auth/confirm/confirm-form.tsx`'s
+`confirmEmailCode` action, `verifyOtp({ email, token, type })`.
 
 **7. Supabase dashboard → Authentication → Email Templates → "Change
 Email Address."** This is the one Supabase sends automatically for the
 *self-service* path (`auth.updateUser({ email })`, Profile page) — the
 Main-Admin-requested path (MM user screen) never uses it, since
 `admin.generateLink()` doesn't send email itself (step 9 below). Replace
-the body's link the same way:
+the body with:
+```html
+<h2>Confirm your new email address</h2>
+
+<p>Follow this link to confirm this address:</p>
+<p><a href="{{ .RedirectTo }}/auth/confirm?token_hash={{ .TokenHash }}&type=email_change&next=%2Fprofile">Confirm new email</a></p>
+
+<p>Or, on the same page, choose "Enter the code from the email instead" and enter this 6-digit code:</p>
+<p><strong>{{ .Token }}</strong></p>
+
+<p>If you did not request this, you can ignore this email.</p>
 ```
-{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email_change&next=%2Fprofile
-```
+(Same text as `supabase/templates/email_change.html`.) Requires
+migration `0149_fix_email_change_guard_bypass.sql` to be applied (it is,
+on DEV, as of `fix/email-link-verification`) — without it, every
+self-service email-change confirmation fails with a 500 regardless of
+the template, because `profiles_guard_update()` blocks the trigger that
+applies it. See the audit report above for the full root-cause trace.
 
 **8. Render dashboard → the service → Environment.** `SMTP_HOST`,
 `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` are declared `sync: false` in
