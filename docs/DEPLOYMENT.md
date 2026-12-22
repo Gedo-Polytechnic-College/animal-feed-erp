@@ -21,7 +21,7 @@ Render runs this app as an ordinary persistent Node process (`next start`)
 — no serverless/edge split, so `proxy.ts` (the renamed `middleware.ts`,
 how this app enforces sign-in and role-based route access — spec section
 6, layer 2 of 3) works unchanged. This was confirmed by an actual test
-deploy, not assumed from docs alone — see section 11 for the hosts where
+deploy, not assumed from docs alone — see section 12 for the hosts where
 that assumption *didn't* hold.
 
 1. Create a Render account (or use the existing one). From the dashboard,
@@ -46,7 +46,7 @@ that assumption *didn't* hold.
    searchable — this is where a failed build or runtime error shows up.
 7. **Manual Deploy**: the service's **Manual Deploy** button redeploys the
    latest commit on demand, or lets you pick an earlier commit — this is
-   also the rollback mechanism (section 10).
+   also the rollback mechanism (section 11).
 8. The Blueprint was first created against the `feat/render-test` branch,
    since `render.yaml` didn't exist on `main` until this change merged.
    **Once this merges, switch the Blueprint's connected branch to `main`**
@@ -385,7 +385,70 @@ account or email exists (SH-02 — unchanged by this feature).
    not approved, costs extra beyond the $25/mo Pro plan; see section 5's
    "Optional paid add-ons" note).
 
-## 10. Rollback plan
+## 10. Adding a second user to the same role
+
+The schema supports exactly 6 fixed accounts today (`profiles.user_no`:
+`unique, check (between 1 and 6)`, migration `0073`) — one seat per role,
+plus the Auditor. If the company ever needs a 2nd Seller, Production,
+Management, or Formula Manager account, **do not just add a 7th row.**
+Two specific SQL functions silently misattribute commission when more
+than one profile shares a role, and that bug produces no error — it just
+pays the wrong person, quietly, from day one.
+
+**The bug.** `save_sale` (migration `0136_sales_commission.sql`) and
+`save_batch` (migration `0130_production_output_loss.sql`) each resolve
+"the" commission beneficiary for a role with a plain
+`select id from profiles where role = '...' limit 1` — an arbitrary pick
+among however many profiles share that role, not "whoever actually did
+the work":
+
+- `save_sale` picks one `seller` profile and one `management` profile
+  this way, to attribute that sale's seller and management commission.
+- `save_batch` picks one `formula` profile this way, to attribute that
+  batch's formula-manager commission (`formula_manager_id`, frozen onto
+  the batch row).
+
+With one person per role this is harmless. With two, every dollar of
+that role's commission goes to whichever profile happens to sort first
+in that query — not to whoever made the sale or ran the batch.
+
+**Before creating a 2nd Seller account**: fix `save_sale` to attribute
+seller commission to the profile that actually recorded the sale
+(`auth.uid()`/`created_by`, both already available inside the function)
+instead of the `limit 1` lookup. This is mechanical — there's already a
+clear "who did this" signal — but still needs a new migration
+(`create or replace function`) and a pgTAP regression test before it
+ships.
+
+**Before creating a 2nd Management or Formula Manager account**: there
+is no equivalent signal for those two. A sale isn't "created by"
+management, and a batch isn't created by the formula manager — so
+"whoever did the work" can't be derived from existing data the way it
+can for a seller. **Decide the business rule first** (split evenly
+across every active profile with that role? one designated lead gets
+it? something else?), then encode that decision in `save_sale` /
+`save_batch` before the 2nd account exists. Shipping the account before
+deciding this means real money gets misattributed in the meantime.
+
+**Also needed, both low-risk and mechanical, once the commission
+question above is settled:**
+
+- Widen `profiles_user_no_check` (`between 1 and 6`) to fit the new
+  headcount — a one-line constraint change, new migration.
+- Add the new account's `{ userNo, role, username, fullName }` entry to
+  `scripts/seed-users.ts`'s fixed 6-entry array (and its matching
+  `SEED_USER{n}_EMAIL` env var, same convention as the existing 5).
+  The script is already idempotent — safe to re-run.
+- No RLS, nav-config, or route-guard changes are needed: both are
+  already keyed off the caller's own role (`current_user_role()`,
+  `canAccessPath`), not a fixed account identity, so they already
+  support more than one profile per role.
+- CI's e2e fixtures already occupy `user_no` 7–13 in the **test**
+  database only (`scripts/e2e-seed-accounts.ts`) — this never touches
+  production, but pick the new real account's `user_no` with that in
+  mind so the two numbering schemes don't get confused later.
+
+## 11. Rollback plan
 
 **Application code**: Render keeps every past deploy. Redeploying an
 earlier commit from the service's **Manual Deploy** menu (section 1.7)
@@ -406,7 +469,7 @@ granularity ever proves too coarse for an actual incident, enabling PITR
 is a cost decision for the owner to make at that point, not a default to
 reach for here.
 
-## 11. Rejected hosts and why
+## 12. Rejected hosts and why
 
 Render is the chosen host after testing/evaluating these alternatives,
 in order:
