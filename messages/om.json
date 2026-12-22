@@ -844,7 +844,8 @@
       "price_proposal": "Gatii dhiyaate",
       "void_request": "Gaaffii Haqamuu",
       "stock_adjustment": "Sirreeffama Kuusaa",
-      "return_to_verify": "Deebii mirkanaa'uu qabu"
+      "return_to_verify": "Deebii mirkanaa'uu qabu",
+      "wastage_request": "Gaaffii Qisaasa'uu"
     },
     "newPurchaseLabel": "Bittaa haaraa",
     "todaysSalesTitle": "Gurgurtaa Har'aa",
