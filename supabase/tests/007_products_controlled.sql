@@ -8,7 +8,7 @@
 -- never deleted, only deactivated. A field a past batch already relied
 -- on (pack_kg) can never change once that batch exists.
 begin;
-select plan(30);
+select plan(35);
 
 select set_config('test.main_admin_id', (select id::text from pg_temp.real_profiles where role = 'main_admin'), false);
 select set_config('test.seller_id', (select id::text from pg_temp.real_profiles where role = 'seller'), false);
@@ -30,10 +30,25 @@ select is(
 -- ===== 0132's seeded taxonomy =====
 select is((select count(*)::int from public.animal_categories), 4, 'chicken, cattle, sheep & goat, fish');
 select is((select count(*)::int from public.animal_breed_types where animal_category_code = 'chicken'), 4, 'chicken has 4 breed/types');
-select is((select count(*)::int from public.animal_stages where animal_category_code = 'chicken'), 4, 'chicken has 4 stages');
+
+-- ===== 0152's additions: Pullet (chicken), Lactating (cattle),
+-- Fattening (cattle and sheep & goat) -- fish still has none =====
+select is((select count(*)::int from public.animal_stages where animal_category_code = 'chicken'), 5, 'chicken has 5 stages, including the new Pullet');
 select is(
-  (select count(*)::int from public.animal_stages where animal_category_code in ('cattle', 'sheep_goat', 'fish')),
-  0, 'stages for cattle, sheep & goat and fish are pending -- no rows yet'
+  (select display_order from public.animal_stages where code = 'chicken_pullet'),
+  3::smallint, 'Pullet sits between grower (2) and the renumbered layer (4), in lifecycle order'
+);
+select is(
+  (select array_agg(code order by display_order) from public.animal_stages where animal_category_code = 'chicken'),
+  array['chicken_starter', 'chicken_grower', 'chicken_pullet', 'chicken_layer', 'chicken_finisher'],
+  'chicken stages are in lifecycle order after the renumbering'
+);
+select is((select count(*)::int from public.animal_stages where animal_category_code = 'cattle'), 2, 'cattle: Lactating and Fattening');
+select is((select count(*)::int from public.animal_stages where animal_category_code = 'sheep_goat'), 1, 'sheep & goat: Fattening');
+select is((select count(*)::int from public.animal_stages where animal_category_code = 'fish'), 0, 'fish still has no stages');
+select is(
+  (select count(*)::int from public.animal_stages where code in ('chicken_pullet', 'cattle_lactating', 'cattle_fattening', 'sheep_goat_fattening') and active),
+  4, 'all 4 new stage rows are active'
 );
 
 set local role authenticated;

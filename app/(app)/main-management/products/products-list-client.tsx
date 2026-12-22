@@ -2,7 +2,8 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { localizedLabel } from "@/lib/i18n/localized-label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,6 +35,7 @@ export function ProductsListClient({
   productIdsWithBatches: string[];
 }) {
   const t = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
@@ -41,6 +43,19 @@ export function ProductsListClient({
   const categoryByCode = new Map(categories.map((c) => [c.code, c]));
   const breedTypeByCode = new Map(breedTypes.map((b) => [b.code, b]));
   const stageByCode = new Map(stages.map((s) => [s.code, s]));
+
+  const categoryLabel = (code: string) => {
+    const c = categoryByCode.get(code);
+    return c ? localizedLabel(c, locale) : "—";
+  };
+  const breedTypeLabel = (code: string | null) => {
+    const b = code ? breedTypeByCode.get(code) : undefined;
+    return b ? localizedLabel(b, locale) : "—";
+  };
+  const stageLabel = (code: string | null) => {
+    const s = code ? stageByCode.get(code) : undefined;
+    return s ? localizedLabel(s, locale) : "—";
+  };
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
@@ -145,11 +160,9 @@ export function ProductsListClient({
           {products.map((product) => (
             <TableRow key={product.id}>
               <TableCell>{product.name}</TableCell>
-              <TableCell>{categoryByCode.get(product.animal_category_code)?.label_en ?? "—"}</TableCell>
-              <TableCell>
-                {product.animal_breed_type_code ? breedTypeByCode.get(product.animal_breed_type_code)?.label_en ?? "—" : "—"}
-              </TableCell>
-              <TableCell>{product.animal_stage_code ? stageByCode.get(product.animal_stage_code)?.label_en ?? "—" : "—"}</TableCell>
+              <TableCell>{categoryLabel(product.animal_category_code)}</TableCell>
+              <TableCell>{breedTypeLabel(product.animal_breed_type_code)}</TableCell>
+              <TableCell>{stageLabel(product.animal_stage_code)}</TableCell>
               <TableCell>{product.pack_kg}</TableCell>
               <TableCell>
                 <Badge status={product.active ? "approved" : "neutral"}>
@@ -212,7 +225,7 @@ export function ProductsListClient({
               >
                 {categories.filter((c) => c.active).map((c) => (
                   <option key={c.code} value={c.code}>
-                    {c.label_en}
+                    {localizedLabel(c, locale)}
                   </option>
                 ))}
               </select>
@@ -228,7 +241,7 @@ export function ProductsListClient({
                 <option value="">—</option>
                 {breedTypesForCategory.map((b) => (
                   <option key={b.code} value={b.code}>
-                    {b.label_en}
+                    {localizedLabel(b, locale)}
                   </option>
                 ))}
               </select>
@@ -244,7 +257,7 @@ export function ProductsListClient({
                 <option value="">—</option>
                 {stagesForCategory.map((s) => (
                   <option key={s.code} value={s.code}>
-                    {s.label_en}
+                    {localizedLabel(s, locale)}
                   </option>
                 ))}
               </select>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { localizedLabel } from "@/lib/i18n/localized-label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,6 +23,7 @@ export function NutritionClient({
   canEdit: boolean;
 }) {
   const t = useTranslations();
+  const locale = useLocale();
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
 
@@ -112,7 +114,7 @@ export function NutritionClient({
           {defs.map((d) => (
             <div key={d.code} className="flex flex-col gap-1.5">
               <Label htmlFor={`nutrient-${d.code}`}>
-                {d.label_en} ({d.unit})
+                {localizedLabel(d, locale)} ({d.unit})
               </Label>
               <Input
                 id={`nutrient-${d.code}`}
