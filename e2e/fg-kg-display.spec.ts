@@ -55,14 +55,25 @@ test("production batch output: a fractional-bag kg entry passes straight through
   await signInHandlingForcedChange(page, "e2e_production", password, testPassword("production"));
   await page.goto("/production/batches/new");
 
-  await page.locator("#batch-product").selectOption({ label: PRODUCT_NAME });
-  await page.locator("#batch-bags-produced-unit").selectOption("kg");
-  await page.locator("#batch-bags-produced").fill("275");
+  // Don't force a specific product here (unlike the sale tests below) --
+  // which products have an approved formula varies by environment, and
+  // this page (unlike /sales/new) only lists products that have one.
+  // Same guard production.spec.ts's own batch tests use.
+  const noFormula = page.getByText("No formula yet");
+  if (await noFormula.isVisible().catch(() => false)) {
+    test.skip(true, "No product has an approved formula version in this dev environment -- nothing to test the output field against.");
+  }
 
-  // 275 kg / 50 kg-per-bag = 5.5 bags -- a real partial bag, kept
-  // exactly rather than blocked (batch output already has a
-  // recognized partial-bag reality via the existing leftover-kg field).
-  await expect(page.getByText("275 kg (= 5.5 bags)")).toBeVisible();
+  await page.locator("#batch-bags-produced-unit").selectOption("kg");
+  // Every real pack_kg in this app is a whole number of kg, so a kg
+  // figure with a non-zero fractional part (any entry, any product) can
+  // never land on a whole bag count -- this is a real partial bag,
+  // regardless of which product the page defaulted to, kept exactly
+  // rather than blocked (batch output already has a recognized
+  // partial-bag reality via the existing leftover-kg field).
+  await page.locator("#batch-bags-produced").fill("100.37");
+
+  await expect(page.getByText(/100\.37 kg \(= [\d.]+ bags\)/)).toBeVisible();
   await expect(page.getByText("is not a whole number of bags")).not.toBeVisible();
 });
 
