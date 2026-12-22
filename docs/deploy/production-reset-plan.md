@@ -120,7 +120,7 @@ same as `db push`) — not improvising this command.
 ## 5. Formulas: Faji's job, not this reset's
 
 `docs/Formula_seed_data_v1.xlsx` stays in the repo as reference material for Faji — it's
-genuinely useful (the "Not imported" sheet alone tells him exactly what was never
+genuinely useful (the "Not imported" sheet alone tells them exactly what was never
 resolved), just not authoritative data to re-seed from. No action needed on the file
 itself.
 
