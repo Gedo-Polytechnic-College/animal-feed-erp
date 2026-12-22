@@ -111,25 +111,40 @@ approval, and never against the DEV project (`ipycqsamyzfhtiwdcrfh`).
    ```
    This applies every file in `supabase/migrations/` — check
    `ls supabase/migrations/` for the current count before you run this.
-3. **Seed the 6 real accounts and the formula/product data, once:**
+3. **Real people's names, emails and phones never go in this repo.**
+   Copy `.env.production.local.example` to `.env.production.local` (already
+   gitignored — confirm with `git check-ignore -v .env.production.local`
+   before typing real values into it) and fill in
+   `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+   `PRODUCTION_PROJECT_REF`, `SUPABASE_DB_PASSWORD`, and `SUPABASE_DB_HOST`
+   (the last one only if the project isn't in `prod:health-check`'s
+   default region — check Settings → Database → Connection pooling →
+   Host). If any of the 5 real accounts' `fullName`/`username`/`email`/
+   `phone` should differ from the placeholder `SEED_USERS` array in
+   `scripts/seed-users.ts`, put those in `.local/prod-users-input.json`
+   (also gitignored) instead of editing the script — see that script's own
+   header comment for the shape. Never put either file's contents on the
+   command line.
+4. **Seed the 6 real accounts and the formula/product data, once:**
    ```
-   NEXT_PUBLIC_SUPABASE_URL=https://<production-ref>.supabase.co \
-   SUPABASE_SERVICE_ROLE_KEY=<production-service-role-key> \
-   PRODUCTION_PROJECT_REF=<production-ref> \
-   npm run seed
+   npx tsx --env-file=.env.production.local scripts/seed-users.ts
    ```
-   `PRODUCTION_PROJECT_REF` is `scripts/seed-users.ts`'s own safety check:
-   it refuses to run unless `NEXT_PUBLIC_SUPABASE_URL`'s project matches it
-   exactly, so a stale `.env.local` still pointing at DEV can't
-   accidentally create the 6 real accounts in the wrong project. The whole
-   script is idempotent, but it is meant to run exactly once per environment.
-4. **pgTAP is never installed on production, by design** — see
+   `PRODUCTION_PROJECT_REF` is this script's own safety check: it refuses
+   to run unless `NEXT_PUBLIC_SUPABASE_URL`'s project matches it exactly,
+   so a stale `.env.local` still pointing at DEV can't accidentally create
+   the 6 real accounts in the wrong project. The whole script is
+   idempotent, but it is meant to run exactly once per environment. Every
+   created account's temporary password is written once to
+   `.local/prod-users.json` (gitignored) — never printed, logged, or
+   committed; hand them out from that file, then delete it once everyone
+   has theirs (there is no expiry on these — only a credential issued
+   later via MM-25 or `admin:recover-main-admin` carries the
+   `temporary_credential.expiry_minutes` time limit).
+5. **pgTAP is never installed on production, by design** — see
    `0000_extensions.sql`'s own comment. Run the production health check
    instead (plain, read-only, safe to re-run at any time):
    ```
-   NEXT_PUBLIC_SUPABASE_URL=https://<production-ref>.supabase.co \
-   SUPABASE_DB_PASSWORD=<production-db-password> \
-   npm run prod:health-check
+   npx tsx --env-file=.env.production.local scripts/run-prod-health-check.ts
    ```
    Confirms RLS everywhere, no anon write grants, no SECURITY DEFINER
    function callable by anon/PUBLIC, no duplicate function overloads,
@@ -141,7 +156,7 @@ approval, and never against the DEV project (`ipycqsamyzfhtiwdcrfh`).
    every pgTAP run, so finding it present there is normal, not a defect.
    This check only enforces the never-on-production rule above; it must
    **pass** on the real production project.
-5. **Auth settings** (Supabase dashboard → Authentication):
+6. **Auth settings** (Supabase dashboard → Authentication):
    - **Site URL**: the Render production domain.
    - **Redirect URLs**: add `<site-url>/reset-password` — the only
      redirect this app uses (confirmed against `lib/auth/actions.ts`'s
@@ -153,7 +168,7 @@ approval, and never against the DEV project (`ipycqsamyzfhtiwdcrfh`).
      tier well above 6 users' password-reset volume (e.g. Resend,
      SendGrid) — confirm whichever one is chosen stays inside its free
      tier, or get explicit approval first if it won't.
-6. **Backups**: nothing to enable here — the Pro plan's included daily
+7. **Backups**: nothing to enable here — the Pro plan's included daily
    backups *are* the backup plan (see the "Optional paid add-ons" note
    below for why this is daily snapshots, not point-in-time).
 
@@ -362,8 +377,8 @@ account or email exists (SH-02 — unchanged by this feature).
 | Variable | Notes |
 |---|---|
 | `SUPABASE_DB_HOST` / `SUPABASE_DB_PORT` / `SUPABASE_DB_USER` / `SUPABASE_DB_PASSWORD` | Only used by ad-hoc scripts, `npm run test:pgtap` (DEV/CI only — never production), and `npm run prod:health-check` (the one of these actually meant to run against production) |
-| `SEED_USER1_EMAIL` … `SEED_USER6_EMAIL` | Only read once, by `npm run seed` |
-| `PRODUCTION_PROJECT_REF` | Only read once, by `npm run seed`, as the safety check in section 5.3 |
+| `SEED_USER1_EMAIL` … `SEED_USER6_EMAIL` | Only read once, by `scripts/seed-users.ts`, as a fallback for whichever `userNo`s aren't in `.local/prod-users-input.json` (gitignored — the preferred way to give it a real `fullName`/`username`/`email`/`phone` per account without putting any of that in this repo; see that script's own header comment) |
+| `PRODUCTION_PROJECT_REF` | Only read once, by `scripts/seed-users.ts`, as the safety check in section 5 step 4 |
 
 **e2e-only — never needed in any deployed environment:**
 | Variable | Notes |

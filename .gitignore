@@ -37,6 +37,13 @@ yarn-error.log*
 .env*
 !.env.example
 !.env.production.example
+!.env.production.local.example
+
+# real secrets / real-person data that must never be committed:
+# production env values the owner fills in by hand, real staff details
+# fed into scripts/seed-users.ts, and that script's own output (temporary
+# passwords, IDLE_COOKIE_SECRET for production) -- see docs/DEPLOYMENT.md.
+.local/
 
 # vercel
 .vercel

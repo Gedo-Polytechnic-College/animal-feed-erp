@@ -16,8 +16,19 @@
  * otherwise the account gets a non-delivering placeholder address
  * (Q29 is still open -- never invents a real staff email).
  *
+ * Real people's fullName/username/email/phone never live in this file or
+ * anywhere in git: if .local/prod-users-input.json exists (gitignored),
+ * its per-userNo entries override the placeholder SEED_USERS below for
+ * that one run. Never applies to user_no 6 (the auditor) -- see the
+ * comment on AUDITOR_USER_NO.
+ *
+ * Every created account's temporary password is written once to
+ * .local/prod-users.json (gitignored) -- never printed, logged, or
+ * committed.
+ *
  * Run: npm run seed
  */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { generateTemporaryPassword } from "../lib/auth/generate-password";
 
@@ -80,10 +91,50 @@ const SEED_USERS: SeedUser[] = [
   { userNo: 6, role: "auditor", username: "auditor", fullName: "User 6 - External Auditor", active: false },
 ];
 
+/** No real auditor yet -- an override for this userNo is always ignored, even if present in the input file. */
+const AUDITOR_USER_NO = 6;
+
+interface UserOverride {
+  fullName?: string;
+  username?: string;
+  email?: string;
+  phone?: string;
+}
+
+const OVERRIDES_PATH = ".local/prod-users-input.json";
+
+function loadOverrides(): Record<number, UserOverride> {
+  if (!existsSync(OVERRIDES_PATH)) return {};
+  const parsed = JSON.parse(readFileSync(OVERRIDES_PATH, "utf8")) as Record<string, UserOverride>;
+  const byUserNo: Record<number, UserOverride> = {};
+  for (const [key, value] of Object.entries(parsed)) {
+    const userNo = Number(key);
+    if (userNo === AUDITOR_USER_NO) continue;
+    byUserNo[userNo] = value;
+  }
+  console.log(`Loaded real user details from ${OVERRIDES_PATH} for user_no: ${Object.keys(byUserNo).join(", ")}.`);
+  return byUserNo;
+}
+
+const OVERRIDES = loadOverrides();
+
 function emailFor(userNo: number): { email: string; status: "real" | "placeholder" } {
+  const overrideEmail = OVERRIDES[userNo]?.email;
+  if (overrideEmail) return { email: overrideEmail, status: "real" };
   const fromEnv = process.env[`SEED_USER${userNo}_EMAIL`];
   if (fromEnv) return { email: fromEnv, status: "real" };
   return { email: `user${userNo}@placeholder.animal-feed-erp.local`, status: "placeholder" };
+}
+
+interface CreatedAccount {
+  userNo: number;
+  role: string;
+  username: string;
+  fullName: string;
+  email: string;
+  emailStatus: "real" | "placeholder";
+  phone: string | null;
+  temporaryPassword: string;
 }
 
 async function main() {
@@ -93,41 +144,61 @@ async function main() {
   if (listError) throw listError;
   const existingByUserNo = new Map(existing?.map((p) => [p.user_no, p.id]));
 
+  const created: CreatedAccount[] = [];
+
   for (const seedUser of SEED_USERS) {
     if (existingByUserNo.has(seedUser.userNo)) {
       console.log(`User ${seedUser.userNo} (${seedUser.username}) already exists, skipping.`);
       continue;
     }
 
+    const override = OVERRIDES[seedUser.userNo];
+    const fullName = override?.fullName ?? seedUser.fullName;
+    const username = override?.username ?? seedUser.username;
+    const phone = override?.phone ?? null;
     const { email, status } = emailFor(seedUser.userNo);
     const temporaryPassword = generateTemporaryPassword(PASSWORD_POLICY);
 
-    const { data: created, error: createError } = await admin.auth.admin.createUser({
+    const { data: createdUser, error: createError } = await admin.auth.admin.createUser({
       email,
       password: temporaryPassword,
       email_confirm: true,
     });
-    if (createError || !created.user) {
+    if (createError || !createdUser.user) {
       throw createError ?? new Error(`Failed to create auth user for User ${seedUser.userNo}`);
     }
 
     const { error: profileError } = await admin.from("profiles").insert({
-      id: created.user.id,
+      id: createdUser.user.id,
       user_no: seedUser.userNo,
-      full_name: seedUser.fullName,
+      full_name: fullName,
       role: seedUser.role,
-      username: seedUser.username,
+      username,
       email,
+      phone,
       email_status: status,
       must_change_password: true,
       active: seedUser.active ?? true,
     });
     if (profileError) throw profileError;
 
-    console.log(
-      `Created User ${seedUser.userNo} (${seedUser.username}, ${status} email: ${email})\n` +
-        `  Temporary password (shown once, change at first sign-in): ${temporaryPassword}`,
-    );
+    console.log(`Created User ${seedUser.userNo} (${username}, ${status} email).`);
+    created.push({
+      userNo: seedUser.userNo,
+      role: seedUser.role,
+      username,
+      fullName,
+      email,
+      emailStatus: status,
+      phone,
+      temporaryPassword,
+    });
+  }
+
+  if (created.length > 0) {
+    mkdirSync(".local", { recursive: true });
+    writeFileSync(".local/prod-users.json", JSON.stringify(created, null, 2));
+    console.log(`\nWrote ${created.length} temporary password(s) to .local/prod-users.json -- nothing printed above.`);
   }
 
   // Idempotent (migration 0089): on a fresh database this is what
