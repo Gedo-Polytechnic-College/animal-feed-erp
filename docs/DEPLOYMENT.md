@@ -135,6 +135,12 @@ approval, and never against the DEV project (`ipycqsamyzfhtiwdcrfh`).
    function callable by anon/PUBLIC, no duplicate function overloads,
    pgtap absent, and the applied migration count matches the repo exactly.
    **Never** run `npm run test:pgtap` against this project.
+
+   The pgtap-absent check is expected to **FAIL** if run against DEV
+   instead — `npm run test:pgtap` installs pgtap there on purpose for
+   every pgTAP run, so finding it present there is normal, not a defect.
+   This check only enforces the never-on-production rule above; it must
+   **pass** on the real production project.
 5. **Auth settings** (Supabase dashboard → Authentication):
    - **Site URL**: the Render production domain.
    - **Redirect URLs**: add `<site-url>/reset-password` — the only

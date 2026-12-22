@@ -48,7 +48,7 @@ const CHECK_LABELS = [
   "(2) anon has no INSERT/UPDATE/DELETE on any public table",
   "(3) no SECURITY DEFINER function in public is callable by anon or PUBLIC",
   "(4) no non-extension function in public has more than one overload",
-  "(5) pgtap is not installed",
+  "(5) pgtap is not installed (expected to FAIL on DEV -- test:pgtap installs it there on purpose; must PASS on real production)",
 ];
 
 async function main() {
