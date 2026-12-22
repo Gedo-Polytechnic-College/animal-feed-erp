@@ -15,10 +15,12 @@
  *  - /reports: reachable by every role since Phase 6 item 1 -- see
  *    e2e/reports.spec.ts for management's actual report content and the
  *    period filter, covered there once for all 6 roles rather than here.
- *  - /audit-log: no page has been built for management yet in this phase (no
- *    app/(app)/audit-log directory at all) -- falls through to the catch-all
- *    "Not built yet" (ComingSoon) stub. Asserted as such rather than asserting
- *    real content.
+ *  - /audit-log: built 2026-12-22 (M-16) -- reads audit_masked
+ *    (0003_audit_log.sql), which already masks every column on is_salary
+ *    rows for this role. Asserted by heading, not by salary-masking
+ *    content, since e2e has no reliable way to force a salary audit row
+ *    to exist in time for this test without coupling it to another
+ *    spec's own data.
  *
  * Tests run serially in one worker (not fullyParallel's default) so the
  * `currentPassword` captured in the first test can be reused by the rest.
@@ -90,20 +92,16 @@ test.describe("Management", () => {
     await expect(page.getByRole("heading", { name: "Price History" })).toBeVisible();
   });
 
-  test("can open the audit log page (not yet built for this role)", async ({ page }) => {
+  test("can open the audit log page and sees the masked view (M-16)", async ({ page }) => {
     await signIn(page);
     await page.goto("/audit-log");
-    // No app/(app)/audit-log route exists yet in this phase; it falls
-    // through to the generic catch-all "Not built yet" (ComingSoon) stub,
-    // labelled from nav-config's menuManagement.auditLog ("Audit Log").
-    // audit_log itself is currently write-only from the UI's point of view
-    // (RLS already lets management select it per 0003_audit_log.sql, but no
-    // page queries it yet) -- read-only viewing is confirmed at the data
-    // layer, not yet surfaced on this route. (Not matching on the "Audit
-    // Log" label text itself: it also appears, identically, on the
-    // always-visible sidebar nav link.)
-    await expect(page.getByText("Not built yet")).toBeVisible();
-    await expect(page.getByText("This screen is part of a later phase.")).toBeVisible();
+    // Built 2026-12-22: reads audit_masked (0003_audit_log.sql), which
+    // already masks every column on is_salary rows for this role. The
+    // heading text is from nav-config's menuManagement.auditLog ("Audit
+    // Log"), matched as a heading so it doesn't collide with the
+    // identical, always-visible sidebar nav link.
+    await expect(page.getByRole("heading", { name: "Audit Log" })).toBeVisible();
+    await expect(page.getByText("Not built yet")).not.toBeVisible();
   });
 
   test("can create and submit a purchase for approval", async ({ page }) => {

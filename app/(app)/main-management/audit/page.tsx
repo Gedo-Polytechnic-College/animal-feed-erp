@@ -9,8 +9,8 @@ import type { AuditLogRow } from "@/lib/supabase/types";
 /**
  * MM-23 / Phase 6 item 7: the full, unmasked audit log -- Main Admin reads
  * it exactly as before (M-16's masked audit_masked view is Management's
- * own screen at /audit-log, not built in this phase, unaffected here);
- * the Auditor reads the same unmasked rows, including is_salary ones,
+ * own screen at /audit-log -- app/(app)/audit-log/page.tsx -- unaffected
+ * here); the Auditor reads the same unmasked rows, including is_salary ones,
  * per section 17 ("unlike User 4 ... this role sees per-worker figures").
  * Most recent 200 rows -- this screen is not in the Phase 6 export list.
  */

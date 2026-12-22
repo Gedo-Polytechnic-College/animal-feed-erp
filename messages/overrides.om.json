@@ -357,7 +357,8 @@
       "purchase": "Raggaasisa bittaa",
       "return_to_verify": "Deebii mirkanaa'uu qabu",
       "stock_adjustment": "Sirreeffama Kuusaa",
-      "void_request": "Gaaffii Haqamuu"
+      "void_request": "Gaaffii Haqamuu",
+      "wastage_request": "Gaaffii Qisaasa'uu"
     },
     "workersFromAttendanceNote": "Hojjettoonni galmee argama har'aa irraa fudhatamu; tuuta tokkoon tokkoon isaatiif hin filataman.",
     "bagsProducedInPeriodLabel": "Kuntaala yeroo kana keessatti oomishaman",

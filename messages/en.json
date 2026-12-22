@@ -844,7 +844,8 @@
       "price_proposal": "Price proposal",
       "void_request": "Void request",
       "stock_adjustment": "Stock adjustment",
-      "return_to_verify": "Return to verify"
+      "return_to_verify": "Return to verify",
+      "wastage_request": "Wastage request"
     },
     "newPurchaseLabel": "New purchase",
     "todaysSalesTitle": "Today's sales",
