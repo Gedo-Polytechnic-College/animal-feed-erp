@@ -79,6 +79,11 @@ async function main() {
   const page = await context.newPage();
   await installCursor(page);
 
+  const browserLog: string[] = [];
+  page.on("console", (msg) => browserLog.push(`[console.${msg.type()}] ${msg.text()}`));
+  page.on("pageerror", (err) => browserLog.push(`[pageerror] ${err.stack ?? err.message}`));
+  page.on("requestfailed", (req) => browserLog.push(`[requestfailed] ${req.method()} ${req.url()} -- ${req.failure()?.errorText}`));
+
   const { data: settingRow } = await admin.from("settings").select("value").eq("key", "session.idle_timeout_minutes").single();
   const originalIdleTimeout = settingRow?.value;
 
@@ -176,6 +181,7 @@ async function main() {
       join(debugDir, "failure.txt"),
       `url: ${page.url()}\n\n${err instanceof Error ? err.stack : String(err)}`,
     );
+    writeFileSync(join(debugDir, "browser.log"), browserLog.join("\n"));
     throw err;
   } finally {
     if (originalIdleTimeout !== undefined) {
