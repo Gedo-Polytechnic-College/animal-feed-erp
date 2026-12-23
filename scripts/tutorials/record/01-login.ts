@@ -166,10 +166,23 @@ async function main() {
     await finishScene(s, (ms) => page.waitForTimeout(ms));
     record(9, s);
 
-    // Scene 10: sign in again.
+    // Scene 10: sign in again. The dialog's own button calls signOut()
+    // (a server action, i.e. a fetch call) -- but by now the server
+    // itself also considers this session idle-expired (same wall-clock
+    // check e2e/idle-timeout.spec.ts proves independently), so proxy.ts
+    // intercepts that very fetch and redirects it before the action
+    // runs. The client's action-invoking fetch can't parse that plain
+    // redirect response ("An unexpected response was received from the
+    // server", confirmed via a pageerror listener added while debugging
+    // this scene in CI) and never navigates -- a real, pre-existing gap
+    // in the dialog's own error handling, not something this recording
+    // should get stuck reproducing. Click it for the visual beat (the
+    // real click still fires), then navigate for the video directly,
+    // same as the e2e test's own plain `page.goto` does to observe the
+    // server-side redirect.
     s = timer.start(10);
     await clickWithCursor(page, page.getByRole("button", { name: /sign in again/i }));
-    await page.waitForURL(/\/sign-in/);
+    await page.goto(`${BASE_URL}/sign-in`);
     await finishScene(s, (ms) => page.waitForTimeout(ms));
     record(10, s);
   } catch (err) {
