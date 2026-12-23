@@ -164,14 +164,26 @@ jobs:
       # plain standalone scripts, so Next.js is built and started here
       # directly, on a different port (3200) than e2e's 3100 in case
       # both workflows are ever run concurrently.
+      #
+      # SUPABASE_SERVICE_ROLE_KEY must be set here, not just on later
+      # steps: `next start`'s background process (below) only inherits
+      # the env this step itself sets, and lib/supabase/admin.ts's
+      # createAdminClient() throws "SUPABASE_SERVICE_ROLE_KEY is not
+      # set" without it -- which is exactly what the `signIn` server
+      # action calls, turning sign-in into an unhandled 500 ("This page
+      # couldn't load") the moment the server starts handling real
+      # requests. The `e2e` job's equivalent step already sets this for
+      # its own Playwright-managed server; this step didn't.
       - name: Build and start the app
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.ANON_KEY }}
           NEXT_PUBLIC_SITE_URL: http://localhost:3200
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
         run: |
           npm run build
-          npx next start -p 3200 &
+          mkdir -p .local/tutorials/debug
+          npx next start -p 3200 > .local/tutorials/debug/next-server.log 2>&1 &
           for i in $(seq 1 60); do
             curl -sf http://localhost:3200/sign-in > /dev/null && exit 0
             sleep 1
