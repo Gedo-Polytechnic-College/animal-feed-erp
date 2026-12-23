@@ -108,7 +108,7 @@ Will list, step by step (env var **names** only, never values):
 
 ## 7. Opening data — not phase A
 
-Stock levels, raw materials, chart-of-accounts balances, and the Tamiru Chaka supplier
+Stock levels, raw materials, chart-of-accounts balances, and the maize supplier's
 debt (200,000 ETB) all wait for phase B (after formulas/product cost are ready). The plan
 doc will note, not execute: phase B will most likely use the app's own Opening Stock
 screen and supplier/customer debt entry (same as DEV was seeded), run once by Main Admin

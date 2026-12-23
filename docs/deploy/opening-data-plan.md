@@ -38,15 +38,15 @@ profile row — confirmed every column in this path was already nullable.
 `.local/opening-data-input.json` (gitignored), used only as bound query parameters, never
 written to any committed file.
 
-**Cost-per-bag accountant approval — flagged, not asserted.** The workbook's own "4
-Pending" sheet lists "Accountant approval of cost per bag (raw-material cost only)" as a
-separate, still-open item, owner "Company" — distinct from "Formula Manager enters formulas
-→ system cost per bag," which the "6 Formulas" sheet shows is done. The reason text this
-script writes does **not** claim management approved the raw-material cost figures — it
-says plainly that formal accountant sign-off is tracked separately as still pending, and
-that faji will review/re-enter formulas in-app after go-live. Everything else (stock
-quantities, account balances) *is* marked "Confirmed" in the source sheets and is described
-as such.
+**Cost-per-bag accountant approval.** The workbook's own "4 Pending" sheet listed
+"Accountant approval of cost per bag (raw-material cost only)" as a separate, still-open
+item at the time this was investigated. The company has since confirmed the approval
+directly — the opening cost-per-bag figures are approved, not merely pending. (The reason
+text already written to the database, from before that confirmation, undersells this; no
+data change is needed for it — it's recorded truthfully as to what was known at the time —
+but `faji` will still review/re-enter formulas in-app after go-live, same as planned.)
+Everything else (stock quantities, account balances) *is* marked "Confirmed" in the source
+sheets and is described as such.
 
 **Supplier payable mechanism.** `accounts_payable_as_of()` sums, per `purchases` row,
 `rm_movements` quantity (where `reference_type='purchase'`, `movement_type in
