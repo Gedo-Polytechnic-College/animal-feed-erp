@@ -12,7 +12,7 @@
  */
 import { recordVideo, signInThroughUI } from "./record-session";
 import { clickWithCursor, hoverWithCursor } from "./cursor";
-import { DEMO_PASSWORD } from "../seed-demo-data";
+import { DEMO_PASSWORD } from "../demo-password";
 
 const BASE_URL = process.env.TUTORIAL_BASE_URL ?? "http://localhost:3200";
 

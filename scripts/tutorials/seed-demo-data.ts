@@ -36,6 +36,7 @@
 import { readFileSync } from "node:fs";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { isLocalOnlyUrl } from "../../lib/shared/local-only-guard";
+import { DEMO_PASSWORD } from "./demo-password";
 
 try {
   process.loadEnvFile(".env.local");
@@ -61,13 +62,6 @@ if (!isLocalOnlyUrl(SUPABASE_URL)) {
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
-
-/**
- * Fixed password every non-seller demo account gets in step 7, so
- * videos 02-08 can sign in directly through the UI without hitting the
- * forced-password-change screen.
- */
-export const DEMO_PASSWORD = "Tutorial-Demo-Pass1";
 
 interface ProdUser {
   username: string;
