@@ -39,12 +39,34 @@ recordVideo("04-formula", "en", async ({ page, admin, scene }) => {
     .eq("formula_id", layerFormula!.id)
     .eq("state", "approved_latest")
     .single();
-  const { data: layerLines } = await admin
+  const { data: rawLines } = await admin
     .from("formula_lines")
     .select("raw_material_id, inclusion_percent")
     .eq("formula_version_id", layerVersion!.id)
     .order("raw_material_id");
-  if (!layerLines || layerLines.length === 0) throw new Error("layerFeed's approved formula has no ingredients.");
+  if (!rawLines || rawLines.length === 0) throw new Error("layerFeed's approved formula has no ingredients.");
+
+  /**
+   * The builder's own ingredient dropdown only offers active raw
+   * materials (app/(app)/formulas/[productId]/builder/page.tsx queries
+   * .eq("active", true)) -- some of layerFeed's approved ingredients
+   * (e.g. "Soybean meal", deactivated by migration 0155) are no longer
+   * selectable at all (confirmed in CI: selectOption timed out finding
+   * that option). Reconstructing the exact approved composition isn't
+   * expressible through the UI anymore, so any deactivated ingredient's
+   * percent is folded into the first still-active row instead --
+   * mirroring the real choice a Formula Manager would have to make.
+   */
+  const { data: activeRm } = await admin.from("raw_materials").select("id").eq("active", true);
+  const activeIds = new Set((activeRm ?? []).map((m) => m.id as string));
+  const inactiveTotal = rawLines
+    .filter((l) => !activeIds.has(l.raw_material_id as string))
+    .reduce((sum, l) => sum + Number(l.inclusion_percent), 0);
+  const layerLines = rawLines
+    .filter((l) => activeIds.has(l.raw_material_id as string))
+    .map((l) => ({ ...l, inclusion_percent: Number(l.inclusion_percent) }));
+  if (layerLines.length === 0) throw new Error("layerFeed's approved formula has no active ingredients left.");
+  layerLines[0].inclusion_percent += inactiveTotal;
 
   await scene(1, async () => {
     await signInThroughUI(page, BASE_URL, "formula", DEMO_PASSWORD);

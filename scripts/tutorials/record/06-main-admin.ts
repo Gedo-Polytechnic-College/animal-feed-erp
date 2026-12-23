@@ -37,7 +37,13 @@ recordVideo("06-main-admin", "en", async ({ page, admin, scene }) => {
     .select("raw_material_id")
     .eq("formula_version_id", growerVersion!.id)
     .order("raw_material_id");
-  const rawMaterialId = growerLines![0].raw_material_id as string;
+  // Must agree with seed-demo-data.ts's own "first active ingredient"
+  // pick (the Minimum Stock Levels page's raw-material list is
+  // active-only too).
+  const { data: activeRm } = await admin.from("raw_materials").select("id").eq("active", true);
+  const activeIds = new Set((activeRm ?? []).map((m) => m.id as string));
+  const activeGrowerLines = growerLines!.filter((l) => activeIds.has(l.raw_material_id as string));
+  const rawMaterialId = activeGrowerLines[0].raw_material_id as string;
   const { data: rawMaterial } = await admin.from("raw_materials").select("name, bag_weight_kg").eq("id", rawMaterialId).single();
   if (!rawMaterial) throw new Error("Raw material not found -- did seed-demo-data.ts run?");
 

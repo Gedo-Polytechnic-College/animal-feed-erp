@@ -141,16 +141,28 @@ async function main() {
     .eq("state", "approved_latest")
     .single();
   if (!growerVersion) throw new Error("No approved formula version for poultryGrowerFeed.");
-  // Ordered (not just filtered) so 02-production.ts can independently
-  // re-derive the same "first ingredient" this script picks below, for
-  // the purchase/receipt/wastage scenes, without hardcoding a raw
-  // material name or id here.
+  // Ordered (not just filtered) so 02-production.ts and
+  // 06-main-admin.ts can independently re-derive the same "first
+  // ingredient" this script picks below, for the purchase/receipt/
+  // wastage/stock-settings scenes, without hardcoding a raw material
+  // name or id here.
   const { data: growerLines } = await admin
     .from("formula_lines")
     .select("raw_material_id")
     .eq("formula_version_id", growerVersion.id)
     .order("raw_material_id");
   if (!growerLines || growerLines.length === 0) throw new Error("poultryGrowerFeed's approved formula has no ingredients.");
+
+  // Some ingredients (e.g. "Soybean meal") are deactivated (migration
+  // 0155) and so don't appear on the stock-settings or wastage pages'
+  // own raw-material pickers (both query .eq("active", true)) --
+  // confirmed in CI for the formula builder's own picker, the same
+  // restriction. The "first ingredient" every script below agrees on
+  // must be one still selectable there.
+  const { data: activeRm } = await admin.from("raw_materials").select("id").eq("active", true);
+  const activeIds = new Set((activeRm ?? []).map((m) => m.id as string));
+  const activeGrowerLines = growerLines.filter((l) => activeIds.has(l.raw_material_id as string));
+  if (activeGrowerLines.length === 0) throw new Error("poultryGrowerFeed's approved formula has no active ingredients left.");
 
   const mainAdmin = await signInAs("mainadmin");
   const management = await signInAs("management");
@@ -182,7 +194,7 @@ async function main() {
   // 3. A supplier and one poultryGrowerFeed raw material, reused for both
   //    purchases below.
   const supplierId = await findOrCreate("suppliers", { name: "Demo Supplier A" }, { name: "Demo Supplier A", active: true });
-  const rawMaterialId = growerLines[0].raw_material_id as string;
+  const rawMaterialId = activeGrowerLines[0].raw_material_id as string;
 
   // 4. A purchase submitted by Management, left at "Waiting for User 5"
   //    -- Production's Record-receipt scene (02) and Management's own

@@ -37,7 +37,12 @@ recordVideo("02-production", "en", async ({ page, admin, scene }) => {
     .eq("formula_version_id", growerVersion!.id)
     .order("raw_material_id");
   if (!growerLines || growerLines.length === 0) throw new Error("poultryGrowerFeed's approved formula has no ingredients.");
-  const rawMaterialId = growerLines[0].raw_material_id as string;
+  // Must agree with seed-demo-data.ts's own "first active ingredient"
+  // pick (the Wastage page's raw-material select is active-only too).
+  const { data: activeRm } = await admin.from("raw_materials").select("id").eq("active", true);
+  const activeIds = new Set((activeRm ?? []).map((m) => m.id as string));
+  const activeGrowerLines = growerLines.filter((l) => activeIds.has(l.raw_material_id as string));
+  const rawMaterialId = activeGrowerLines[0].raw_material_id as string;
 
   const { data: pendingPurchase } = await admin
     .from("purchases")
