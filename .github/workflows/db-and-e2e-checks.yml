@@ -138,6 +138,12 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
+      # ubuntu-latest does not ship ffmpeg/ffprobe by default -- both
+      # generate-audio.ts (duration probing) and render.ts (the whole
+      # render pipeline) need them.
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
       - name: Generate a disposable idle-session cookie secret for this run
         run: echo "IDLE_COOKIE_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
 
