@@ -29,13 +29,13 @@
     {
       "n": 5,
       "screen": "Reports page",
-      "narration": "Open Reports for Sales, Inventory, Production, Purchases, and Financial figures.",
+      "narration": "Open Reports to see purchases and sales for a period.",
       "durationMs": 6240
     },
     {
       "n": 6,
-      "screen": "Reports, Financial tab",
-      "narration": "Choose a tab and a period. You can export to CSV, or print.",
+      "screen": "Reports, month period",
+      "narration": "Choose a period at the top. Each section exports to CSV, and you can print the whole page.",
       "durationMs": 6000
     },
     {
