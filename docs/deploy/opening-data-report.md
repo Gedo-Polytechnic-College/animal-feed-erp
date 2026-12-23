@@ -64,18 +64,25 @@ on both. CLI is re-linked to DEV, confirmed via `cat supabase/.temp/project-ref`
 4. **Attribution, no schema change**: zero migrations, zero schema changes. Every actor
    column (`created_by`, `approved_by`, `proposed_by`, `decided_by`) left `null`.
    `audit_log.acted_as = 'developer_import'` on every row this script wrote;
-   `audit_log.user_id` null throughout. The cost-per-bag accountant sign-off is not
-   asserted as approved anywhere — the reason text says plainly that it's tracked
-   separately by the company as still pending. **Pass.**
+   `audit_log.user_id` null throughout. At the time of the import, the cost-per-bag
+   accountant sign-off was recorded as not yet asserted (the workbook's own "Pending"
+   sheet listed it as still open) — the company has since confirmed directly that it is in
+   fact approved. **Pass.**
 
 All four gates pass on production, cleanly. Opening data is live.
 
+## Update: accountant sign-off on cost per bag — now confirmed approved
+
+The company confirmed directly, after this report was first written, that the opening
+cost-per-bag figures (raw-material cost only) **are** approved, not merely pending as the
+workbook's own "4 Pending" sheet had it at the time of the import. No data change was
+needed for this: the reason text already written to the database describes what was known
+when it was written and isn't incorrect, just conservative. `faji` will still review/
+re-enter formulas in-app after go-live, same as always planned.
+
 ## What was skipped / not asserted
 
-- **Accountant sign-off on raw-material cost per bag** was not recorded as approved. The
-  workbook's own "Pending" sheet lists it as a separate, still-open item — the import's
-  reason text says this plainly rather than overclaiming approval.
-- Nothing else was skipped; every item in the five numbered data points from your original
+- Nothing was skipped; every item in the five numbered data points from your original
   instruction was loaded (raw materials + Starter premix reactivation, all seven formulas,
   finished-goods opening stock, accounts — bank, VAT off, supplier payable, capital plug —
   and the seven selling prices).

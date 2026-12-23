@@ -56,7 +56,7 @@ Two pieces of text are proposed, not sourced from you, and need your OK or corre
 - **"Lukkuu Dargaggoo"** as the Pullet product's native name — reusing "Dargaggoo"
   (young/adolescent) from the `chicken_pullet` stage label I already wrote this session
   (`Lukkuu Dargaggoo` is literally that stage's own `label_om`), not inventing new
-  vocabulary, but you or Faji should confirm it reads right.
+  vocabulary, but you or `faji` should confirm it reads right.
 - **`pulletFeed`**'s `messages/en.json`/`om.json` captions: `"Pullet feed"` / proposing
   `"Nyaata Lukkuu Dargaggoo"` (same "Nyaata <name>" pattern every other caption already
   uses). Same caveat.
@@ -75,7 +75,7 @@ or User 5 add") — **no migration needed.** `delete` was never granted, so the 
 (`Starter premix`, `Noug cake`) can't be removed through the app either; harmless to leave
 unused.
 
-Recommendation: once production is live again, have Faji (or Main Admin) add, through the
+Recommendation: once production is live again, have `faji` (or Main Admin) add, through the
 app, while re-entering formulas:
 - **Raize (rice husk)** — new raw material, no equivalent exists today.
 - **Grower premix**, **Finisher premix** — new; today only `Starter premix`/`Layer
@@ -84,7 +84,7 @@ app, while re-entering formulas:
   `Soybean meal` to one of these and add the other as new, or add both as new and leave
   `Soybean meal` unused. Business call, not mine to make.
 
-This folds naturally into item 5 (Faji entering formulas from scratch) — no separate step.
+This folds naturally into item 5 (`faji` entering formulas from scratch) — no separate step.
 
 ## 4. Reset steps
 
@@ -117,9 +117,9 @@ same as `db push`) — not improvising this command.
 7. **Re-link to DEV**, confirm the ref, same as the end of every production task this
    session.
 
-## 5. Formulas: Faji's job, not this reset's
+## 5. Formulas: `faji`'s job, not this reset's
 
-`docs/Formula_seed_data_v1.xlsx` stays in the repo as reference material for Faji — it's
+`docs/Formula_seed_data_v1.xlsx` stays in the repo as reference material for `faji` — it's
 genuinely useful (the "Not imported" sheet alone tells them exactly what was never
 resolved), just not authoritative data to re-seed from. No action needed on the file
 itself.
