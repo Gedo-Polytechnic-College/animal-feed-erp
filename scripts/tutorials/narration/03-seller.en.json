@@ -16,14 +16,14 @@
     },
     {
       "n": 3,
-      "screen": "Confirm receipt form",
-      "narration": "Count the bags, then type how many you actually received. Select Confirm receipt.",
+      "screen": "Confirm receipt dialog",
+      "narration": "Count the bags. Select Count matches, or Count does not match and explain why. Then select Submit.",
       "durationMs": 6528
     },
     {
       "n": 4,
       "screen": "New Sale page",
-      "narration": "To record a sale, open New Sale. Choose the customer, then add the product.",
+      "narration": "To record a sale, open New Sale. Choose the customer, type the government receipt number, then add the product.",
       "durationMs": 6168
     },
     {
@@ -59,7 +59,7 @@
     {
       "n": 10,
       "screen": "New Sale, saved",
-      "narration": "Select Save sale. A confirmation dialog shows what will change before it is final.",
+      "narration": "Select Submit to save the sale.",
       "durationMs": 6552
     },
     {
@@ -70,8 +70,8 @@
     },
     {
       "n": 12,
-      "screen": "Receive Debt Payment form",
-      "narration": "Open the customer, then Receive payment. Type the amount and the method, and save.",
+      "screen": "Receive Debt Payment dialog",
+      "narration": "Open the customer, then Receive payment. Type the amount and the method, then select Submit.",
       "durationMs": 6432
     }
   ]

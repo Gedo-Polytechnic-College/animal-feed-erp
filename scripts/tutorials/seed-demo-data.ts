@@ -139,10 +139,15 @@ async function main() {
     .eq("state", "approved_latest")
     .single();
   if (!dairyVersion) throw new Error("No approved formula version for dairyCattleFeed.");
+  // Ordered (not just filtered) so 02-production.ts can independently
+  // re-derive the same "first ingredient" this script picks below, for
+  // the purchase/receipt/wastage scenes, without hardcoding a raw
+  // material name or id here.
   const { data: dairyLines } = await admin
     .from("formula_lines")
     .select("raw_material_id")
-    .eq("formula_version_id", dairyVersion.id);
+    .eq("formula_version_id", dairyVersion.id)
+    .order("raw_material_id");
   if (!dairyLines || dairyLines.length === 0) throw new Error("dairyCattleFeed's approved formula has no ingredients.");
 
   const mainAdmin = await signInAs("mainadmin");

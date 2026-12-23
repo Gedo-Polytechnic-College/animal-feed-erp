@@ -1,6 +1,6 @@
 {
   "id": "04-formula",
-  "title": "Formula Manager: view formula, new version, total must be 100, cost, approval",
+  "title": "Formula Manager: view formula, new version, total must be 100, approval",
   "scenes": [
     {
       "n": 1,
@@ -11,19 +11,19 @@
     {
       "n": 2,
       "screen": "Formulas list",
-      "narration": "Open Formulas to see all seven products, their latest version, and the cost per bag.",
+      "narration": "Open Formulas to see all seven products, and whether each has an approved version or a draft.",
       "durationMs": 6024
     },
     {
       "n": 3,
       "screen": "Product Formula Details",
-      "narration": "Select a product to see its ingredients, their percentages, and the cost per kilogram.",
+      "narration": "Select a product to see its ingredients and their percentages.",
       "durationMs": 5952
     },
     {
       "n": 4,
-      "screen": "Formula Builder, new draft",
-      "narration": "To make a new version, select New draft. This opens the Formula Builder.",
+      "screen": "Formula Builder, new version",
+      "narration": "To make a new version, select Create new version. This opens the Formula Builder.",
       "durationMs": 5952
     },
     {
@@ -41,7 +41,7 @@
     {
       "n": 7,
       "screen": "Formula Builder, total is 100",
-      "narration": "Once the total reads one hundred percent, the cost updates, and Approve version turns on.",
+      "narration": "Once the total reads one hundred percent, Formula Approval turns on.",
       "durationMs": 6000
     },
     {
@@ -53,7 +53,7 @@
     {
       "n": 9,
       "screen": "Approve version dialog",
-      "narration": "Select Approve version. Read the summary, then confirm.",
+      "narration": "Select Formula Approval. Read the summary, then confirm.",
       "durationMs": 5040
     },
     {

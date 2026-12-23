@@ -20,10 +20,25 @@ import { fileURLToPath } from "node:url";
 import { chromium, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { isLocalOnlyUrl } from "../../../lib/shared/local-only-guard";
-import { installCursor } from "./cursor";
+import { installCursor, clickWithCursor, typeWithCursor } from "./cursor";
 import { loadManifest, sceneTimer, finishScene, type Manifest } from "./scene-timer";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+
+/**
+ * Signs in through the real UI (used by every video except 01-login,
+ * which demonstrates the forced-password-change flow instead). Every
+ * other account already has its password fixed up and
+ * must_change_password cleared by seed-demo-data.ts, so this lands
+ * straight on /dashboard.
+ */
+export async function signInThroughUI(page: Page, baseUrl: string, username: string, password: string): Promise<void> {
+  await page.goto(`${baseUrl}/sign-in`);
+  await typeWithCursor(page, page.locator("#identifier"), username);
+  await typeWithCursor(page, page.locator("#password"), password);
+  await clickWithCursor(page, page.getByRole("button", { name: /sign in/i }));
+  await page.waitForURL(/\/dashboard/);
+}
 
 export interface RecordingContext {
   page: Page;
