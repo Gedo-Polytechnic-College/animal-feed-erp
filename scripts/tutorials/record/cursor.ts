@@ -102,8 +102,16 @@ export async function hoverWithCursor(page: Page, locator: Locator): Promise<voi
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 20 });
 }
 
-/** Types into a field with the cursor shown clicking into it first, then types at a readable pace. */
+/**
+ * Types into a field with the cursor shown clicking into it first, then
+ * types at a readable pace. Clears first: several fields this pipeline
+ * types into (e.g. #batch-bags-planned) default to a non-empty value,
+ * and pressSequentially alone appends at the cursor position rather
+ * than replacing it -- confirmed in CI, where typing "20" into a field
+ * already holding "10" silently produced "1020".
+ */
 export async function typeWithCursor(page: Page, locator: Locator, text: string): Promise<void> {
   await clickWithCursor(page, locator);
+  await locator.clear();
   await locator.pressSequentially(text, { delay: 60 });
 }
