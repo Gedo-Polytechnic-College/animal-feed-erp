@@ -167,6 +167,16 @@ async function main() {
     await page.waitForURL(/\/sign-in/);
     await finishScene(s, (ms) => page.waitForTimeout(ms));
     record(10, s);
+  } catch (err) {
+    const debugDir = join(process.cwd(), ".local", "tutorials", "debug");
+    mkdirSync(debugDir, { recursive: true });
+    await page.screenshot({ path: join(debugDir, "failure.png") }).catch(() => {});
+    writeFileSync(join(debugDir, "failure.html"), await page.content().catch(() => "(could not read page content)"));
+    writeFileSync(
+      join(debugDir, "failure.txt"),
+      `url: ${page.url()}\n\n${err instanceof Error ? err.stack : String(err)}`,
+    );
+    throw err;
   } finally {
     if (originalIdleTimeout !== undefined) {
       await admin.from("settings").update({ value: originalIdleTimeout }).eq("key", "session.idle_timeout_minutes");

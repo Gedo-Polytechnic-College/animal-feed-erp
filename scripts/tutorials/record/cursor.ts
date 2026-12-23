@@ -73,7 +73,16 @@ export async function ensureCursor(page: Page): Promise<void> {
   await page.evaluate(CURSOR_SCRIPT);
 }
 
-/** Smoothly moves the synthetic cursor to a locator's center, pulses, and clicks it. */
+/**
+ * Smoothly moves the synthetic cursor to a locator's center, pulses, and
+ * clicks it. The actual click is a real Playwright `.click()` (with its
+ * actionability checks: visible, stable, enabled, receives events) --
+ * not raw mouse.down()/up(), which skips those checks and can silently
+ * miss if the element has moved a pixel since boundingBox() measured it.
+ * The manual mouse.move() beforehand is purely so the visible cursor
+ * dot glides there first; `.click()` re-targets its own coordinates
+ * internally regardless.
+ */
 export async function clickWithCursor(page: Page, locator: Locator): Promise<void> {
   await locator.scrollIntoViewIfNeeded();
   const box = await locator.boundingBox();
@@ -82,9 +91,7 @@ export async function clickWithCursor(page: Page, locator: Locator): Promise<voi
   const y = box.y + box.height / 2;
   await page.mouse.move(x, y, { steps: 20 });
   await page.waitForTimeout(150);
-  await page.mouse.down();
-  await page.waitForTimeout(80);
-  await page.mouse.up();
+  await locator.click();
 }
 
 /** Smoothly moves the synthetic cursor to a locator without clicking (for "look here" narration beats). */
