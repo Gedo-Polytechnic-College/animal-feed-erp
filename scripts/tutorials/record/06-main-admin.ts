@@ -19,10 +19,35 @@ import { DEMO_PASSWORD } from "../demo-password";
 
 const BASE_URL = process.env.TUTORIAL_BASE_URL ?? "http://localhost:3200";
 
+/**
+ * A handful of this script's own startup queries against the local
+ * stack have intermittently come back with no row and no visible
+ * cause after 5 prior videos' worth of recording/rendering load
+ * (confirmed once in CI: a product lookup that always otherwise
+ * succeeds, including earlier in that very run, returned null data
+ * with the query's own .error silently left unchecked) -- retrying a
+ * few times, logging whatever PostgREST actually said, turns a
+ * one-off hiccup into a pass and a real failure into a clear error
+ * instead of a misleading "not found".
+ */
+async function retrySingle<T>(label: string, run: () => PromiseLike<{ data: T | null; error: { message: string } | null }>): Promise<T> {
+  let lastError: string | null = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const { data, error } = await run();
+    if (data) return data;
+    lastError = error?.message ?? "no row returned";
+    if (attempt < 3) await new Promise((r) => setTimeout(r, 1000));
+  }
+  throw new Error(`${label}: ${lastError}`);
+}
+
 recordVideo("06-main-admin", "en", async ({ page, admin, scene }) => {
-  const { data: layerProduct } = await admin.from("products").select("id, name").eq("description_key", "layerFeed").single();
-  const { data: broilerProduct } = await admin.from("products").select("id, name").eq("description_key", "broilerFeed").single();
-  if (!layerProduct || !broilerProduct) throw new Error("layerFeed/broilerFeed products not found -- did SEED_FORMULA_DATA=true run?");
+  const layerProduct = await retrySingle<{ id: string; name: string }>("layerFeed product not found", () =>
+    admin.from("products").select("id, name").eq("description_key", "layerFeed").single(),
+  );
+  const broilerProduct = await retrySingle<{ id: string; name: string }>("broilerFeed product not found", () =>
+    admin.from("products").select("id, name").eq("description_key", "broilerFeed").single(),
+  );
 
   const { data: growerProduct } = await admin.from("products").select("id").eq("description_key", "poultryGrowerFeed").single();
   const { data: growerFormula } = await admin.from("formulas").select("id").eq("product_id", growerProduct!.id).single();
