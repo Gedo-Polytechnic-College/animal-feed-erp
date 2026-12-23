@@ -22,14 +22,14 @@
     },
     {
       "n": 4,
-      "screen": "Admin override dialog",
-      "narration": "You may also set a price yourself, right away, as an Admin override. The system always asks for a reason first.",
+      "screen": "Propose price dialog",
+      "narration": "You may also set a price yourself, right away. Select Propose price, type the new price, and save.",
       "durationMs": 8304
     },
     {
       "n": 5,
-      "screen": "Admin override dialog, reason typed",
-      "narration": "Type the reason, then select Activate as Admin override. This is recorded in the audit log, with the reason.",
+      "screen": "Admin override, reason required",
+      "narration": "On your own pending proposal, select Admin override, type a reason, then select Approve. This is recorded in the audit log, with the reason.",
       "durationMs": 7800
     },
     {
