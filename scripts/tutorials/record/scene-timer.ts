@@ -8,13 +8,13 @@
  */
 import { readFileSync } from "node:fs";
 
-interface Scene {
+export interface Scene {
   n: number;
   screen: string;
   narration: string;
   durationMs?: number;
 }
-interface Manifest {
+export interface Manifest {
   id: string;
   title: string;
   scenes: Scene[];
