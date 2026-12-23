@@ -11,7 +11,7 @@
  *
  * Run: npx tsx scripts/tutorials/record/03-seller.ts
  */
-import { recordVideo, signInThroughUI } from "./record-session";
+import { recordVideo, signInThroughUI, navTo } from "./record-session";
 import { clickWithCursor, typeWithCursor } from "./cursor";
 import { DEMO_PASSWORD } from "../demo-password";
 
@@ -33,7 +33,7 @@ recordVideo("03-seller", "en", async ({ page, admin, scene }) => {
   });
 
   await scene(2, async () => {
-    await clickWithCursor(page, page.getByRole("link", { name: "Incoming Transfers", exact: true }));
+    await navTo(page, "Incoming Transfers");
     await page.waitForURL(/\/transfers\/incoming/);
   });
 
@@ -46,7 +46,7 @@ recordVideo("03-seller", "en", async ({ page, admin, scene }) => {
   });
 
   await scene(4, async () => {
-    await clickWithCursor(page, page.getByRole("link", { name: "New Sale", exact: true }));
+    await navTo(page, "New Sale");
     await page.waitForURL(/\/sales\/new/);
     await page.locator("#sale-customer").selectOption({ value: customer.id });
     await typeWithCursor(page, page.locator("#sale-gov-receipt"), `TUTORIAL-${Date.now()}`);
@@ -81,7 +81,7 @@ recordVideo("03-seller", "en", async ({ page, admin, scene }) => {
   });
 
   await scene(11, async () => {
-    await clickWithCursor(page, page.getByRole("link", { name: "Customer Debts", exact: true }));
+    await navTo(page, "Customer Debts");
     await page.waitForURL(/\/customers\/debts/);
   });
 

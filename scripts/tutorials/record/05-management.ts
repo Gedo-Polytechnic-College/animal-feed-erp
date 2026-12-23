@@ -10,7 +10,7 @@
  *
  * Run: npx tsx scripts/tutorials/record/05-management.ts
  */
-import { recordVideo, signInThroughUI } from "./record-session";
+import { recordVideo, signInThroughUI, navTo } from "./record-session";
 import { clickWithCursor, hoverWithCursor } from "./cursor";
 import { DEMO_PASSWORD } from "../demo-password";
 
@@ -22,7 +22,7 @@ recordVideo("05-management", "en", async ({ page, scene }) => {
   });
 
   await scene(2, async () => {
-    await clickWithCursor(page, page.getByRole("link", { name: "Purchases", exact: true }));
+    await navTo(page, "Purchases");
     await page.waitForURL(/\/purchases$/);
   });
 
@@ -39,7 +39,7 @@ recordVideo("05-management", "en", async ({ page, scene }) => {
   });
 
   await scene(5, async () => {
-    await clickWithCursor(page, page.getByRole("link", { name: "Reports", exact: true }));
+    await navTo(page, "Reports");
     await page.waitForURL(/\/reports/);
   });
 
@@ -48,7 +48,7 @@ recordVideo("05-management", "en", async ({ page, scene }) => {
   });
 
   await scene(7, async () => {
-    await clickWithCursor(page, page.getByRole("link", { name: "Audit Log", exact: true }));
+    await navTo(page, "Audit Log");
     await page.waitForURL(/\/audit-log/);
   });
 

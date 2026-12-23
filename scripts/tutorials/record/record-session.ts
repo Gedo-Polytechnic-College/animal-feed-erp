@@ -40,6 +40,20 @@ export async function signInThroughUI(page: Page, baseUrl: string, username: str
   await page.waitForURL(/\/dashboard/);
 }
 
+/**
+ * Clicks a sidebar nav link by its exact label. Several dashboards'
+ * own HomeActionButton quick-action tiles reuse a nav item's exact
+ * label (e.g. Production's "Receipts", Seller's "Incoming Transfers",
+ * Formula's "Formulas", Auditor's "Reports") -- clicking by role+name
+ * alone from /dashboard then hits Playwright's strict-mode "resolved
+ * to 2 elements" error (confirmed in CI). Scoping to the sidebar's own
+ * <nav> (components/app-shell/sidebar.tsx) avoids that regardless of
+ * which page the click happens from.
+ */
+export async function navTo(page: Page, label: string): Promise<void> {
+  await clickWithCursor(page, page.locator("aside nav").getByRole("link", { name: label, exact: true }));
+}
+
 export interface RecordingContext {
   page: Page;
   admin: SupabaseClient;

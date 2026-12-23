@@ -18,7 +18,7 @@
  *
  * Run: npx tsx scripts/tutorials/record/04-formula.ts
  */
-import { recordVideo, signInThroughUI } from "./record-session";
+import { recordVideo, signInThroughUI, navTo } from "./record-session";
 import { clickWithCursor, hoverWithCursor } from "./cursor";
 import { DEMO_PASSWORD } from "../demo-password";
 
@@ -51,7 +51,7 @@ recordVideo("04-formula", "en", async ({ page, admin, scene }) => {
   });
 
   await scene(2, async () => {
-    await clickWithCursor(page, page.getByRole("link", { name: "Formulas", exact: true }));
+    await navTo(page, "Formulas");
     await page.waitForURL(/\/formulas$/);
   });
 

@@ -10,7 +10,7 @@
  *
  * Run: npx tsx scripts/tutorials/record/08-auditor.ts
  */
-import { recordVideo } from "./record-session";
+import { recordVideo, navTo } from "./record-session";
 import { clickWithCursor, typeWithCursor } from "./cursor";
 import { DEMO_PASSWORD } from "../demo-password";
 
@@ -29,17 +29,17 @@ recordVideo("08-auditor", "en", async ({ page, scene }) => {
   });
 
   await scene(3, async () => {
-    await clickWithCursor(page, page.getByRole("link", { name: "Reports", exact: true }));
+    await navTo(page, "Reports");
     await page.waitForURL(/\/reports/);
   });
 
   await scene(4, async () => {
-    await clickWithCursor(page, page.getByRole("link", { name: "Audit & User Activity", exact: true }));
+    await navTo(page, "Audit & User Activity");
     await page.waitForURL(/\/main-management\/audit/);
   });
 
   await scene(5, async () => {
-    await clickWithCursor(page, page.getByRole("link", { name: "Supplier Payables", exact: true }));
+    await navTo(page, "Supplier Payables");
     await page.waitForURL(/\/main-management\/purchases\/payables/);
   });
 }).catch((err) => {

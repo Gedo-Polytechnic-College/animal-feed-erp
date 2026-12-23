@@ -13,7 +13,7 @@
  *
  * Run: npx tsx scripts/tutorials/record/06-main-admin.ts
  */
-import { recordVideo, signInThroughUI } from "./record-session";
+import { recordVideo, signInThroughUI, navTo } from "./record-session";
 import { clickWithCursor, typeWithCursor } from "./cursor";
 import { DEMO_PASSWORD } from "../demo-password";
 
@@ -56,7 +56,7 @@ recordVideo("06-main-admin", "en", async ({ page, admin, scene }) => {
   });
 
   await scene(2, async () => {
-    await clickWithCursor(page, page.getByRole("link", { name: "Selling Price Control", exact: true }));
+    await navTo(page, "Selling Price Control");
     await page.waitForURL(/\/main-management\/prices/);
   });
 
@@ -85,7 +85,7 @@ recordVideo("06-main-admin", "en", async ({ page, admin, scene }) => {
   });
 
   await scene(6, async () => {
-    await clickWithCursor(page, page.getByRole("link", { name: "Minimum Stock Levels", exact: true }));
+    await navTo(page, "Minimum Stock Levels");
     await page.waitForURL(/\/main-management\/stock-settings/);
   });
 
@@ -96,7 +96,7 @@ recordVideo("06-main-admin", "en", async ({ page, admin, scene }) => {
   });
 
   await scene(8, async () => {
-    await clickWithCursor(page, page.getByRole("link", { name: "Purchase Management", exact: true }));
+    await navTo(page, "Purchase Management");
     await page.waitForURL(/\/main-management\/purchases$/);
     await clickWithCursor(page, page.getByRole("tab", { name: "Completed", exact: true }));
     await clickWithCursor(
@@ -115,12 +115,12 @@ recordVideo("06-main-admin", "en", async ({ page, admin, scene }) => {
   });
 
   await scene(10, async () => {
-    await clickWithCursor(page, page.getByRole("link", { name: "Company-Wide Reports", exact: true }));
+    await navTo(page, "Company-Wide Reports");
     await page.waitForURL(/\/main-management\/reports/);
   });
 
   await scene(11, async () => {
-    await clickWithCursor(page, page.getByRole("link", { name: "Audit & User Activity", exact: true }));
+    await navTo(page, "Audit & User Activity");
     await page.waitForURL(/\/main-management\/audit/);
   });
 }).catch((err) => {

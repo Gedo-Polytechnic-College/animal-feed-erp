@@ -10,7 +10,7 @@
  *
  * Run: npx tsx scripts/tutorials/record/02-production.ts
  */
-import { recordVideo, signInThroughUI } from "./record-session";
+import { recordVideo, signInThroughUI, navTo } from "./record-session";
 import { clickWithCursor, typeWithCursor } from "./cursor";
 import { DEMO_PASSWORD } from "../demo-password";
 
@@ -54,7 +54,7 @@ recordVideo("02-production", "en", async ({ page, admin, scene }) => {
   });
 
   await scene(2, async () => {
-    await clickWithCursor(page, page.getByRole("link", { name: "Receipts", exact: true }));
+    await navTo(page, "Receipts");
     await page.waitForURL(/\/raw-materials\/receipts$/);
     await clickWithCursor(page, page.getByRole("link", { name: /record receipt/i }));
     await page.waitForURL(/\/raw-materials\/receipts\/new/);
@@ -71,7 +71,7 @@ recordVideo("02-production", "en", async ({ page, admin, scene }) => {
   });
 
   await scene(5, async () => {
-    await clickWithCursor(page, page.getByRole("link", { name: "Production Batches", exact: true }));
+    await navTo(page, "Production Batches");
     await page.waitForURL(/\/production\/batches$/);
     await clickWithCursor(page, page.getByRole("link", { name: /new production batch/i }));
     await page.waitForURL(/\/production\/batches\/new/);
@@ -101,7 +101,7 @@ recordVideo("02-production", "en", async ({ page, admin, scene }) => {
   });
 
   await scene(9, async () => {
-    await clickWithCursor(page, page.getByRole("link", { name: "Transfers", exact: true }));
+    await navTo(page, "Transfers");
     await page.waitForURL(/\/transfers$/);
     await clickWithCursor(page, page.getByRole("link", { name: /create transfer/i }));
     await page.waitForURL(/\/transfers\/new/);
@@ -118,7 +118,7 @@ recordVideo("02-production", "en", async ({ page, admin, scene }) => {
   });
 
   await scene(12, async () => {
-    await clickWithCursor(page, page.getByRole("link", { name: "Wastage", exact: true }));
+    await navTo(page, "Wastage");
     await page.waitForURL(/\/wastage$/);
   });
 
