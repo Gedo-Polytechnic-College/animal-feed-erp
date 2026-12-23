@@ -7,7 +7,7 @@
  * Needs seed-demo-data.ts to have already run against the same stack
  * (the pending layerFeed proposal, the purchase with an outstanding
  * payable, and its password fixup) so this signs in through the UI
- * directly with no forced-password-change screen. Uses broilerFeed
+ * directly with no forced-password-change screen. Uses pulletFeed
  * for the self-propose/admin-override scenes, a product nothing else
  * in this pipeline touches.
  *
@@ -45,8 +45,8 @@ recordVideo("06-main-admin", "en", async ({ page, admin, scene }) => {
   const layerProduct = await retrySingle<{ id: string; name: string }>("layerFeed product not found", () =>
     admin.from("products").select("id, name").eq("description_key", "layerFeed").single(),
   );
-  const broilerProduct = await retrySingle<{ id: string; name: string }>("broilerFeed product not found", () =>
-    admin.from("products").select("id, name").eq("description_key", "broilerFeed").single(),
+  const pulletProduct = await retrySingle<{ id: string; name: string }>("pulletFeed product not found", () =>
+    admin.from("products").select("id, name").eq("description_key", "pulletFeed").single(),
   );
 
   const { data: growerProduct } = await admin.from("products").select("id").eq("description_key", "poultryGrowerFeed").single();
@@ -101,14 +101,14 @@ recordVideo("06-main-admin", "en", async ({ page, admin, scene }) => {
   await scene(4, async () => {
     await clickWithCursor(page, page.getByRole("button", { name: /propose price/i }));
     const dialog = page.getByRole("dialog");
-    await dialog.locator("#price-product").selectOption({ value: broilerProduct.id });
+    await dialog.locator("#price-product").selectOption({ value: pulletProduct.id });
     await typeWithCursor(page, dialog.locator("#price-amount"), "2000");
     await typeWithCursor(page, dialog.locator("#price-reason"), "Tutorial demo data");
     await clickWithCursor(page, dialog.getByRole("button", { name: /^submit$/i }));
   });
 
   await scene(5, async () => {
-    const row = page.locator("tr", { hasText: broilerProduct.name });
+    const row = page.locator("tr", { hasText: pulletProduct.name });
     await clickWithCursor(page, row.getByRole("button", { name: /admin override/i }));
     const dialog = page.getByRole("dialog");
     await typeWithCursor(page, dialog.locator("#price-decision-reason"), "Tutorial demo data override");
