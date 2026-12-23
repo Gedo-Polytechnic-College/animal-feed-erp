@@ -12,7 +12,7 @@ insert into public.suppliers (name) values ('Override test fixture supplier');
 select set_config('test.supplier_id', (select id::text from public.suppliers where name = 'Override test fixture supplier'), false);
 insert into public.customers (name) values ('Override test fixture customer');
 select set_config('test.customer_id', (select id::text from public.customers where name = 'Override test fixture customer'), false);
-select set_config('test.product_id', (select id::text from public.products where name = 'Lukkuu Foonii'), false);
+select set_config('test.product_id', (select id::text from public.products where name = 'Lukkuu Dargaggoo'), false);
 
 insert into public.raw_materials (name) values ('Override test fixture formula RM');
 select set_config('test.formula_rm_id', (select id::text from public.raw_materials where name = 'Override test fixture formula RM'), false);

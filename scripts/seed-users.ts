@@ -26,6 +26,11 @@
  * .local/prod-users.json (gitignored) -- never printed, logged, or
  * committed.
  *
+ * Formula/product seed data (public.seed_formula_data()) is opt-in: set
+ * SEED_FORMULA_DATA=true to also run it. Off by default so re-running
+ * this script for account management never silently touches formula
+ * data as a side effect.
+ *
  * Run: npm run seed
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -205,10 +210,16 @@ async function main() {
   // actually populates the formula/product seed data, since
   // 0047_formula_seed_data.sql's own formula block skips itself at
   // migration-apply time when no account exists yet. A no-op if
-  // already seeded (dev, or a second run here).
-  const { error: formulaSeedError } = await admin.rpc("seed_formula_data");
-  if (formulaSeedError) throw formulaSeedError;
-  console.log("Formula/product seed data ensured (public.seed_formula_data()).");
+  // already seeded (dev, or a second run here). Opt-in only -- running
+  // this script to seed real accounts (e.g. on production) should never
+  // silently also seed formula data as a side effect.
+  if (process.env.SEED_FORMULA_DATA === "true") {
+    const { error: formulaSeedError } = await admin.rpc("seed_formula_data");
+    if (formulaSeedError) throw formulaSeedError;
+    console.log("Formula/product seed data ensured (public.seed_formula_data()).");
+  } else {
+    console.log("Skipped seed_formula_data() (set SEED_FORMULA_DATA=true to run it).");
+  }
 
   console.log("\nDone. Each account must change its password at first sign-in.");
 }

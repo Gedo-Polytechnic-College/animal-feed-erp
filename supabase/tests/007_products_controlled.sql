@@ -19,8 +19,8 @@ select set_config('test.formula_id_role', (select id::text from pg_temp.real_pro
 select is((select count(*)::int from public.products), 7, 'exactly 7 products before this test adds any');
 select is((select count(*)::int from public.products where animal_category_code is null), 0, 'every product has an animal category');
 select is(
-  (select animal_stage_code from public.products where name = 'Lukkuu Foonii'),
-  'chicken_finisher', 'the broiler-feed product is classified as the Chicken finisher stage'
+  (select animal_stage_code from public.products where name = 'Lukkuu Dargaggoo'),
+  'chicken_pullet', 'the pullet-feed product (0154, repurposed from the old broiler SKU) is classified as the Chicken pullet stage'
 );
 select is(
   (select animal_category_code from public.products where name = 'Horii Aannii'),

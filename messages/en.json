@@ -424,9 +424,9 @@
     "beefCattleFeed": "Beef cattle feed",
     "sheepAndGoatFeed": "Sheep and goat feed",
     "poultryStarterFeed": "Poultry starter feed",
-    "poultryGrowerFeed": "Poultry grower feed",
+    "poultryGrowerFeed": "Broiler/Grower feed",
     "layerFeed": "Layer feed",
-    "broilerFeed": "Broiler feed"
+    "pulletFeed": "Pullet feed"
   },
   "ethiopianMonths": {
     "meskerem": "Meskerem",

@@ -74,6 +74,11 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+          # seed_formula_data() is opt-in (scripts/seed-users.ts) so that
+          # re-running the seed script for account management never
+          # silently re-touches formula data -- CI needs it every run,
+          # since the pgTAP suite tests against the seeded formulas.
+          SEED_FORMULA_DATA: "true"
         run: npm run seed
 
       # scripts/run-pgtap-tests.ts, not `supabase test db`: the latter has

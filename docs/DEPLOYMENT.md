@@ -125,7 +125,7 @@ approval, and never against the DEV project (`ipycqsamyzfhtiwdcrfh`).
    (also gitignored) instead of editing the script — see that script's own
    header comment for the shape. Never put either file's contents on the
    command line.
-4. **Seed the 6 real accounts and the formula/product data, once:**
+4. **Seed the 6 real accounts, once:**
    ```
    npx tsx --env-file=.env.production.local scripts/seed-users.ts
    ```
@@ -140,6 +140,13 @@ approval, and never against the DEV project (`ipycqsamyzfhtiwdcrfh`).
    has theirs (there is no expiry on these — only a credential issued
    later via MM-25 or `admin:recover-main-admin` carries the
    `temporary_credential.expiry_minutes` time limit).
+
+   The script's own `public.seed_formula_data()` call is opt-in — off
+   unless `SEED_FORMULA_DATA=true` is also set — so re-running it to add
+   or recover an account never silently re-touches formula data too:
+   ```
+   SEED_FORMULA_DATA=true npx tsx --env-file=.env.production.local scripts/seed-users.ts
+   ```
 5. **pgTAP is never installed on production, by design** — see
    `0000_extensions.sql`'s own comment. Run the production health check
    instead (plain, read-only, safe to re-run at any time):
