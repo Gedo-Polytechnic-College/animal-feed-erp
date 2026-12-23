@@ -41,17 +41,28 @@ export async function signInThroughUI(page: Page, baseUrl: string, username: str
 }
 
 /**
- * Clicks a sidebar nav link by its exact label. Several dashboards'
- * own HomeActionButton quick-action tiles reuse a nav item's exact
- * label (e.g. Production's "Receipts", Seller's "Incoming Transfers",
- * Formula's "Formulas", Auditor's "Reports") -- clicking by role+name
- * alone from /dashboard then hits Playwright's strict-mode "resolved
- * to 2 elements" error (confirmed in CI). Scoping to the sidebar's own
- * <nav> (components/app-shell/sidebar.tsx) avoids that regardless of
- * which page the click happens from.
+ * Clicks a sidebar nav link by its exact label, following "More" first
+ * if the item isn't one of the role's first MOBILE_PRIMARY_COUNT (the
+ * desktop sidebar shows only those, plus "More" -- the same slice
+ * app/(app)/more/page.tsx lists the rest of; confirmed in CI, where a
+ * role's 5th+ nav item was never on the sidebar at all). Scoping the
+ * direct case to the sidebar's own <nav> (components/app-shell/
+ * sidebar.tsx) also avoids a separate collision: several dashboards'
+ * own HomeActionButton quick-action tiles reuse a primary nav item's
+ * exact label (e.g. Production's "Receipts", Formula's "Formulas"),
+ * which otherwise hits Playwright's strict-mode "resolved to 2
+ * elements" error (also confirmed in CI).
  */
 export async function navTo(page: Page, label: string): Promise<void> {
-  await clickWithCursor(page, page.locator("aside nav").getByRole("link", { name: label, exact: true }));
+  const sidebar = page.locator("aside nav");
+  const direct = sidebar.getByRole("link", { name: label, exact: true });
+  if ((await direct.count()) > 0) {
+    await clickWithCursor(page, direct);
+    return;
+  }
+  await clickWithCursor(page, sidebar.getByRole("link", { name: "More", exact: true }));
+  await page.waitForURL(/\/more$/);
+  await clickWithCursor(page, page.getByRole("link", { name: label, exact: true }));
 }
 
 export interface RecordingContext {
