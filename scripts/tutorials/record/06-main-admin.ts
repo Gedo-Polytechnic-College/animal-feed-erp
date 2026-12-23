@@ -24,20 +24,20 @@ recordVideo("06-main-admin", "en", async ({ page, admin, scene }) => {
   const { data: broilerProduct } = await admin.from("products").select("id, name").eq("description_key", "broilerFeed").single();
   if (!layerProduct || !broilerProduct) throw new Error("layerFeed/broilerFeed products not found -- did SEED_FORMULA_DATA=true run?");
 
-  const { data: dairyProduct } = await admin.from("products").select("id").eq("description_key", "dairyCattleFeed").single();
-  const { data: dairyFormula } = await admin.from("formulas").select("id").eq("product_id", dairyProduct!.id).single();
-  const { data: dairyVersion } = await admin
+  const { data: growerProduct } = await admin.from("products").select("id").eq("description_key", "poultryGrowerFeed").single();
+  const { data: growerFormula } = await admin.from("formulas").select("id").eq("product_id", growerProduct!.id).single();
+  const { data: growerVersion } = await admin
     .from("formula_versions")
     .select("id")
-    .eq("formula_id", dairyFormula!.id)
+    .eq("formula_id", growerFormula!.id)
     .eq("state", "approved_latest")
     .single();
-  const { data: dairyLines } = await admin
+  const { data: growerLines } = await admin
     .from("formula_lines")
     .select("raw_material_id")
-    .eq("formula_version_id", dairyVersion!.id)
+    .eq("formula_version_id", growerVersion!.id)
     .order("raw_material_id");
-  const rawMaterialId = dairyLines![0].raw_material_id as string;
+  const rawMaterialId = growerLines![0].raw_material_id as string;
   const { data: rawMaterial } = await admin.from("raw_materials").select("name, bag_weight_kg").eq("id", rawMaterialId).single();
   if (!rawMaterial) throw new Error("Raw material not found -- did seed-demo-data.ts run?");
 

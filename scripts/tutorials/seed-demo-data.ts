@@ -116,46 +116,46 @@ async function findOrCreate(table: string, match: Record<string, unknown>, inser
 }
 
 async function main() {
-  const { data: dairyProduct } = await admin
+  const { data: growerProduct } = await admin
     .from("products")
     .select("id, name")
-    .eq("description_key", "dairyCattleFeed")
+    .eq("description_key", "poultryGrowerFeed")
     .single();
   const { data: layerProduct } = await admin
     .from("products")
     .select("id, name")
     .eq("description_key", "layerFeed")
     .single();
-  if (!dairyProduct || !layerProduct) {
+  if (!growerProduct || !layerProduct) {
     throw new Error("Expected products not found -- did SEED_FORMULA_DATA=true run first?");
   }
 
-  const { data: dairyFormula } = await admin.from("formulas").select("id").eq("product_id", dairyProduct.id).single();
-  if (!dairyFormula) throw new Error("No formula row for dairyCattleFeed -- did SEED_FORMULA_DATA=true run first?");
-  const { data: dairyVersion } = await admin
+  const { data: growerFormula } = await admin.from("formulas").select("id").eq("product_id", growerProduct.id).single();
+  if (!growerFormula) throw new Error("No formula row for poultryGrowerFeed -- did SEED_FORMULA_DATA=true run first?");
+  const { data: growerVersion } = await admin
     .from("formula_versions")
     .select("id")
-    .eq("formula_id", dairyFormula.id)
+    .eq("formula_id", growerFormula.id)
     .eq("state", "approved_latest")
     .single();
-  if (!dairyVersion) throw new Error("No approved formula version for dairyCattleFeed.");
+  if (!growerVersion) throw new Error("No approved formula version for poultryGrowerFeed.");
   // Ordered (not just filtered) so 02-production.ts can independently
   // re-derive the same "first ingredient" this script picks below, for
   // the purchase/receipt/wastage scenes, without hardcoding a raw
   // material name or id here.
-  const { data: dairyLines } = await admin
+  const { data: growerLines } = await admin
     .from("formula_lines")
     .select("raw_material_id")
-    .eq("formula_version_id", dairyVersion.id)
+    .eq("formula_version_id", growerVersion.id)
     .order("raw_material_id");
-  if (!dairyLines || dairyLines.length === 0) throw new Error("dairyCattleFeed's approved formula has no ingredients.");
+  if (!growerLines || growerLines.length === 0) throw new Error("poultryGrowerFeed's approved formula has no ingredients.");
 
   const mainAdmin = await signInAs("mainadmin");
   const management = await signInAs("management");
 
-  // 1. Raw-material stock for every dairyCattleFeed ingredient -- 02-production's
+  // 1. Raw-material stock for every poultryGrowerFeed ingredient -- 02-production's
   //    new-batch scene needs enough "available" stock for each one.
-  for (const line of dairyLines) {
+  for (const line of growerLines) {
     await callIgnoringAlreadyRecorded(mainAdmin, "record_opening_stock", {
       p_ledger: "raw_material",
       p_raw_material_id: line.raw_material_id,
@@ -165,7 +165,7 @@ async function main() {
       p_unit_cost: 10,
     });
   }
-  console.log("1. Raw-material stock recorded for dairyCattleFeed's ingredients.");
+  console.log("1. Raw-material stock recorded for poultryGrowerFeed's ingredients.");
 
   // 2. Today's attendance -- the batch builder's Save button is disabled
   //    with zero workers present today.
@@ -177,10 +177,10 @@ async function main() {
   if (attendanceError) throw attendanceError;
   console.log("2. Today's attendance recorded for the demo worker.");
 
-  // 3. A supplier and one dairyCattleFeed raw material, reused for both
+  // 3. A supplier and one poultryGrowerFeed raw material, reused for both
   //    purchases below.
   const supplierId = await findOrCreate("suppliers", { name: "Demo Supplier A" }, { name: "Demo Supplier A", active: true });
-  const rawMaterialId = dairyLines[0].raw_material_id as string;
+  const rawMaterialId = growerLines[0].raw_material_id as string;
 
   // 4. A purchase submitted by Management, left at "Waiting for User 5"
   //    -- Production's Record-receipt scene (02) and Management's own
@@ -219,18 +219,18 @@ async function main() {
   //    Debts / Receive payment scenes.
   await callIgnoringAlreadyRecorded(mainAdmin, "record_opening_stock", {
     p_ledger: "finished_good",
-    p_product_id: dairyProduct.id,
+    p_product_id: growerProduct.id,
     p_location: "seller_warehouse",
     p_quantity: 100,
     p_note: "Tutorial demo data",
     p_fg_unit_cost: 50,
   });
-  const dairyProposalId = await call(management, "propose_price", {
-    p_product_id: dairyProduct.id,
+  const growerProposalId = await call(management, "propose_price", {
+    p_product_id: growerProduct.id,
     p_price_per_bag: 2500,
     p_reason: "Tutorial demo data",
   });
-  await call(mainAdmin, "decide_price_proposal", { p_proposal_id: dairyProposalId, p_approved: true });
+  await call(mainAdmin, "decide_price_proposal", { p_proposal_id: growerProposalId, p_approved: true });
   const customerId = await findOrCreate(
     "customers",
     { name: "Demo Customer A" },
@@ -239,7 +239,7 @@ async function main() {
   const seller = await signInAs("seller");
   await call(seller, "save_sale", {
     p_customer_id: customerId,
-    p_lines: [{ product_id: dairyProduct.id, bags: 4 }],
+    p_lines: [{ product_id: growerProduct.id, bags: 4 }],
     p_payment_type: "credit",
     p_gov_receipt_no: `TUTORIAL-DEMO-${Date.now()}`,
   });

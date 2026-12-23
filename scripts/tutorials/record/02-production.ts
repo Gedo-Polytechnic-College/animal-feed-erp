@@ -17,27 +17,27 @@ import { DEMO_PASSWORD } from "../seed-demo-data";
 const BASE_URL = process.env.TUTORIAL_BASE_URL ?? "http://localhost:3200";
 
 recordVideo("02-production", "en", async ({ page, admin, scene }) => {
-  const { data: dairyProduct } = await admin
+  const { data: growerProduct } = await admin
     .from("products")
     .select("id")
-    .eq("description_key", "dairyCattleFeed")
+    .eq("description_key", "poultryGrowerFeed")
     .single();
-  if (!dairyProduct) throw new Error("dairyCattleFeed product not found -- did seed-demo-data.ts run?");
+  if (!growerProduct) throw new Error("poultryGrowerFeed product not found -- did seed-demo-data.ts run?");
 
-  const { data: dairyFormula } = await admin.from("formulas").select("id").eq("product_id", dairyProduct.id).single();
-  const { data: dairyVersion } = await admin
+  const { data: growerFormula } = await admin.from("formulas").select("id").eq("product_id", growerProduct.id).single();
+  const { data: growerVersion } = await admin
     .from("formula_versions")
     .select("id")
-    .eq("formula_id", dairyFormula!.id)
+    .eq("formula_id", growerFormula!.id)
     .eq("state", "approved_latest")
     .single();
-  const { data: dairyLines } = await admin
+  const { data: growerLines } = await admin
     .from("formula_lines")
     .select("raw_material_id")
-    .eq("formula_version_id", dairyVersion!.id)
+    .eq("formula_version_id", growerVersion!.id)
     .order("raw_material_id");
-  if (!dairyLines || dairyLines.length === 0) throw new Error("dairyCattleFeed's approved formula has no ingredients.");
-  const rawMaterialId = dairyLines[0].raw_material_id as string;
+  if (!growerLines || growerLines.length === 0) throw new Error("poultryGrowerFeed's approved formula has no ingredients.");
+  const rawMaterialId = growerLines[0].raw_material_id as string;
 
   const { data: pendingPurchase } = await admin
     .from("purchases")
@@ -78,7 +78,7 @@ recordVideo("02-production", "en", async ({ page, admin, scene }) => {
   });
 
   await scene(6, async () => {
-    await page.locator("#batch-product").selectOption({ value: dairyProduct.id });
+    await page.locator("#batch-product").selectOption({ value: growerProduct.id });
     await typeWithCursor(page, page.locator("#batch-bags-planned"), "20");
   });
 
@@ -108,7 +108,7 @@ recordVideo("02-production", "en", async ({ page, admin, scene }) => {
   });
 
   await scene(10, async () => {
-    await page.locator("select").first().selectOption({ value: dairyProduct.id });
+    await page.locator("select").first().selectOption({ value: growerProduct.id });
     await typeWithCursor(page, page.locator("#transfer-line-0-quantity"), "3");
   });
 

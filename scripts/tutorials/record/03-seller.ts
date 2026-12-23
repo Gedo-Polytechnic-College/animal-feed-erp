@@ -18,12 +18,12 @@ import { DEMO_PASSWORD } from "../seed-demo-data";
 const BASE_URL = process.env.TUTORIAL_BASE_URL ?? "http://localhost:3200";
 
 recordVideo("03-seller", "en", async ({ page, admin, scene }) => {
-  const { data: dairyProduct } = await admin
+  const { data: growerProduct } = await admin
     .from("products")
     .select("id")
-    .eq("description_key", "dairyCattleFeed")
+    .eq("description_key", "poultryGrowerFeed")
     .single();
-  if (!dairyProduct) throw new Error("dairyCattleFeed product not found -- did seed-demo-data.ts run?");
+  if (!growerProduct) throw new Error("poultryGrowerFeed product not found -- did seed-demo-data.ts run?");
 
   const { data: customer } = await admin.from("customers").select("id").eq("name", "Demo Customer A").single();
   if (!customer) throw new Error("Demo customer not found -- did seed-demo-data.ts run?");
@@ -50,7 +50,7 @@ recordVideo("03-seller", "en", async ({ page, admin, scene }) => {
     await page.waitForURL(/\/sales\/new/);
     await page.locator("#sale-customer").selectOption({ value: customer.id });
     await typeWithCursor(page, page.locator("#sale-gov-receipt"), `TUTORIAL-${Date.now()}`);
-    await page.locator("select").nth(1).selectOption({ value: dairyProduct.id });
+    await page.locator("select").nth(1).selectOption({ value: growerProduct.id });
   });
 
   await scene(5, async () => {
