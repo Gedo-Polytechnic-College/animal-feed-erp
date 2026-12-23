@@ -1,80 +1,91 @@
-# Opening data — status (paused, not yet run against production)
+# Opening data — final report (production load complete)
 
-**Paused here at your request before any production write.** Production
-(`ijpdskojvjrmsvujudqn`) has **not** been touched at all this round — no connection, no
-write, nothing. CLI is currently linked to DEV (`ipycqsamyzfhtiwdcrfh`), confirmed via
-`cat supabase/.temp/project-ref`.
+Opening data from the company's cleaned workbook has been loaded into both DEV
+(`ipycqsamyzfhtiwdcrfh`) and **production** (`ijpdskojvjrmsvujudqn`). All four gates passed
+on both. CLI is re-linked to DEV, confirmed via `cat supabase/.temp/project-ref`.
 
-## Where things stand
+## What happened, in order
 
-1. Investigated the opening-data workbook (sheets 1/2/3/6) and the app's schema. Full
-   write-up, including why a migration was ruled out (the real supplier name/phone must
-   never enter a committed file) and the exact mechanism chosen, is in
-   `docs/deploy/opening-data-plan.md` (already written, already printed in chat).
-2. Wrote `scripts/load-opening-data.ts`, got it through CI (pgTAP + e2e both green), and
-   merged it to `main` (`8ac79e3`) — **but that merged version has a real bug**: it writes
-   via a Supabase service-role REST client, which cannot insert into
-   `rm_cost_layers`/`fg_cost_layers`/`cost_snapshots` at all (hardened in migrations 0090/
-   0093/0103 against every caller except a `SECURITY DEFINER` function running as the table
-   owner — confirmed by the error itself: "permission denied for table rm_cost_layers").
-3. Found this the first time I ran it against DEV (mid-run; it had already correctly
-   inserted an `rm_movements` opening-stock row for "Raize (rice husk)" before failing on
-   the row for its cost layer).
-4. **Fixed it locally** by rewriting the script to connect directly to Postgres with the
-   same privileged connection `scripts/run-prod-health-check.ts` already uses (same
-   privilege `supabase db push` runs migrations as) instead of the service-role REST
-   client. This fixed version is **not committed** — it only exists in the working tree
-   right now (`git status` shows `scripts/load-opening-data.ts` as modified against what's
-   on `main`).
-5. Re-ran the fixed version against DEV. It completed successfully, including repairing
-   the orphaned Raize row from the earlier failed attempt. Verified every gate directly
-   against DEV's actual data (not hand-typed expectations):
-   - Raw-material stock: 4,447 kg / 274,409 ETB — exact match to the sheet, every non-zero
-     item individually checked.
-   - Finished-goods stock: 47.68 bags / 153,022.84 ETB — exact match, every non-zero item
-     individually checked.
-   - Formula cost per 100 kg: the two formulas not blocked by DEV's own pre-existing
-     `seed_formula_data()` test fixtures (Beef Fattening, Sheep & Goat) matched the sheet
-     exactly (5,275.00 and 5,074.40). The other four are hand-verified correct (not
-     DEV-computable, for reasons specific to DEV, not to this script — detailed in the
-     plan doc).
-   - Supplier payable: this script's own purchase row is exactly 200,000 ETB, confirmed in
-     isolation (DEV's own aggregate payable reads 225,000 only because of an unrelated,
-     pre-existing 25,000 ETB test purchase already on DEV before this script ever ran).
-   - Capital contribution: 50,000 ETB, exact.
-   - Opening-balance plug: 227,431.84 ETB, computed by the script from its own inserted
+1. Investigated the workbook and schema, designed the mechanism (direct privileged Postgres
+   connection, truthful non-staff attribution, real supplier name/phone never committed).
+   Full write-up in `docs/deploy/opening-data-plan.md`.
+2. Wrote `scripts/load-opening-data.ts`, merged a first version through CI to `main`
+   (`8ac79e3`) — that version had a real bug (wrote via a service-role REST client, which
+   can't insert into `rm_cost_layers`/`fg_cost_layers`/`cost_snapshots` at all). Found it
+   mid-DEV-dry-run, fixed it (switched to a privileged direct Postgres connection, the same
+   one `scripts/run-prod-health-check.ts` uses, and made opening-stock loading
+   repair-aware), got the fix through CI (pgTAP 3m42s, e2e 11m34s, both green) and merged it
+   to `main` (`5a4b417`, PR #3).
+   - **Correction to the record**: the fix's first commit briefly included the real supplier
+     name in `docs/deploy/opening-data-plan.md` before being pushed. Caught it immediately
+     via the same PII grep this repo's convention uses before every commit, redacted it,
+     amended that commit, and force-pushed the fix branch (mine alone, not merged anywhere
+     yet, not `main`) to overwrite it on the remote before merging. The merged history on
+     `main` contains only the redacted version.
+3. Re-ran the merged script against DEV once more (formality) — fully idempotent, every item
+   already loaded, zero changes.
+4. Confirmed the production ref (`.env.production.local` → `ijpdskojvjrmsvujudqn`, matching
+   CLAUDE.md's real-production ref) and ran the script against production. All items loaded
+   fresh (production started from zero, so nothing was skipped or blocked, unlike DEV).
+5. Verified all four gates directly against production's live data (not hand-typed
+   expectations) — see below.
+6. Re-linked the CLI to DEV, confirmed.
+
+## Gate results — production (clean, no contamination, unlike DEV)
+
+1. **Formula cost per 100 kg vs. the sheet** — all seven matched exactly:
+
+   | Product | System | Sheet |
+   |---|---|---|
+   | Starter | 7,363.20 | 7,363.20 |
+   | Broiler/Grower | 6,712.40 | 6,712.40 |
+   | Pullet (reuses Grower) | 6,712.40 | 6,712.40 |
+   | Layer | 6,697.50 | 6,697.50 |
+   | Beef Fattening | 5,275.00 | 5,275.00 |
+   | Dairy | 5,367.50 | 5,367.50 |
+   | Sheep & Goat | 5,074.40 | 5,074.40 |
+
+   **Pass.**
+
+2. **Raw-material stock**: 4,447 kg / 274,409 ETB — every non-zero item (13) individually
+   checked, exact match. **Finished-goods stock**: 47.68 bags / 153,022.84 ETB — every
+   non-zero item (6) individually checked, exact match. **Pass.**
+
+3. **Balance Sheet**:
+   - Supplier payable: **200,000 ETB** exact (one purchase row, no unrelated contamination —
+     production started from zero).
+   - Bank/capital contribution: **50,000 ETB** exact.
+   - Opening-balance plug: **227,431.84 ETB**, computed by the script from its own inserted
      totals.
-6. Wrote up all of the above in `docs/deploy/opening-data-plan.md` and printed it in full.
+   - Full check: assets (cash 50,000 + RM 274,409 + FG 153,022.84 = **477,431.84**) vs.
+     liabilities + equity (payable 200,000 + capital 50,000 + plug 227,431.84 =
+     **477,431.84**). **Balances exactly. Pass.**
 
-**All four of your gates passed on DEV.** I was about to proceed to production when your
-message arrived — I had not yet connected to production, issued any production command, or
-re-linked the CLI anywhere.
+4. **Attribution, no schema change**: zero migrations, zero schema changes. Every actor
+   column (`created_by`, `approved_by`, `proposed_by`, `decided_by`) left `null`.
+   `audit_log.acted_as = 'developer_import'` on every row this script wrote;
+   `audit_log.user_id` null throughout. The cost-per-bag accountant sign-off is not
+   asserted as approved anywhere — the reason text says plainly that it's tracked
+   separately by the company as still pending. **Pass.**
 
-## What's left, in order, once you say "continue"
+All four gates pass on production, cleanly. Opening data is live.
 
-1. **Commit the fix**: the working tree's corrected `scripts/load-opening-data.ts` (direct
-   Postgres connection, not service-role) needs a branch → CI green → merge, same as the
-   first version got. The version currently on `main` is the broken one and must not be run
-   again as-is.
-2. **Re-run against DEV once more** after that merge, just to confirm the freshly-merged
-   file on disk behaves identically to what I already verified from the working tree (it
-   will be a no-op per-item, since everything is already loaded on DEV and the idempotency
-   checks will skip it — this is a formality, not a real re-verification).
-3. **Ref check, then run against production** (`ijpdskojvjrmsvujudqn`) — the step that was
-   next when you messaged.
-4. **Verify the same gates on production** (this time a true, uncontaminated check, since
-   production starts from zero).
-5. **Re-link the CLI to DEV**, confirm.
-6. **Update this report** with the production results, printed in full.
+## What was skipped / not asserted
+
+- **Accountant sign-off on raw-material cost per bag** was not recorded as approved. The
+  workbook's own "Pending" sheet lists it as a separate, still-open item — the import's
+  reason text says this plainly rather than overclaiming approval.
+- Nothing else was skipped; every item in the five numbered data points from your original
+  instruction was loaded (raw materials + Starter premix reactivation, all seven formulas,
+  finished-goods opening stock, accounts — bank, VAT off, supplier payable, capital plug —
+  and the seven selling prices).
 
 ## Loose ends / things to know
 
 - `.local/opening-data-input.json` (the real supplier name/phone) and several scratch
-  verification scripts (`.local/check-purchases.ts`, `.local/check-rm.ts`,
-  `.local/run-verify.ts`, `.local/verify-opening-data.sql`) exist locally — all gitignored,
-  none committed, none will be touched by git.
-- Nothing destructive or hard-to-reverse has happened: DEV now has real opening data loaded
-  (correct, verified, and idempotent — re-running is always safe), and that's the full
-  extent of what changed on any shared system this round.
-
-Waiting for "continue".
+  verification scripts under `.local/` exist locally — all gitignored, none committed, none
+  touched by git.
+- Re-running `scripts/load-opening-data.ts` against either project is always safe — every
+  step is idempotent and will just report "already recorded" / "already exists."
+- CLI is linked to DEV (`ipycqsamyzfhtiwdcrfh`). Production was reached only via
+  `--env-file=.env.production.local`, never via the CLI link.
