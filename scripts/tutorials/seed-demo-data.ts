@@ -2,15 +2,15 @@
  * Seeds realistic, obviously-fake demo data so tutorial videos 02-08
  * (production, seller, formula, management, main-admin, auditor) show
  * real records instead of empty dashboards. Must run after
- * `npm run seed` (SEED_FORMULA_DATA=true) and before any recording
- * script except 01-login.ts.
- *
- * Never touches the seller account's password or must_change_password
- * flag -- only signs in with its current temporary credential to run
- * one RPC as that role. 01-login.ts alone demonstrates the forced-
- * password-change flow on that still-untouched account; every other
- * role gets its password fixed up here (step 7 below) precisely so
- * videos 02-08 don't show that screen again.
+ * `npm run seed` (SEED_FORMULA_DATA=true) AND after 01-login.ts, which
+ * alone demonstrates the forced-password-change flow on the seller
+ * account -- by the time this script runs, seller's real password is
+ * already DEMO_PASSWORD (01-login.ts's own NEW_PASSWORD, the same
+ * literal value), not its now-stale original temporary credential.
+ * This script never itself touches seller's password or
+ * must_change_password flag; every other role gets its password fixed
+ * up here (step 7 below) precisely so videos 02-08 don't show that
+ * screen again.
  *
  * Every RPC call signs in as the real role account via a plain anon-key
  * client (never a raw table insert for anything gated by a role check
@@ -79,7 +79,15 @@ function loadTempCredentials(): ProdUser[] {
   return JSON.parse(readFileSync(".local/prod-users.json", "utf8"));
 }
 
-async function signInAs(username: string): Promise<SupabaseClient> {
+/**
+ * `password` defaults to the account's original temporary credential
+ * from .local/prod-users.json. Pass it explicitly for "seller" --
+ * 01-login.ts's own forced-password-change demo (which must run
+ * before this script, so it alone shows that screen) already changes
+ * that one account's real password to DEMO_PASSWORD, making its
+ * stale temporary credential rejected by the time this script runs.
+ */
+async function signInAs(username: string, password?: string): Promise<SupabaseClient> {
   const creds = loadTempCredentials();
   const user = creds.find((u) => u.username === username);
   if (!user) {
@@ -88,7 +96,7 @@ async function signInAs(username: string): Promise<SupabaseClient> {
   const client = createClient(SUPABASE_URL!, ANON_KEY!, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-  const { error } = await client.auth.signInWithPassword({ email: user.email, password: user.temporaryPassword });
+  const { error } = await client.auth.signInWithPassword({ email: user.email, password: password ?? user.temporaryPassword });
   if (error) throw new Error(`Sign-in as "${username}" failed: ${error.message}`);
   return client;
 }
@@ -236,7 +244,7 @@ async function main() {
     { name: "Demo Customer A" },
     { name: "Demo Customer A", type: "individual", active: true },
   );
-  const seller = await signInAs("seller");
+  const seller = await signInAs("seller", DEMO_PASSWORD);
   await call(seller, "save_sale", {
     p_customer_id: customerId,
     p_lines: [{ product_id: growerProduct.id, bags: 4 }],
