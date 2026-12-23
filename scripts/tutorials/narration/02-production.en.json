@@ -1,0 +1,84 @@
+{
+  "id": "02-production",
+  "title": "Production: receive raw material, production batch, transfer, wastage",
+  "scenes": [
+    {
+      "n": 1,
+      "screen": "Production Dashboard",
+      "narration": "This is the Production Dashboard. It shows raw-material stock, today's batches, and anything that needs your attention.",
+      "durationMs": 8328
+    },
+    {
+      "n": 2,
+      "screen": "Receipts page",
+      "narration": "Open Receipts to record raw material that just arrived.",
+      "durationMs": 3936
+    },
+    {
+      "n": 3,
+      "screen": "Record receipt form",
+      "narration": "Choose the purchase, weigh the goods, and type the quantity you actually received, in kilograms.",
+      "durationMs": 6264
+    },
+    {
+      "n": 4,
+      "screen": "Record receipt, saved",
+      "narration": "Select Record receipt. The stock goes up right away.",
+      "durationMs": 4752
+    },
+    {
+      "n": 5,
+      "screen": "Production Batches page",
+      "narration": "Open Production Batches, then select New Production Batch to start one.",
+      "durationMs": 5088
+    },
+    {
+      "n": 6,
+      "screen": "New batch form",
+      "narration": "Choose the product. The system picks the latest approved formula for you.",
+      "durationMs": 5520
+    },
+    {
+      "n": 7,
+      "screen": "New batch form, quantities filled",
+      "narration": "Type how many bags you planned, then the actual kilograms you used for each ingredient. Type the bags you actually produced.",
+      "durationMs": 8424
+    },
+    {
+      "n": 8,
+      "screen": "New batch, saved",
+      "narration": "Select Save batch. Raw materials go down, and finished bags go up.",
+      "durationMs": 6264
+    },
+    {
+      "n": 9,
+      "screen": "Transfers page",
+      "narration": "Open Transfers, then select Create transfer to send bags to the seller.",
+      "durationMs": 5112
+    },
+    {
+      "n": 10,
+      "screen": "Create transfer form",
+      "narration": "Add each product and how many bags to send. The screen shows how many bags you have available.",
+      "durationMs": 6600
+    },
+    {
+      "n": 11,
+      "screen": "Create transfer, saved",
+      "narration": "Select Send transfer. The bags leave Production and show as In transit.",
+      "durationMs": 5880
+    },
+    {
+      "n": 12,
+      "screen": "Wastage page",
+      "narration": "If some stock is lost or damaged, open Wastage.",
+      "durationMs": 3984
+    },
+    {
+      "n": 13,
+      "screen": "Wastage request form",
+      "narration": "Choose the item, type what you counted, and write the reason. This goes to Main Admin for a decision.",
+      "durationMs": 7032
+    }
+  ]
+}

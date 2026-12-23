@@ -21,7 +21,10 @@
     "smoke:deploy": "tsx scripts/smoke-deploy.ts",
     "e2e": "playwright test",
     "e2e:main": "tsx scripts/run-e2e-main.ts",
-    "e2e:idle": "playwright test --project=idle-timeout"
+    "e2e:idle": "playwright test --project=idle-timeout",
+    "tutorials:narration-docs": "tsx scripts/tutorials/generate-narration-docs.ts",
+    "tutorials:audio": "tsx scripts/tutorials/generate-audio.ts",
+    "tutorials:render": "tsx scripts/tutorials/render.ts"
   },
   "dependencies": {
     "@radix-ui/react-avatar": "^1.1.10",
@@ -36,6 +39,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.552.0",
+    "msedge-tts": "^2.1.1",
     "next": "16.5.0",
     "next-intl": "4.16.3",
     "nodemailer": "^10.6.8",

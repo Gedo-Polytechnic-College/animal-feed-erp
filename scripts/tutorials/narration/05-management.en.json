@@ -1,0 +1,54 @@
+{
+  "id": "05-management",
+  "title": "Management: approve a purchase, reports, audit log",
+  "scenes": [
+    {
+      "n": 1,
+      "screen": "Management Dashboard",
+      "narration": "This is the Management Dashboard. It lists purchases and other items waiting for you.",
+      "durationMs": 6240
+    },
+    {
+      "n": 2,
+      "screen": "Purchase List",
+      "narration": "Open Purchases to see every purchase, and whether it still needs an approval.",
+      "durationMs": 5064
+    },
+    {
+      "n": 3,
+      "screen": "Purchase Details, created by Main Admin",
+      "narration": "Open a purchase that Main Admin created. You may approve or reject it.",
+      "durationMs": 5544
+    },
+    {
+      "n": 4,
+      "screen": "Purchase Details, Approve",
+      "narration": "Select Approve. You can never approve a purchase you created yourself; someone else must.",
+      "durationMs": 6720
+    },
+    {
+      "n": 5,
+      "screen": "Reports page",
+      "narration": "Open Reports for Sales, Inventory, Production, Purchases, and Financial figures.",
+      "durationMs": 6240
+    },
+    {
+      "n": 6,
+      "screen": "Reports, Financial tab",
+      "narration": "Choose a tab and a period. You can export any report to PDF or Excel.",
+      "durationMs": 6000
+    },
+    {
+      "n": 7,
+      "screen": "Audit Log page",
+      "narration": "Open Audit Log to see every important action in the system, with who did it and when.",
+      "durationMs": 5520
+    },
+    {
+      "n": 8,
+      "screen": "Audit Log, filtered",
+      "narration": "Search or filter by date to find a specific event.",
+      "durationMs": 3744
+    }
+  ]
+}

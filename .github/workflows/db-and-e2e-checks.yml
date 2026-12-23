@@ -6,6 +6,11 @@ name: DB and E2E checks
 # anywhere in this file.
 on:
   workflow_dispatch:
+    inputs:
+      record_tutorials:
+        description: "Also run the Record tutorial videos job"
+        type: boolean
+        default: false
 
 jobs:
   migration-replay:
@@ -94,6 +99,99 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ env.DB_URL }}
         run: npm run test:pgtap
+
+      - name: Stop local stack
+        if: always()
+        run: supabase stop
+
+  record-tutorial-videos:
+    name: Record tutorial videos
+    runs-on: ubuntu-latest
+    # Independent job, like e2e: its own fresh runner and disposable
+    # Supabase stack, never the dev/production project. Only run
+    # on-demand (see the workflow-level `inputs` default below) --
+    # this job is slow (TTS + a real browser recording + ffmpeg) and
+    # has no reason to run on every manual dispatch of the other jobs.
+    if: ${{ github.event.inputs.record_tutorials == 'true' }}
+    needs: migration-replay
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start local Supabase stack and apply all migrations
+        run: |
+          supabase start
+          supabase db reset
+
+      - name: Export local stack connection details
+        run: supabase status -o env | sed -E 's/^([A-Za-z_][A-Za-z0-9_]*)="(.*)"$/\1=\2/' >> "$GITHUB_ENV"
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Generate a disposable idle-session cookie secret for this run
+        run: echo "IDLE_COOKIE_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+
+      # Fixed 6 accounts (scripts/seed-users.ts), not the e2e-only
+      # user_no 7-13 range -- the tutorials show the real app as the 6
+      # real roles will actually use it, including the forced
+      # first-sign-in password change these freshly created accounts
+      # still have pending.
+      - name: Seed the 6 accounts and formula/product data
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+          SEED_FORMULA_DATA: "true"
+        run: npm run seed
+
+      # Not Playwright's own webServer (that's test-runner-managed and
+      # tears down after each spec file) -- the recording scripts are
+      # plain standalone scripts, so Next.js is built and started here
+      # directly, on a different port (3200) than e2e's 3100 in case
+      # both workflows are ever run concurrently.
+      - name: Build and start the app
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.ANON_KEY }}
+          NEXT_PUBLIC_SITE_URL: http://localhost:3200
+        run: |
+          npm run build
+          npx next start -p 3200 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:3200/sign-in > /dev/null && exit 0
+            sleep 1
+          done
+          echo "Next.js server did not become ready in time" >&2
+          exit 1
+
+      - name: Generate English narration audio
+        run: npx tsx scripts/tutorials/generate-audio.ts --lang en
+
+      - name: Record 01-login
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+          TUTORIAL_BASE_URL: http://localhost:3200
+        run: npx tsx scripts/tutorials/record/01-login.ts
+
+      - name: Render 01-login.mp4
+        run: npx tsx scripts/tutorials/render.ts 01-login --lang en
+
+      - name: Upload 01-login.mp4
+        uses: actions/upload-artifact@v4
+        with:
+          name: tutorial-01-login-en
+          path: .local/tutorials/en/01-login.mp4
+          retention-days: 14
 
       - name: Stop local stack
         if: always()
