@@ -52,7 +52,7 @@ recordVideo("07-forgot-password", "en", async ({ page, scene }) => {
   });
 
   await scene(3, async () => {
-    await page.getByText(/reset link has been sent/i).waitFor({ state: "visible" });
+    await page.getByText(/reset link has been sent/i).first().waitFor({ state: "visible" });
   });
 
   await scene(4, async () => {

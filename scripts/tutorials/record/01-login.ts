@@ -93,7 +93,7 @@ recordVideo("01-login", "en", async ({ page, admin, scene }) => {
       await admin.from("settings").update({ value: IDLE_DEMO_SECONDS / 60 }).eq("key", "session.idle_timeout_minutes");
       await page.goto(`${BASE_URL}/dashboard`);
       await page.waitForTimeout(IDLE_DEMO_SECONDS * 1000 + 1500);
-      await page.getByText(/session expired/i).waitFor({ state: "visible" });
+      await page.getByText(/session expired/i).first().waitFor({ state: "visible" });
     });
 
     // Scene 10: sign in again. The dialog's own button calls signOut()

@@ -42,7 +42,7 @@ recordVideo("03-seller", "en", async ({ page, admin, scene }) => {
     const dialog = page.getByRole("dialog");
     await clickWithCursor(page, dialog.getByRole("button", { name: /^count matches$/i }));
     await clickWithCursor(page, dialog.getByRole("button", { name: /^submit$/i }));
-    await page.getByText(/transfer confirmed/i).waitFor({ state: "visible" });
+    await page.getByText(/transfer confirmed/i).first().waitFor({ state: "visible" });
   });
 
   await scene(4, async () => {
@@ -60,7 +60,7 @@ recordVideo("03-seller", "en", async ({ page, admin, scene }) => {
 
   await scene(6, async () => {
     await page.locator("#sale-line-0-quantity").fill("537");
-    await page.getByText(/not a whole number of bags/i).waitFor({ state: "visible" });
+    await page.getByText(/not a whole number of bags/i).first().waitFor({ state: "visible" });
   });
 
   await scene(7, async () => {
