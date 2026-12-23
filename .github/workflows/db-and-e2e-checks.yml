@@ -30,7 +30,7 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
 
       # `supabase start` applies supabase/migrations/*.sql to a brand-new
       # local Postgres as part of bringing the stack up; `db reset` repeats
@@ -125,7 +125,7 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
 
       - name: Start local Supabase stack and apply all migrations
         run: |
@@ -242,7 +242,7 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
 
       - name: Start local Supabase stack and apply all migrations
         run: |
