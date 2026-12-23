@@ -211,6 +211,145 @@ jobs:
           path: .local/tutorials/en/01-login.mp4
           retention-days: 14
 
+      # Must run after 01-login (which alone demonstrates the forced
+      # first-sign-in password change) and before every other recording
+      # script below: fixes every other account's password so those
+      # scripts can sign in through the UI directly, and creates the
+      # pending purchase/stock/prices/sale each of them shows on screen.
+      - name: Seed demo business data
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+        run: npx tsx scripts/tutorials/seed-demo-data.ts
+
+      # 02-08 run in this fixed order -- 02-production's transfer must
+      # exist before 03-seller confirms it, and every later script's
+      # demo data (purchases, prices, a sale) is laid down by seed-
+      # demo-data.ts above exactly once, not re-creatable by a rerun of
+      # a single step alone.
+      - name: Record 02-production
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+          TUTORIAL_BASE_URL: http://localhost:3200
+        run: npx tsx scripts/tutorials/record/02-production.ts
+
+      - name: Render 02-production.mp4
+        run: npx tsx scripts/tutorials/render.ts 02-production --lang en
+
+      - name: Upload 02-production.mp4
+        uses: actions/upload-artifact@v4
+        with:
+          name: tutorial-02-production-en
+          path: .local/tutorials/en/02-production.mp4
+          retention-days: 14
+
+      - name: Record 03-seller
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+          TUTORIAL_BASE_URL: http://localhost:3200
+        run: npx tsx scripts/tutorials/record/03-seller.ts
+
+      - name: Render 03-seller.mp4
+        run: npx tsx scripts/tutorials/render.ts 03-seller --lang en
+
+      - name: Upload 03-seller.mp4
+        uses: actions/upload-artifact@v4
+        with:
+          name: tutorial-03-seller-en
+          path: .local/tutorials/en/03-seller.mp4
+          retention-days: 14
+
+      - name: Record 04-formula
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+          TUTORIAL_BASE_URL: http://localhost:3200
+        run: npx tsx scripts/tutorials/record/04-formula.ts
+
+      - name: Render 04-formula.mp4
+        run: npx tsx scripts/tutorials/render.ts 04-formula --lang en
+
+      - name: Upload 04-formula.mp4
+        uses: actions/upload-artifact@v4
+        with:
+          name: tutorial-04-formula-en
+          path: .local/tutorials/en/04-formula.mp4
+          retention-days: 14
+
+      - name: Record 05-management
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+          TUTORIAL_BASE_URL: http://localhost:3200
+        run: npx tsx scripts/tutorials/record/05-management.ts
+
+      - name: Render 05-management.mp4
+        run: npx tsx scripts/tutorials/render.ts 05-management --lang en
+
+      - name: Upload 05-management.mp4
+        uses: actions/upload-artifact@v4
+        with:
+          name: tutorial-05-management-en
+          path: .local/tutorials/en/05-management.mp4
+          retention-days: 14
+
+      - name: Record 06-main-admin
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+          TUTORIAL_BASE_URL: http://localhost:3200
+        run: npx tsx scripts/tutorials/record/06-main-admin.ts
+
+      - name: Render 06-main-admin.mp4
+        run: npx tsx scripts/tutorials/render.ts 06-main-admin --lang en
+
+      - name: Upload 06-main-admin.mp4
+        uses: actions/upload-artifact@v4
+        with:
+          name: tutorial-06-main-admin-en
+          path: .local/tutorials/en/06-main-admin.mp4
+          retention-days: 14
+
+      # Sends a real email through the local stack's Mailpit catcher and
+      # reads it back -- no NEXT_PUBLIC_SUPABASE_ANON_KEY needed, this
+      # script only uses the service-role admin client and the UI.
+      - name: Record 07-forgot-password
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+          TUTORIAL_BASE_URL: http://localhost:3200
+        run: npx tsx scripts/tutorials/record/07-forgot-password.ts
+
+      - name: Render 07-forgot-password.mp4
+        run: npx tsx scripts/tutorials/render.ts 07-forgot-password --lang en
+
+      - name: Upload 07-forgot-password.mp4
+        uses: actions/upload-artifact@v4
+        with:
+          name: tutorial-07-forgot-password-en
+          path: .local/tutorials/en/07-forgot-password.mp4
+          retention-days: 14
+
+      - name: Record 08-auditor
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+          TUTORIAL_BASE_URL: http://localhost:3200
+        run: npx tsx scripts/tutorials/record/08-auditor.ts
+
+      - name: Render 08-auditor.mp4
+        run: npx tsx scripts/tutorials/render.ts 08-auditor --lang en
+
+      - name: Upload 08-auditor.mp4
+        uses: actions/upload-artifact@v4
+        with:
+          name: tutorial-08-auditor-en
+          path: .local/tutorials/en/08-auditor.mp4
+          retention-days: 14
+
       - name: Upload recording failure diagnostics
         if: failure()
         uses: actions/upload-artifact@v4
