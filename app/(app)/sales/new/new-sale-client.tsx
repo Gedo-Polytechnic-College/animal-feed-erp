@@ -19,23 +19,31 @@ import { FgQuantityBagsInput } from "@/components/shared/fg-quantity-bags-input"
 import { useToast } from "@/hooks/use-toast";
 import { saveSale } from "@/lib/sales/actions";
 import { findMatchingOpenOrder, fulfillCustomerOrder } from "@/lib/customer-orders/actions";
+import { getCurrentActivePrices } from "@/lib/prices/actions";
+import { resolveActivePrice } from "@/lib/prices/resolve-price";
 import { formatQuantityNumber, isWholeBags } from "@/lib/units/quantity";
-import type { Customer, Product, FgStockSummary } from "@/lib/supabase/types";
+import type { Customer, Product, FgStockSummary, ActivePrice } from "@/lib/supabase/types";
 
 type Line = { id: string; product_id: string; bags: number | null };
+type PriceChange = { lineId: string; productName: string; oldPrice: number; newPrice: number; newTotal: number };
 
 /** S-02: multi-line sale. The price is resolved and copied server-side
- * (Q6) -- it is never computed or sent from the client. Q7: the
- * transport fee, if any, is recorded separately and never joins the
- * sale total. Q8: a bank transfer needs a reference. */
+ * (Q6) -- it is never computed or sent from the client; the live price/
+ * totals shown while typing (docs/proposals/seller-price-list.md) are a
+ * preview only, using the exact same (product, customer) fallback order
+ * as save_sale itself (lib/prices/resolve-price.ts). Q7: the transport
+ * fee, if any, is recorded separately and never joins the sale total.
+ * Q8: a bank transfer needs a reference. */
 export function NewSaleClient({
   customers,
   products,
   stock,
+  activePrices: initialActivePrices,
 }: {
   customers: Customer[];
   products: Product[];
   stock: FgStockSummary[];
+  activePrices: ActivePrice[];
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -63,9 +71,21 @@ export function NewSaleClient({
 
   const [error, setError] = useState<string | null>(null);
   const [matchedOrder, setMatchedOrder] = useState<{ id: string; saleId: string } | null>(null);
-  const [showPartialConfirm, setShowPartialConfirm] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [activePrices, setActivePrices] = useState<ActivePrice[]>(initialActivePrices);
+  const [priceChanges, setPriceChanges] = useState<PriceChange[]>([]);
 
   const stockByProduct = new Map(stock.map((s) => [s.product_id, s.seller_warehouse_bags]));
+  const productById = new Map(products.map((p) => [p.id, p]));
+
+  function linePrice(line: Line) {
+    return resolveActivePrice(line.product_id, customerId || null, activePrices);
+  }
+  function lineTotal(line: Line) {
+    const price = linePrice(line);
+    return price && line.bags !== null ? Number(price.price_per_bag) * line.bags : null;
+  }
+  const grandTotal = lines.reduce((sum, l) => sum + (lineTotal(l) ?? 0), 0);
 
   function updateLine(i: number, patch: Partial<Line>) {
     setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
@@ -83,11 +103,30 @@ export function NewSaleClient({
 
   function handleSubmit() {
     if (!canSubmit) return;
-    if (partialBagLines().length > 0) {
-      setShowPartialConfirm(true);
-      return;
-    }
-    doSubmit();
+    startTransition(async () => {
+      const fresh = await getCurrentActivePrices();
+      const changes: PriceChange[] = [];
+      for (const l of lines) {
+        const oldPrice = resolveActivePrice(l.product_id, customerId || null, activePrices);
+        const newPrice = resolveActivePrice(l.product_id, customerId || null, fresh);
+        if ((oldPrice?.price_per_bag ?? null) !== (newPrice?.price_per_bag ?? null)) {
+          changes.push({
+            lineId: l.id,
+            productName: productById.get(l.product_id)?.name ?? "—",
+            oldPrice: Number(oldPrice?.price_per_bag ?? 0),
+            newPrice: Number(newPrice?.price_per_bag ?? 0),
+            newTotal: newPrice && l.bags !== null ? Number(newPrice.price_per_bag) * l.bags : 0,
+          });
+        }
+      }
+      setActivePrices(fresh);
+      setPriceChanges(changes);
+      if (changes.length > 0 || partialBagLines().length > 0) {
+        setShowConfirm(true);
+        return;
+      }
+      doSubmit();
+    });
   }
 
   function doSubmit() {
@@ -174,37 +213,54 @@ export function NewSaleClient({
         </div>
 
         <div className="flex flex-col gap-3">
-          {lines.map((line, i) => (
-            <div key={line.id} className="flex flex-wrap items-end gap-2">
-              <div className="flex flex-col gap-1.5">
-                <Label>{t("formLabels.product")}</Label>
-                <select
-                  value={line.product_id}
-                  onChange={(e) => updateLine(i, { product_id: e.target.value })}
-                  className="h-10 rounded-md border border-border bg-surface px-3 text-sm"
-                >
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
-                  ))}
-                </select>
+          {lines.map((line, i) => {
+            const price = linePrice(line);
+            const packKg = productById.get(line.product_id)?.pack_kg ?? 50;
+            const total = lineTotal(line);
+            return (
+              <div key={line.id} className="flex flex-col gap-1">
+                <div className="flex flex-wrap items-end gap-2">
+                  <div className="flex flex-col gap-1.5">
+                    <Label>{t("formLabels.product")}</Label>
+                    <select
+                      value={line.product_id}
+                      onChange={(e) => updateLine(i, { product_id: e.target.value })}
+                      className="h-10 rounded-md border border-border bg-surface px-3 text-sm"
+                    >
+                      {products.map((p) => (
+                        <option key={p.id} value={p.id}>{p.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <FgQuantityBagsInput
+                    idPrefix={`sale-line-${i}`}
+                    label={`${t("formLabels.bags")} (${t("app.locationSellerWarehouse")}: ${stockByProduct.get(line.product_id) ?? 0})`}
+                    packKg={packKg}
+                    minKg={1}
+                    onBagsChange={(bags) => updateLine(i, { bags })}
+                  />
+                  {lines.length > 1 && (
+                    <Button variant="outline" size="sm" onClick={() => removeLine(i)}>
+                      {t("buttonsAndActions.remove")}
+                    </Button>
+                  )}
+                </div>
+                <p className="text-xs text-foreground/60">
+                  {price
+                    ? t("app.linePriceLabel", {
+                        pricePerBag: Number(price.price_per_bag).toLocaleString(),
+                        pricePerKg: (Number(price.price_per_bag) / packKg).toLocaleString(undefined, { maximumFractionDigits: 2 }),
+                      })
+                    : t("app.noActivePriceLabel")}
+                  {total !== null && ` · ${t("app.lineTotalLabel", { total: total.toLocaleString() })}`}
+                </p>
               </div>
-              <FgQuantityBagsInput
-                idPrefix={`sale-line-${i}`}
-                label={`${t("formLabels.bags")} (${t("app.locationSellerWarehouse")}: ${stockByProduct.get(line.product_id) ?? 0})`}
-                packKg={products.find((p) => p.id === line.product_id)?.pack_kg ?? 50}
-                minKg={1}
-                onBagsChange={(bags) => updateLine(i, { bags })}
-              />
-              {lines.length > 1 && (
-                <Button variant="outline" size="sm" onClick={() => removeLine(i)}>
-                  {t("buttonsAndActions.remove")}
-                </Button>
-              )}
-            </div>
-          ))}
+            );
+          })}
           <Button variant="outline" size="sm" onClick={addLine} className="self-start">
             {t("buttonsAndActions.add")}
           </Button>
+          <p className="text-sm font-medium">{t("app.grandTotalLabel", { total: grandTotal.toLocaleString() })}</p>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -334,12 +390,22 @@ export function NewSaleClient({
         </Button>
       </CardContent>
 
-      <Dialog open={showPartialConfirm} onOpenChange={setShowPartialConfirm}>
+      <Dialog open={showConfirm} onOpenChange={setShowConfirm}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t("app.partialBagConfirmTitle")}</DialogTitle>
+            <DialogTitle>{t("app.confirmBeforeSubmitTitle")}</DialogTitle>
             <DialogDescription asChild>
               <div className="flex flex-col gap-1">
+                {priceChanges.map((c) => (
+                  <p key={c.lineId}>
+                    {t("app.priceChangedLineLabel", {
+                      product: c.productName,
+                      newPrice: c.newPrice.toLocaleString(),
+                      oldPrice: c.oldPrice.toLocaleString(),
+                      total: c.newTotal.toLocaleString(),
+                    })}
+                  </p>
+                ))}
                 {partialBagLines().map((l) => {
                   const packKg = products.find((p) => p.id === l.product_id)?.pack_kg ?? 50;
                   const kg = (l.bags as number) * packKg;
@@ -353,10 +419,10 @@ export function NewSaleClient({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowPartialConfirm(false)} disabled={isPending}>
+            <Button variant="outline" onClick={() => setShowConfirm(false)} disabled={isPending}>
               {t("buttonsAndActions.cancel")}
             </Button>
-            <Button onClick={() => { setShowPartialConfirm(false); doSubmit(); }} disabled={isPending}>
+            <Button onClick={() => { setShowConfirm(false); doSubmit(); }} disabled={isPending}>
               {t("buttonsAndActions.confirm")}
             </Button>
           </DialogFooter>

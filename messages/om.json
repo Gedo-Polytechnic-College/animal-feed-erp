@@ -58,7 +58,8 @@
     "wastage": "Qisaasa'uu",
     "stock": "Kuusaa",
     "customerOrders": "Ajajawwan Maamiltootaa",
-    "newOrder": "Ajaja Haaraa"
+    "newOrder": "Ajaja Haaraa",
+    "priceList": "Tarree Gatii"
   },
   "menuProduction": {
     "productionInventoryDashboard": "Daashboordii Oomishaa fi Kuusaa",
@@ -740,6 +741,13 @@
     "belowMinimumOrderLabel": "Hangi gad aanaa kg {minKg} ta'uu qaba",
     "partialBagConfirmTitle": "Kuntaala Guutuu Hin Taane",
     "partialBagConfirmLabel": "Kuntaala guutuu hin taane: kg {kg} (kuntaala {bags}). Itti fufuu?",
+    "confirmBeforeSubmitTitle": "Mirkaneessaa",
+    "linePriceLabel": "Gatiin: {pricePerBag} / kuntaala ({pricePerKg} / kg)",
+    "noActivePriceLabel": "Oomishaa kanaaf gatiin hanga ammaatti hin murtoofne",
+    "lineTotalLabel": "Waliigala sarara kanaa: {total}",
+    "grandTotalLabel": "Waliigala: {total}",
+    "priceChangedLineLabel": "{product}: amma {newPrice} kuntaalaan (duraan {oldPrice}). Waliigala haaraa: {total}.",
+    "pricePerKgLabel": "Gatii kg tokkoo",
     "daysOutstandingLabel": "Guyyoota Liqiin Hafe",
     "decisionReasonLabel": "Sababa Murtii",
     "deliveryTitle": "Geessuu",

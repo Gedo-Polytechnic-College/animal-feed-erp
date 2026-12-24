@@ -18,10 +18,20 @@ import {
 import { FgQuantityBagsInput } from "@/components/shared/fg-quantity-bags-input";
 import { useToast } from "@/hooks/use-toast";
 import { createCustomerOrder } from "@/lib/customer-orders/actions";
+import { getCurrentActivePrices } from "@/lib/prices/actions";
+import { resolveActivePrice } from "@/lib/prices/resolve-price";
 import { formatQuantityNumber, isWholeBags } from "@/lib/units/quantity";
-import type { Customer, Product } from "@/lib/supabase/types";
+import type { Customer, Product, ActivePrice } from "@/lib/supabase/types";
 
-export function NewOrderClient({ customers, products }: { customers: Customer[]; products: Product[] }) {
+export function NewOrderClient({
+  customers,
+  products,
+  activePrices: initialActivePrices,
+}: {
+  customers: Customer[];
+  products: Product[];
+  activePrices: ActivePrice[];
+}) {
   const t = useTranslations();
   const router = useRouter();
   const { toast } = useToast();
@@ -33,17 +43,37 @@ export function NewOrderClient({ customers, products }: { customers: Customer[];
   const [neededBy, setNeededBy] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [showPartialConfirm, setShowPartialConfirm] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [activePrices, setActivePrices] = useState<ActivePrice[]>(initialActivePrices);
+  const [priceChange, setPriceChange] = useState<{ oldPrice: number; newPrice: number; newTotal: number } | null>(null);
 
   const packKg = products.find((p) => p.id === productId)?.pack_kg ?? 50;
+  const price = resolveActivePrice(productId, customerId || null, activePrices);
+  const total = price && bags !== null ? Number(price.price_per_bag) * bags : null;
 
   function handleSubmit() {
     if (bags === null) return;
-    if (!isWholeBags(bags)) {
-      setShowPartialConfirm(true);
-      return;
-    }
-    doSubmit();
+    startTransition(async () => {
+      const fresh = await getCurrentActivePrices();
+      const oldPrice = resolveActivePrice(productId, customerId || null, activePrices);
+      const newPrice = resolveActivePrice(productId, customerId || null, fresh);
+      const changed = (oldPrice?.price_per_bag ?? null) !== (newPrice?.price_per_bag ?? null);
+      setActivePrices(fresh);
+      setPriceChange(
+        changed
+          ? {
+              oldPrice: Number(oldPrice?.price_per_bag ?? 0),
+              newPrice: Number(newPrice?.price_per_bag ?? 0),
+              newTotal: newPrice ? Number(newPrice.price_per_bag) * bags : 0,
+            }
+          : null,
+      );
+      if (changed || !isWholeBags(bags)) {
+        setShowConfirm(true);
+        return;
+      }
+      doSubmit();
+    });
   }
 
   function doSubmit() {
@@ -95,14 +125,25 @@ export function NewOrderClient({ customers, products }: { customers: Customer[];
             ))}
           </select>
         </div>
-        <FgQuantityBagsInput
-          idPrefix="order"
-          quantityId="order-bags"
-          label={t("formLabels.bags")}
-          packKg={packKg}
-          minKg={1}
-          onBagsChange={setBags}
-        />
+        <div className="flex flex-col gap-1">
+          <FgQuantityBagsInput
+            idPrefix="order"
+            quantityId="order-bags"
+            label={t("formLabels.bags")}
+            packKg={packKg}
+            minKg={1}
+            onBagsChange={setBags}
+          />
+          <p className="text-xs text-foreground/60">
+            {price
+              ? t("app.linePriceLabel", {
+                  pricePerBag: Number(price.price_per_bag).toLocaleString(),
+                  pricePerKg: (Number(price.price_per_bag) / packKg).toLocaleString(undefined, { maximumFractionDigits: 2 }),
+                })
+              : t("app.noActivePriceLabel")}
+            {total !== null && ` · ${t("app.grandTotalLabel", { total: total.toLocaleString() })}`}
+          </p>
+        </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="order-needed-by">{t("formLabels.neededByDate")}</Label>
           <Input id="order-needed-by" type="date" value={neededBy} onChange={(e) => setNeededBy(e.target.value)} />
@@ -119,20 +160,33 @@ export function NewOrderClient({ customers, products }: { customers: Customer[];
         </Button>
       </CardContent>
 
-      <Dialog open={showPartialConfirm} onOpenChange={setShowPartialConfirm}>
+      <Dialog open={showConfirm} onOpenChange={setShowConfirm}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t("app.partialBagConfirmTitle")}</DialogTitle>
-            <DialogDescription>
-              {bags !== null &&
-                t("app.partialBagConfirmLabel", { kg: formatQuantityNumber(bags * packKg), bags: formatQuantityNumber(bags) })}
+            <DialogTitle>{t("app.confirmBeforeSubmitTitle")}</DialogTitle>
+            <DialogDescription asChild>
+              <div className="flex flex-col gap-1">
+                {priceChange && (
+                  <p>
+                    {t("app.priceChangedLineLabel", {
+                      product: products.find((p) => p.id === productId)?.name ?? "—",
+                      newPrice: priceChange.newPrice.toLocaleString(),
+                      oldPrice: priceChange.oldPrice.toLocaleString(),
+                      total: priceChange.newTotal.toLocaleString(),
+                    })}
+                  </p>
+                )}
+                {bags !== null && !isWholeBags(bags) && (
+                  <p>{t("app.partialBagConfirmLabel", { kg: formatQuantityNumber(bags * packKg), bags: formatQuantityNumber(bags) })}</p>
+                )}
+              </div>
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowPartialConfirm(false)} disabled={isPending}>
+            <Button variant="outline" onClick={() => setShowConfirm(false)} disabled={isPending}>
               {t("buttonsAndActions.cancel")}
             </Button>
-            <Button onClick={() => { setShowPartialConfirm(false); doSubmit(); }} disabled={isPending}>
+            <Button onClick={() => { setShowConfirm(false); doSubmit(); }} disabled={isPending}>
               {t("buttonsAndActions.confirm")}
             </Button>
           </DialogFooter>

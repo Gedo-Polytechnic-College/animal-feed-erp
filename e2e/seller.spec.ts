@@ -57,6 +57,13 @@ let currentPassword: string;
 let PRODUCT_ID: string;
 let PRODUCT_NAME: string;
 let CUSTOMER_NAME: string;
+// A second, distinct product (never touched by main-admin.spec.ts's own
+// products[0]-based setup) -- used only by the price-list tests at the
+// end of this file, one of which changes its active price. Keeping that
+// off PRODUCT_ID avoids silently invalidating every other test above
+// that assumes PRODUCT_ID's price stays 100/bag all run.
+let SECOND_PRODUCT_ID: string;
+let SECOND_PRODUCT_NAME: string;
 
 test.describe("Seller", () => {
   // playwright.config.ts sets fullyParallel: true globally, which would
@@ -72,12 +79,14 @@ test.describe("Seller", () => {
       .from("products")
       .select("id, name")
       .order("display_order")
-      .limit(1);
-    if (productsError || !products || products.length === 0) {
-      throw productsError ?? new Error("No products found in the dev DB to run the Seller e2e tests against.");
+      .limit(2);
+    if (productsError || !products || products.length < 2) {
+      throw productsError ?? new Error("Fewer than 2 products found in the dev DB to run the Seller e2e tests against.");
     }
     PRODUCT_ID = products[0].id;
     PRODUCT_NAME = products[0].name;
+    SECOND_PRODUCT_ID = products[1].id;
+    SECOND_PRODUCT_NAME = products[1].name;
 
     // --- Setup, not under test: save_sale (0058) refuses to sell a
     // product with no active standard price ("No active price is set
@@ -123,6 +132,44 @@ test.describe("Seller", () => {
         p_proposal_id: proposalId,
         p_approved: true,
         p_decision_reason: "E2E- setup: approved for automated Seller tests",
+      });
+      await mainAdmin.auth.signOut();
+      if (decideError) throw decideError;
+    }
+
+    // --- Setup, not under test: a standard price for the *second*
+    // product too, used only by the price-list tests at the end of this
+    // file (docs/proposals/seller-price-list.md) -- same idempotent
+    // propose/decide pattern as above, kept on a different product so
+    // the price-changed-dialog test's own price change can't affect any
+    // assertion above that assumes PRODUCT_ID stays at 100/bag.
+    const { data: existingSecondPrice } = await admin
+      .from("active_prices")
+      .select("price_per_bag")
+      .eq("product_id", SECOND_PRODUCT_ID)
+      .is("customer_id", null)
+      .is("superseded_at", null)
+      .maybeSingle();
+
+    if (!existingSecondPrice) {
+      const management = anonClient();
+      await signInAnonAccountRaceSafe(management, "e2e_management", "management", process.env.E2E_MANAGEMENT_PASSWORD!);
+
+      const { data: proposalId, error: proposeError } = await management.rpc("propose_price", {
+        p_product_id: SECOND_PRODUCT_ID,
+        p_price_per_bag: 100,
+        p_reason: "E2E- setup: standard price seeded for the price-list Seller tests",
+      });
+      await management.auth.signOut();
+      if (proposeError || !proposalId) throw proposeError ?? new Error("propose_price did not return a proposal id.");
+
+      const mainAdmin = anonClient();
+      await signInAnonAccountRaceSafe(mainAdmin, "e2e_mainadmin", "mainadmin", process.env.E2E_MAINADMIN_PASSWORD!);
+
+      const { error: decideError } = await mainAdmin.rpc("decide_price_proposal", {
+        p_proposal_id: proposalId,
+        p_approved: true,
+        p_decision_reason: "E2E- setup: approved for the price-list Seller tests",
       });
       await mainAdmin.auth.signOut();
       if (decideError) throw decideError;
@@ -510,5 +557,89 @@ test.describe("Seller", () => {
 
     await expect(page.getByText("E2E- sale entered against the wrong customer")).toBeVisible();
     await expect(page.getByText("Pending")).toBeVisible();
+  });
+
+  // docs/proposals/seller-price-list.md. These three run last and in
+  // this order deliberately: the first two only read state, but the
+  // third changes SECOND_PRODUCT_ID's active price -- kept off
+  // PRODUCT_ID (see the beforeAll comment) so nothing above this point
+  // in the file is affected either way.
+
+  test("Seller: can view the price list (read-only, no propose/decide controls)", async ({ page }) => {
+    currentPassword = await signInHandlingForcedChange(page, "e2e_seller", currentPassword, testPassword("seller"));
+    await page.goto("/prices");
+
+    await expect(page.getByRole("heading", { name: "Selling Prices" })).toBeVisible();
+    // .first(): another file's own setup (main-admin.spec.ts) may have
+    // already added a second, customer-specific active_prices row for
+    // this same product -- this only needs to prove the table rendered
+    // for the Seller, not that there's exactly one row for it.
+    await expect(page.getByRole("cell", { name: PRODUCT_NAME }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Propose price", exact: true })).not.toBeVisible();
+    await expect(page.getByText("Pending price proposals")).not.toBeVisible();
+  });
+
+  test("Seller: sees the live price and running total on New Sale", async ({ page }) => {
+    currentPassword = await signInHandlingForcedChange(page, "e2e_seller", currentPassword, testPassword("seller"));
+    await page.goto("/sales/new");
+
+    await page.locator("#sale-customer").selectOption({ label: CUSTOMER_NAME });
+    await page.locator("select").nth(1).selectOption({ label: PRODUCT_NAME });
+    await page.locator('input[type="number"]').first().fill("2");
+
+    // Seeded standard price is 100/bag (beforeAll) -- 2 bags = 200.
+    // getByText does a case-insensitive substring match by default, and
+    // "Line total: 200" itself contains "total: 200" -- exact: true on
+    // the grand-total check keeps it from also matching that line.
+    await expect(page.getByText(/Price: 100 \/ bag/)).toBeVisible();
+    await expect(page.getByText("Line total: 200")).toBeVisible();
+    await expect(page.getByText("Total: 200", { exact: true })).toBeVisible();
+  });
+
+  test("Seller: price changed between page-load and submit triggers the confirm dialog with the new number", async ({ page }) => {
+    currentPassword = await signInHandlingForcedChange(page, "e2e_seller", currentPassword, testPassword("seller"));
+    await page.goto("/sales/new");
+
+    await page.locator("#sale-customer").selectOption({ label: CUSTOMER_NAME });
+    await page.locator("select").nth(1).selectOption({ label: SECOND_PRODUCT_NAME });
+    await page.locator('input[type="number"]').first().fill("1");
+    await expect(page.getByText(/Price: 100 \/ bag/)).toBeVisible();
+
+    // Change the active price server-side, mid-session -- simulates
+    // Management proposing and Main Admin approving a new price for
+    // this product while the Seller already has New Sale open. Same
+    // real-RPC pattern as the beforeAll setup above.
+    const management = anonClient();
+    await signInAnonAccountRaceSafe(management, "e2e_management", "management", process.env.E2E_MANAGEMENT_PASSWORD!);
+    const { data: proposalId, error: proposeError } = await management.rpc("propose_price", {
+      p_product_id: SECOND_PRODUCT_ID,
+      p_price_per_bag: 120,
+      p_reason: "E2E- setup: price change mid-session for the price-changed-dialog test",
+    });
+    await management.auth.signOut();
+    if (proposeError || !proposalId) throw proposeError ?? new Error("propose_price did not return a proposal id.");
+
+    const mainAdmin = anonClient();
+    await signInAnonAccountRaceSafe(mainAdmin, "e2e_mainadmin", "mainadmin", process.env.E2E_MAINADMIN_PASSWORD!);
+    const { error: decideError } = await mainAdmin.rpc("decide_price_proposal", {
+      p_proposal_id: proposalId,
+      p_approved: true,
+      p_decision_reason: "E2E- setup: approved for the price-changed-dialog test",
+    });
+    await mainAdmin.auth.signOut();
+    if (decideError) throw decideError;
+
+    await page.locator("#sale-gov-receipt").fill(`E2E-${Date.now()}`);
+    await page.getByRole("button", { name: "Submit" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText(`${SECOND_PRODUCT_NAME}: now 120 per bag (was 100). New total: 120.`)).toBeVisible();
+
+    // Cancel -- this is the last test in the file, so leaving
+    // SECOND_PRODUCT_ID's price at 120 (not reverting) is fine; nothing
+    // in this file depends on it staying 100 after this point.
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).not.toBeVisible();
+    await expect(page).toHaveURL(/\/sales\/new$/);
   });
 });

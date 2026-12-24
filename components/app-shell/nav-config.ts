@@ -51,12 +51,18 @@ export interface NavItem {
 export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
   seller: [
     { href: "/dashboard", labelKey: "navigationGeneral.dashboard", icon: LayoutDashboard },
+    { href: "/prices", labelKey: "menuSeller.priceList", icon: Tag },
     { href: "/sales/new", labelKey: "menuSeller.newSale", icon: ShoppingCart },
     { href: "/sales", labelKey: "menuSeller.salesHistory", icon: History },
     { href: "/customers", labelKey: "menuSeller.customers", icon: Users },
     { href: "/customers/debts", labelKey: "menuSeller.customerDebts", icon: Wallet },
     { href: "/stock", labelKey: "menuSeller.stock", icon: Boxes },
     { href: "/transfers/incoming", labelKey: "menuSeller.incomingTransfers", icon: Truck },
+    // Nav audit (2026-12-24): the Seller could create (/orders/new, via
+    // the dashboard button) and cancel (cancel_customer_order already
+    // allows this role) a customer order, but had no page to browse
+    // existing ones to cancel -- /orders/page.tsx's own canCancel
+    // already covers this role, this was only the route guard missing.
     { href: "/orders", labelKey: "menuSeller.customerOrders", icon: ClipboardCheck },
     { href: "/stock-adjustments", labelKey: "menuSeller.stockAdjustments", icon: SlidersHorizontal },
     { href: "/wastage", labelKey: "menuSeller.wastage", icon: Trash2 },
@@ -120,6 +126,14 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/main-management/products", labelKey: "menuMainManagement.products", icon: Package },
     { href: "/orders", labelKey: "menuSeller.customerOrders", icon: ClipboardCheck },
     { href: "/main-management/opening-stock", labelKey: "menuMainManagement.openingStock", icon: Boxes },
+    // Nav audit (2026-12-24): Main Admin already has route access to every
+    // page (line below: "main_admin" short-circuits to true), but had no
+    // *link* to these three read-only stock views, so the owner had no way
+    // to find them without knowing the URL. View-only; reuses each page's
+    // existing nav labelKey from the role that already lists it.
+    { href: "/finished-goods", labelKey: "menuProduction.finishedGoods", icon: Boxes },
+    { href: "/raw-materials/stock", labelKey: "menuProduction.rawMaterialStock", icon: Boxes },
+    { href: "/stock", labelKey: "menuSeller.stock", icon: Boxes },
     { href: "/main-management/purchases", labelKey: "menuMainManagement.purchaseManagement", icon: ClipboardList },
     { href: "/main-management/purchases/joint-approval", labelKey: "menuMainManagement.jointPurchaseApproval", icon: GitPullRequestArrow },
     { href: "/main-management/purchases/payables", labelKey: "app.payablesTitle", icon: Banknote },
@@ -152,9 +166,18 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/raw-materials/stock", labelKey: "menuProduction.rawMaterialStock", icon: Boxes },
     { href: "/finished-goods", labelKey: "menuProduction.finishedGoods", icon: Boxes },
     { href: "/sales", labelKey: "menuSeller.salesHistory", icon: History },
+    // Nav audit (2026-12-24): 0075's customer_orders_select_auditor policy
+    // already grants this role read access to customer orders, matching
+    // every other transactional table it can already view here (sales,
+    // purchases); it had no page to view them. /orders/page.tsx's own
+    // canCreate/canCancel are both false for this role, so it renders
+    // read-only with no write controls, consistent with "read-only
+    // everything" (decision section 17).
+    { href: "/orders", labelKey: "menuSeller.customerOrders", icon: ClipboardCheck },
     { href: "/customers/debts", labelKey: "menuSeller.customerDebts", icon: Wallet },
     { href: "/formulas", labelKey: "menuFormulaManager.formulas", icon: FlaskConical },
     { href: "/formulas/cost-analysis", labelKey: "menuFormulaManager.costAnalysis", icon: Calculator },
+    { href: "/prices", labelKey: "menuSeller.priceList", icon: Tag },
     { href: "/prices/history", labelKey: "menuManagement.priceHistory", icon: History },
     // Phase 6B: Messages (C9) names Users 1-4 and Main Admin only -- the
     // auditor is never a sender or a recipient, and the spec is silent

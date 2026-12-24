@@ -121,6 +121,17 @@ test.describe("Auditor", () => {
     await expect(page.getByRole("link", { name: "New Sale" })).not.toBeVisible();
   });
 
+  // docs/proposals/seller-price-list.md: Auditor also reaches /prices now,
+  // read-only alongside its existing /prices/history.
+  test("auditor can view the price list (read-only, no propose/decide controls)", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/prices");
+
+    await expect(page.getByRole("heading", { name: "Selling Prices" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Propose price", exact: true })).not.toBeVisible();
+    await expect(page.getByText("Pending price proposals")).not.toBeVisible();
+  });
+
   test("auditor has no access to /messages at all", async ({ page }) => {
     await signIn(page);
 
