@@ -19,9 +19,11 @@
 -- clause verbatim) rather than reading pg_proc.proconfig's raw array
 -- directly -- the GUC's own canonical catalog name is the mixed-case
 -- "TimeZone", not "timezone", so a raw-array equality check would have
--- to get that casing exactly right for no real benefit; checking the
--- deparsed definition text for the value is simpler and exactly as
--- precise.
+-- to get that casing exactly right for no real benefit; a plain `like`
+-- inside `ok()` against the deparsed text is simpler and exactly as
+-- precise (pgTAP's own `like()` function needs its pattern argument
+-- explicitly typed to resolve against `unknown`-typed string literals
+-- -- not worth it here).
 --
 -- Item 3: decide_price_proposal must now reject Management outright
 -- (Main Admin decides every price; Management may still propose).
@@ -36,51 +38,43 @@ set local role authenticated;
 
 -- ===== Item 1: each function's own deparsed definition carries the
 -- Addis Ababa timezone override. =====
-select like(
-  pg_get_functiondef('public.validate_transaction_date(date, text, text, text, int)'::regprocedure),
-  '%Africa/Addis_Ababa%',
+select ok(
+  pg_get_functiondef('public.validate_transaction_date(date, text, text, text, int)'::regprocedure) like '%Africa/Addis_Ababa%',
   'validate_transaction_date runs under Africa/Addis_Ababa'
 );
 
-select like(
-  pg_get_functiondef('public.create_customer_order(uuid, uuid, numeric, date, text)'::regprocedure),
-  '%Africa/Addis_Ababa%',
+select ok(
+  pg_get_functiondef('public.create_customer_order(uuid, uuid, numeric, date, text)'::regprocedure) like '%Africa/Addis_Ababa%',
   'create_customer_order runs under Africa/Addis_Ababa'
 );
 
-select like(
-  pg_get_functiondef('public.save_sale(uuid, jsonb, text, date, numeric, text, text, text, text, text, text, date, text, text, text, numeric, text, text, text, text)'::regprocedure),
-  '%Africa/Addis_Ababa%',
+select ok(
+  pg_get_functiondef('public.save_sale(uuid, jsonb, text, date, numeric, text, text, text, text, text, text, date, text, text, text, numeric, text, text, text, text)'::regprocedure) like '%Africa/Addis_Ababa%',
   'save_sale runs under Africa/Addis_Ababa'
 );
 
-select like(
-  pg_get_functiondef('public.save_batch(uuid, date, numeric, jsonb, numeric, boolean, boolean, text, text, numeric, text)'::regprocedure),
-  '%Africa/Addis_Ababa%',
+select ok(
+  pg_get_functiondef('public.save_batch(uuid, date, numeric, jsonb, numeric, boolean, boolean, text, text, numeric, text)'::regprocedure) like '%Africa/Addis_Ababa%',
   'save_batch runs under Africa/Addis_Ababa'
 );
 
-select like(
-  pg_get_functiondef('public.save_purchase_draft(uuid, uuid, uuid, numeric, numeric, text, date, text, numeric, text, text, uuid, text)'::regprocedure),
-  '%Africa/Addis_Ababa%',
+select ok(
+  pg_get_functiondef('public.save_purchase_draft(uuid, uuid, uuid, numeric, numeric, text, date, text, numeric, text, text, uuid, text)'::regprocedure) like '%Africa/Addis_Ababa%',
   'save_purchase_draft runs under Africa/Addis_Ababa'
 );
 
-select like(
-  pg_get_functiondef('public.record_rm_receipt(uuid, numeric, text, text, date, text)'::regprocedure),
-  '%Africa/Addis_Ababa%',
+select ok(
+  pg_get_functiondef('public.record_rm_receipt(uuid, numeric, text, text, date, text)'::regprocedure) like '%Africa/Addis_Ababa%',
   'record_rm_receipt runs under Africa/Addis_Ababa'
 );
 
-select like(
-  pg_get_functiondef('public.request_wastage(text, numeric, text, text, text, uuid, uuid, text, date, text)'::regprocedure),
-  '%Africa/Addis_Ababa%',
+select ok(
+  pg_get_functiondef('public.request_wastage(text, numeric, text, text, text, uuid, uuid, text, date, text)'::regprocedure) like '%Africa/Addis_Ababa%',
   'request_wastage runs under Africa/Addis_Ababa'
 );
 
-select like(
-  pg_get_functiondef('public.send_transfer(jsonb, text, timestamp with time zone, text, text)'::regprocedure),
-  '%Africa/Addis_Ababa%',
+select ok(
+  pg_get_functiondef('public.send_transfer(jsonb, text, timestamp with time zone, text, text)'::regprocedure) like '%Africa/Addis_Ababa%',
   'send_transfer runs under Africa/Addis_Ababa (its own ::date cast of p_dispatch_at runs before delegating)'
 );
 
