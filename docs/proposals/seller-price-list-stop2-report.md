@@ -1,4 +1,4 @@
-# Seller price list: Stop 2 report (CI green, awaiting merge approval)
+# Seller price list: Stop 2 report (merged to main)
 
 Branch: `feat/seller-price-list`. Plan: `docs/proposals/seller-price-list.md`
 (approved, including section 2a's server-side confirmation).
@@ -189,11 +189,12 @@ changed, no RLS or server-action change, no migration. Committed as
   auditor genuinely needs is a product decision, not something the code
   itself settles.
 
-## Not yet done
+## Merge
 
-- Branch not yet merged to `main`.
-- No migration in this branch — the migration-before-merge standing rule
-  (`docs/DEPLOYMENT.md` section 4a) doesn't bind this merge.
+PR #9 merged to `main` (merge commit `7135134`). No migration in this
+branch, so the migration-before-merge standing rule
+(`docs/DEPLOYMENT.md` section 4a) didn't apply to this merge, and there
+is no production step to run for it.
 
 ## Commits on this branch (beyond the merged-in `main` history)
 
