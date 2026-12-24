@@ -1,0 +1,66 @@
+{
+  "id": "01-login",
+  "title": "Login, language, change password, idle sign-out",
+  "scenes": [
+    {
+      "n": 1,
+      "screen": "Sign-in page",
+      "narration": "This is the sign-in page. Everyone uses this same page, with their own username and password.",
+      "durationMs": 6936
+    },
+    {
+      "n": 2,
+      "screen": "EN | AO toggle",
+      "narration": "Select AO to see the app in Afaan Oromoo. Select EN to switch back to English.",
+      "durationMs": 6360
+    },
+    {
+      "n": 3,
+      "screen": "Sign-in page, fields filled",
+      "narration": "Type your username or email, then your password. Then select Sign in.",
+      "durationMs": 5688
+    },
+    {
+      "n": 4,
+      "screen": "Password page, shown automatically",
+      "narration": "The very first time you sign in, the app asks you to set your own password.",
+      "durationMs": 4968
+    },
+    {
+      "n": 5,
+      "screen": "Password page, new password typed twice",
+      "narration": "Type a new password, then type it again to confirm. Select Save.",
+      "durationMs": 5688
+    },
+    {
+      "n": 6,
+      "screen": "Dashboard",
+      "narration": "You are now on your Dashboard. Every role has its own Dashboard, with its own menu on the side.",
+      "durationMs": 7032
+    },
+    {
+      "n": 7,
+      "screen": "Profile & Language page, Password tab",
+      "narration": "To change your password again later, open Profile and Language, then select the Password tab.",
+      "durationMs": 6288
+    },
+    {
+      "n": 8,
+      "screen": "Password tab, form filled",
+      "narration": "Type your current password, then your new password twice. Select Change password.",
+      "durationMs": 6288
+    },
+    {
+      "n": 9,
+      "screen": "Session Expired dialog",
+      "narration": "If you leave the app alone for too long, it signs you out and shows this message, to keep your account safe.",
+      "durationMs": 6624
+    },
+    {
+      "n": 10,
+      "screen": "Session Expired dialog, Sign in again",
+      "narration": "Select Sign in again, and you will return to the same page you were on.",
+      "durationMs": 4632
+    }
+  ]
+}
