@@ -1,55 +1,25 @@
 # Tutorial videos — status (2026-12-24)
 
-Branch: `feat/tutorial-videos`. Not merged yet. This is a checkpoint
-per the 3-CI-run stop condition set during this session, after the
-`record-tutorial-videos` job failed three times in a row with fixes
-applied in between each attempt. Two further single-run checkpoints
-followed (each explicitly authorized, one fix, one CI run, then stop
-and report): the first verified the `pulletFeed` fix and found the
-scene-8 tab-name bug below; the second (this one, run `51511199301`)
-fixed that bug, got **06 all the way to a full pass for the first
-time**, and reached `07-forgot-password` for the first time too — where
-it hit a new, different, now fully root-caused bug (below). Per the
-same "stop and report" instruction, work has stopped again pending
-further go-ahead.
+Branch: `feat/tutorial-videos`. Not merged yet.
 
-## Working right now
+**All 8 videos now record, render and upload successfully, start to
+finish, for the first time this session** — confirmed by CI run
+`51516025120` (the one further run explicitly authorized after
+`fbfe89e`'s checkpoint, applying the one-line redirect-allow-list fix
+below). `migration-replay` and `e2e` passed too, same as every attempt
+this session.
 
-Videos 01-06 all recorded and rendered successfully: 01-05 together in
-run `51459779162`, **06-main-admin newly passing** in run
-`51511199301` (first time ever). `01-login`, `02-production`,
-`03-seller`, `04-formula`, `05-management`, `06-main-admin`. The `.mp4`
-files are in `.local/tutorials/en/` (not committed — build output, like
-the rest of `.local/`).
+## Working right now — all 8
 
-`migration-replay` and `e2e` have passed on every single attempt this
-session; only the 8-video recording job has been unstable, and each
-failure was a different, genuine bug in how the recording scripts
-drive the real app or seed its demo data — not test flakiness. Each
-one is described below for the record.
+`01-login`, `02-production`, `03-seller`, `04-formula`,
+`05-management`, `06-main-admin`, `07-forgot-password`, `08-auditor`.
+The `.mp4` files are in `.local/tutorials/en/` (not committed — build
+output, like the rest of `.local/`).
 
-## 06-main-admin — now fully fixed and verified
+## 07-forgot-password — fixed and verified
 
-Took three issues to get this one fully working, each found by an
-actual CI failure, never guessed:
-
-1. `description_key = 'broilerFeed'` returned no row — migration
-   `0154_products_pullet_and_broiler_grower.sql` had renamed that
-   product to `pulletFeed`. Fixed (commit `5c9b643`) by using
-   `pulletFeed` instead.
-2. Scene 8 waited for a tab named exactly `"Completed"`, but Purchase
-   Management's real tabs are `"In Progress (N)"` / `"Completed (N)"`
-   — the count is part of the accessible name. Fixed (commit
-   `39f0a3c`) by matching `/^completed/i` instead of an exact literal.
-3. **CI run `51511199301` confirms both fixes: 06-main-admin recorded
-   and rendered successfully, start to finish, for the first time this
-   session.** `.local/tutorials/en/06-main-admin.mp4` is ready for
-   review.
-
-## 07-forgot-password — reached for the first time, new bug found and root-caused
-
-With 06 now passing, the pipeline reached `07-forgot-password.ts` for
-the first time ever in this session. It failed immediately in scene 4:
+Reached for the first time in run `51511199301` (once 06 started
+passing), where it failed immediately in scene 4:
 
 ```
 page.goto: net::ERR_CONNECTION_REFUSED at
@@ -61,28 +31,21 @@ Root cause, confirmed by reading the actual code path, not guessed:
 process.env.NEXT_PUBLIC_SITE_URL` (`http://localhost:3200` in this CI
 job) to `supabase.auth.resetPasswordForEmail`. Supabase's local Auth
 (GoTrue) only honors a `redirectTo` that's on its allow-list —
-`supabase/config.jsonc`'s `additional_redirect_urls`, currently
+`supabase/config.jsonc`'s `additional_redirect_urls`, which had
 `["https://127.0.0.1:3000", "http://localhost:3100"]` (3100 is e2e's
-own port; that test suite's recovery-link test already relies on it
-being listed). **Port 3200 — the tutorial-recording job's port — was
-never added to that list**, so GoTrue silently rejects the requested
-redirect and falls back to its default `site_url`,
-`http://127.0.0.1:3000` — a port nothing listens on in this job, hence
-`ERR_CONNECTION_REFUSED`.
+own port) but never 3200 — the tutorial-recording job's port. GoTrue
+silently rejected the requested redirect and fell back to its default
+`site_url`, `http://127.0.0.1:3000` — a port nothing listens on in
+this job, hence `ERR_CONNECTION_REFUSED`.
 
-This is a one-line fix (add `"http://localhost:3200"` to
-`additional_redirect_urls`), **not yet applied** — per your
-instruction, stopping here to report rather than spending a further CI
-run on it without asking first.
+**Fixed** (commit `ab6be0f`) by adding `"http://localhost:3200"` to
+`additional_redirect_urls`. **Verified** by run `51516025120`:
+07-forgot-password now records and renders cleanly.
 
-## Not yet reached at all: 08-auditor
+## 08-auditor — reached and passing for the first time
 
-07 still fails before reaching it. `08-auditor.ts` has still never
-executed against the real app. It passes `tsc`/`eslint` and was
-written against directly-read component source (same discipline as
-everything else in this pipeline), but that's weaker evidence than
-videos 01-06 have, which is why it's listed separately here rather
-than folded into "working."
+With 07 fixed, the pipeline reached `08-auditor.ts` for the first time
+ever and it passed outright — no new bug found there this session.
 
 ## Every real bug found and fixed this session
 
@@ -121,16 +84,21 @@ screenshot, or debug dump) rather than guessed:
 8. **Toast aria-live echo** — a toast's visible text and its
    screen-reader announcement both matched the same text locator,
    a strict-mode violation. Scoped with `.first()`.
-9. **Renamed product** — see "06-main-admin" above.
+9. **Renamed product** — `description_key = 'broilerFeed'` returned no
+   row; migration `0154` had renamed it to `pulletFeed`. Fixed by using
+   the new key.
 10. **Tab label includes a count** — `06-main-admin.ts` scene 8 looked
     for a tab named exactly `"Completed"`, but Purchase Management's
-    tabs are `"In Progress (N)"` / `"Completed (N)"`. Fixed.
-11. **Tutorial-recording port missing from the auth redirect allow-list**
-    — see "07-forgot-password" above. Root-caused; fix not yet applied.
+    tabs are `"In Progress (N)"` / `"Completed (N)"`. Fixed by matching
+    `/^completed/i`.
+11. **Tutorial-recording port missing from the auth redirect
+    allow-list** — see "07-forgot-password" above. Fixed and verified.
 
 ## Next step
 
-Add `"http://localhost:3200"` to `supabase/config.jsonc`'s
-`additional_redirect_urls`, then re-run `db-and-e2e-checks.yml` with
-`record_tutorials=true` on this branch to verify it and, for the first
-time, reach `08-auditor`. Needs the go-ahead to spend another CI run.
+All 8 videos pass. This branch is ready for review/merge whenever you
+say so — no further CI run needed on this item unless something about
+the merge itself requires one. The 03-seller tutorial's scenes/
+narration still need updating once partial bags ships (whichever of
+`feat/tutorial-videos` / `feat/partial-bags` merges second, per your
+instruction) to drop the whole-bag-quick-pick demo it currently shows.
