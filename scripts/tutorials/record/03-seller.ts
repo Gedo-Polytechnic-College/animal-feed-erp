@@ -1,7 +1,8 @@
 /**
  * Records 03-seller.mp4's raw footage: confirm a transfer receipt, a
- * new sale paid with kilograms rounded to a whole bag, cash vs. credit,
- * and receiving a debt payment.
+ * new sale with a partial bag (kilograms that don't land on a whole
+ * bag, confirmed before saving -- docs/proposals/partial-bags.md),
+ * cash vs. credit, and receiving a debt payment.
  *
  * Needs seed-demo-data.ts to have already run against the same stack
  * (the in-transit transfer from 02-production, seller-warehouse stock,
@@ -12,7 +13,7 @@
  * Run: npx tsx scripts/tutorials/record/03-seller.ts
  */
 import { recordVideo, signInThroughUI, navTo } from "./record-session";
-import { clickWithCursor, typeWithCursor } from "./cursor";
+import { clickWithCursor, hoverWithCursor, typeWithCursor } from "./cursor";
 import { DEMO_PASSWORD } from "../demo-password";
 
 const BASE_URL = process.env.TUTORIAL_BASE_URL ?? "http://localhost:3200";
@@ -60,11 +61,13 @@ recordVideo("03-seller", "en", async ({ page, admin, scene }) => {
 
   await scene(6, async () => {
     await page.locator("#sale-line-0-quantity").fill("537");
-    await page.getByText(/not a whole number of bags/i).first().waitFor({ state: "visible" });
+    // Partial bags are allowed (docs/proposals/partial-bags.md) -- the
+    // quantity resolves immediately, no blocking message.
+    await page.getByText("537 kg (= 10.74 bags)").waitFor({ state: "visible" });
   });
 
   await scene(7, async () => {
-    await clickWithCursor(page, page.getByRole("button", { name: /bags \(/i }).first());
+    await hoverWithCursor(page, page.getByText("537 kg (= 10.74 bags)"));
   });
 
   await scene(8, async () => {
@@ -77,6 +80,9 @@ recordVideo("03-seller", "en", async ({ page, admin, scene }) => {
 
   await scene(10, async () => {
     await clickWithCursor(page, page.getByRole("button", { name: /^submit$/i }));
+    // 10.74 bags isn't whole, so a confirm dialog appears first.
+    const dialog = page.getByRole("dialog");
+    await clickWithCursor(page, dialog.getByRole("button", { name: /^confirm$/i }));
     await page.waitForURL(/\/sales\/[0-9a-f-]+$/);
   });
 
