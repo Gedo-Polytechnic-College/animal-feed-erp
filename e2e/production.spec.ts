@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { submitSignIn, signInHandlingForcedChange, signInAnonAccountRaceSafe, testPassword } from "./helpers";
+import { getAddisTodayIsoDate } from "@/lib/i18n/format-date";
 
 try {
   process.loadEnvFile(".env.local");
@@ -106,7 +107,7 @@ async function ensureTodaysWorkerPresent() {
     workerId = created.id;
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getAddisTodayIsoDate();
   const { error: attendanceError } = await db
     .from("worker_attendance")
     .upsert({ attendance_date: today, worker_id: workerId }, { onConflict: "attendance_date,worker_id" });

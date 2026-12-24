@@ -1,14 +1,19 @@
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { getAddisTodayIsoDate } from "@/lib/i18n/format-date";
 import { AttendanceClient } from "./attendance-client";
 import type { ProductionWorkerName } from "@/lib/supabase/types";
 
 /** Phase 4.2 item 4: Production picks the salaried workers present
- * today, once; every batch that day uses this list automatically. */
+ * today, once; every batch that day uses this list automatically.
+ * Retest 2026-12-24: must agree with production/batches/new/page.tsx's
+ * own "today" (also Addis Ababa) -- otherwise, during 21:00-23:59 UTC,
+ * attendance recorded for "today" here would be invisible to that
+ * page's worker list for the rest of the Addis Ababa day. */
 export default async function AttendancePage() {
   const t = await getTranslations();
   const supabase = await createClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getAddisTodayIsoDate();
   const { data: auth } = await supabase.auth.getUser();
   const { data: profile } = auth.user
     ? await supabase.from("profiles").select("role").eq("id", auth.user.id).single()
