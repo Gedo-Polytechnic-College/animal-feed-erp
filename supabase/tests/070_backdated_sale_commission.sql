@@ -31,6 +31,15 @@ select set_config('test.proposal1', (select public.propose_price(current_setting
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
 select public.decide_price_proposal(current_setting('test.proposal1')::uuid, true);
 
+-- A delta, not an absolute total: against a real, already-populated
+-- database (DEV, not just CI's fresh stack) this Seller's ledger can
+-- already carry commission from unrelated prior activity.
+select set_config(
+  'test.seller_owed_before',
+  coalesce((select owed from public.commission_owed where beneficiary_type = 'profile' and beneficiary_id = current_setting('test.seller_id')::uuid), 0)::text,
+  false
+);
+
 -- The Seller backdates a sale 5 days into the paper backlog.
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.seller_id'), 'role', 'authenticated')::text, true);
 select set_config(
@@ -62,7 +71,8 @@ select is(
   current_setting('test.seller_id')::uuid, 'a backdated sale still attributed commission to the seller who actually recorded it'
 );
 select is(
-  (select owed from public.commission_owed where beneficiary_type = 'profile' and beneficiary_id = current_setting('test.seller_id')::uuid),
+  (select owed from public.commission_owed where beneficiary_type = 'profile' and beneficiary_id = current_setting('test.seller_id')::uuid) -
+  current_setting('test.seller_owed_before')::numeric,
   (4 * 25)::numeric, 'the Seller''s commission ledger accrued correctly for the backdated sale (4 bags * 25)'
 );
 select is(
