@@ -109,6 +109,86 @@ Branch: `feat/seller-price-list`. Plan: `docs/proposals/seller-price-list.md`
 
 `tsc --noEmit`, `eslint .`, `npm run check:i18n`, `vitest run` (321/321).
 
+## Nav audit (2026-12-24)
+
+Triggered by the Main Admin's own report that the owner couldn't find any
+stock page from the menu. Method: enumerated every real route in the app
+(73 `page.tsx` files under `app/(app)`) and cross-referenced it against
+each of the 6 roles' `ROLE_NAV_ITEMS` / `EXTRA_STATIC_PATHS` /
+`UUID_CHILD_ROUTES` / `UNIVERSAL_PATHS` (`components/app-shell/
+nav-config.ts`, the same source the app itself uses for both the menu and
+the route guard, `canAccessPath`) to find pages a role can reach but has
+no link to; separately, every `requireRole([...])` allow-list across
+`lib/*/actions.ts` was pulled and checked against each allowed role's own
+nav, to find a server action a role may call with no UI path that leads
+to it.
+
+**The exact URL of the raw-material stock page: `/raw-materials/stock`.**
+
+### Fixed (3 commits → 1, see below)
+
+1. **Main Admin** had route access to Finished Goods, Raw-Material Stock
+   and the Seller's Store Stock (`canAccessPath`'s `main_admin` branch
+   returns `true` unconditionally — spec 3.2, "may act in any role") but
+   no sidebar *link* to any of them, so the owner had no way to find them
+   without already knowing the URL. Added all three to Main Admin's
+   `ROLE_NAV_ITEMS`, reusing each page's existing labelKey verbatim
+   (`menuProduction.finishedGoods`, `menuProduction.rawMaterialStock`,
+   `menuSeller.stock`) — no new i18n.
+2. **Seller** can create a customer order (`/orders/new`, reached from
+   its own dashboard tile) and cancel one (`cancel_customer_order`'s
+   `requireRole` already allows `seller`; RLS's `customer_orders_select`
+   already allows it too — `0067`), but had no page to browse existing
+   orders to find one to cancel. `/orders/page.tsx`'s own `canCancel`
+   already covers this role; only the route guard was missing it. Added
+   `/orders` to Seller's `ROLE_NAV_ITEMS` (reusing
+   `menuSeller.customerOrders`, the same label/icon Production and
+   Management already use for this href).
+3. **Auditor** already has RLS read access to `customer_orders`
+   (`customer_orders_select_auditor`, `0075`) — the same way it already
+   reads Sales and Purchases — but no nav path to view them.
+   `/orders/page.tsx`'s `canCreate`/`canCancel` are both `false` for this
+   role, so it renders read-only with no write control, consistent with
+   the Auditor's "read-only everything" design (decision section 17).
+   Added `/orders` to Auditor's `ROLE_NAV_ITEMS` (same label/icon).
+
+All three are nav-visibility fixes only — no `canAccessPath` logic
+changed, no RLS or server-action change, no migration. Committed as
+`a00cc02` (this branch), CI re-run after pushing.
+
+### Noticed, not fixed — listed for a product call
+
+- **Main Admin's own menu is a curated subset, not a mirror of
+  `canAccessPath`.** Main Admin can already reach every other role's
+  operational page by typing the URL (customers, formulas, ingredients,
+  production batches, raw-material receipts, transfers, stock
+  adjustments, wastage, sales, purchases, `/prices` [it has its own
+  richer `/main-management/prices` instead], `/prices/history`,
+  `/audit-log` [superseded by its own `/main-management/audit`],
+  `/reports` [superseded by its own `/main-management/reports`],
+  `/suppliers`) without a sidebar entry — by design, matching how its own
+  menu is built around Main-Admin-specific duties (finance, approvals,
+  settings) rather than duplicating every other role's day-to-day
+  screen. One candidate looked similar in kind to the 3 just added:
+  `/suppliers` (a plain view, same shape as the stock pages) — left out
+  because the user named exactly 3 pages and adding more on our own
+  judgment risks cluttering a menu that's deliberately kept short; flagged
+  here for a decision instead.
+- **The Auditor's menu is also a curated subset of what `0075`'s RLS
+  grants it**, not a 1:1 mirror of every readable table. It already reads
+  far more tables than it has pages for — e.g. `batches`/`batch_lines`/
+  `batch_workers` (no `/production/batches` link), `transfers`/
+  `transfer_lines`/`transfer_cases` (no `/transfers` link),
+  `stock_adjustments` (no `/stock-adjustments` link), `worker_attendance`
+  (no `/production/attendance` link), `workers`/`worker_pay` (no
+  `/main-management/workers` link — this one holds salary data, so
+  omitting it may well be deliberate). `/orders` was fixed above because
+  an equivalent page already exists and the same table is already
+  surfaced for two sibling transactional tables (Sales, Purchases); the
+  rest are listed here rather than fixed, since judging which of them an
+  auditor genuinely needs is a product decision, not something the code
+  itself settles.
+
 ## Not yet done
 
 - Branch not yet merged to `main`.
@@ -121,3 +201,5 @@ Branch: `feat/seller-price-list`. Plan: `docs/proposals/seller-price-list.md`
 - `e87539a` feat: seller-visible price list, live sale/order totals, price-change confirm
 - `a26ed7f` fix(e2e): price-list row lookup tolerates a second same-name row
 - `021391d` fix(e2e): grand-total check needs exact:true against the line-total text
+- `9ad9dbc` docs(proposals): seller-price-list Stop 2 report
+- `a00cc02` fix(nav): add Main Admin stock-visibility links and seller/auditor orders access
