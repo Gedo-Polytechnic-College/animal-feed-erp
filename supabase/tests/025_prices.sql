@@ -5,7 +5,7 @@
 -- price (and every other customer) untouched; rejection creates no
 -- active price.
 begin;
-select plan(15);
+select plan(19);
 
 insert into public.customers (name) values ('Price test fixture customer A'), ('Price test fixture customer B');
 select set_config('test.customer_a', (select id::text from public.customers where name = 'Price test fixture customer A'), false);
@@ -13,8 +13,38 @@ select set_config('test.customer_b', (select id::text from public.customers wher
 select set_config('test.product_id', (select id::text from public.products where name = 'Lukkuu Jalqabdootaa'), false);
 select set_config('test.management_id', (select id::text from pg_temp.real_profiles where role = 'management'), false);
 select set_config('test.main_admin_id', (select id::text from pg_temp.real_profiles where role = 'main_admin'), false);
+select set_config('test.seller_id', (select id::text from pg_temp.real_profiles where role = 'seller'), false);
+select set_config('test.auditor_id', (select id::text from pg_temp.real_profiles where role = 'auditor'), false);
 
 set local role authenticated;
+
+-- docs/proposals/seller-price-list.md: the Seller and Auditor can see
+-- active prices once that plan ships, but neither may ever propose or
+-- decide one -- both RPCs already have this role check (0080), proven
+-- here server-side rather than assumed from the hidden UI.
+select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.seller_id'), 'role', 'authenticated')::text, true);
+select throws_ok(
+  format($fmt$ select public.propose_price(%L::uuid, 500, 'Seller should not be able to propose a price') $fmt$, current_setting('test.product_id')),
+  null, 'Only Management or Main Management may propose a price',
+  'Seller cannot propose a price'
+);
+select throws_ok(
+  $fmt$ select public.decide_price_proposal(gen_random_uuid(), true) $fmt$,
+  null, 'Only Management or Main Management may decide a price proposal',
+  'Seller cannot decide a price proposal'
+);
+
+select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.auditor_id'), 'role', 'authenticated')::text, true);
+select throws_ok(
+  format($fmt$ select public.propose_price(%L::uuid, 500, 'Auditor should not be able to propose a price') $fmt$, current_setting('test.product_id')),
+  null, 'Only Management or Main Management may propose a price',
+  'Auditor cannot propose a price'
+);
+select throws_ok(
+  $fmt$ select public.decide_price_proposal(gen_random_uuid(), true) $fmt$,
+  null, 'Only Management or Main Management may decide a price proposal',
+  'Auditor cannot decide a price proposal'
+);
 
 -- Management proposes a standard price.
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.management_id'), 'role', 'authenticated')::text, true);
