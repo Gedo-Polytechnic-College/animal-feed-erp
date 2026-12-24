@@ -51,6 +51,7 @@ export interface NavItem {
 export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
   seller: [
     { href: "/dashboard", labelKey: "navigationGeneral.dashboard", icon: LayoutDashboard },
+    { href: "/prices", labelKey: "menuSeller.priceList", icon: Tag },
     { href: "/sales/new", labelKey: "menuSeller.newSale", icon: ShoppingCart },
     { href: "/sales", labelKey: "menuSeller.salesHistory", icon: History },
     { href: "/customers", labelKey: "menuSeller.customers", icon: Users },
@@ -155,6 +156,7 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/customers/debts", labelKey: "menuSeller.customerDebts", icon: Wallet },
     { href: "/formulas", labelKey: "menuFormulaManager.formulas", icon: FlaskConical },
     { href: "/formulas/cost-analysis", labelKey: "menuFormulaManager.costAnalysis", icon: Calculator },
+    { href: "/prices", labelKey: "menuSeller.priceList", icon: Tag },
     { href: "/prices/history", labelKey: "menuManagement.priceHistory", icon: History },
     // Phase 6B: Messages (C9) names Users 1-4 and Main Admin only -- the
     // auditor is never a sender or a recipient, and the spec is silent

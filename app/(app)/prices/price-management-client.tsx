@@ -48,55 +48,57 @@ export function PriceManagementClient({
         </div>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">{t("app.pendingPriceProposalsTitle")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {proposals.length === 0 ? (
-            <EmptyState title={t("app.noPendingPriceProposals")} />
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("formLabels.product")}</TableHead>
-                  <TableHead>{t("app.standardOrCustomerLabel")}</TableHead>
-                  <TableHead>{t("menuManagement.sellingPrices")}</TableHead>
-                  <TableHead>{t("formLabels.reason")}</TableHead>
-                  {canDecide && <TableHead />}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {proposals.map((p) => {
-                  const isOwn = p.proposed_by === currentUserId;
-                  return (
-                    <TableRow key={p.id}>
-                      <TableCell className="font-medium">{productById.get(p.product_id)?.name ?? "—"}</TableCell>
-                      <TableCell>
-                        {p.customer_id ? customerById.get(p.customer_id)?.name ?? "—" : t("app.standardPriceOptionLabel")}
-                      </TableCell>
-                      <TableCell>{Number(p.price_per_bag).toLocaleString()}</TableCell>
-                      <TableCell>{p.reason}</TableCell>
-                      {canDecide && (
+      {(canPropose || canDecide) && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm">{t("app.pendingPriceProposalsTitle")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {proposals.length === 0 ? (
+              <EmptyState title={t("app.noPendingPriceProposals")} />
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("formLabels.product")}</TableHead>
+                    <TableHead>{t("app.standardOrCustomerLabel")}</TableHead>
+                    <TableHead>{t("menuManagement.sellingPrices")}</TableHead>
+                    <TableHead>{t("formLabels.reason")}</TableHead>
+                    {canDecide && <TableHead />}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {proposals.map((p) => {
+                    const isOwn = p.proposed_by === currentUserId;
+                    return (
+                      <TableRow key={p.id}>
+                        <TableCell className="font-medium">{productById.get(p.product_id)?.name ?? "—"}</TableCell>
                         <TableCell>
-                          <div className="flex gap-2">
-                            <Button size="sm" onClick={() => setDecision({ proposal: p, approved: true })}>
-                              {isOwn ? t("app.adminOverrideLabel") : t("buttonsAndActions.approve")}
-                            </Button>
-                            <Button size="sm" variant="outline" onClick={() => setDecision({ proposal: p, approved: false })}>
-                              {t("buttonsAndActions.reject")}
-                            </Button>
-                          </div>
+                          {p.customer_id ? customerById.get(p.customer_id)?.name ?? "—" : t("app.standardPriceOptionLabel")}
                         </TableCell>
-                      )}
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+                        <TableCell>{Number(p.price_per_bag).toLocaleString()}</TableCell>
+                        <TableCell>{p.reason}</TableCell>
+                        {canDecide && (
+                          <TableCell>
+                            <div className="flex gap-2">
+                              <Button size="sm" onClick={() => setDecision({ proposal: p, approved: true })}>
+                                {isOwn ? t("app.adminOverrideLabel") : t("buttonsAndActions.approve")}
+                              </Button>
+                              <Button size="sm" variant="outline" onClick={() => setDecision({ proposal: p, approved: false })}>
+                                {t("buttonsAndActions.reject")}
+                              </Button>
+                            </div>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
@@ -112,38 +114,47 @@ export function PriceManagementClient({
                   <TableHead>{t("formLabels.product")}</TableHead>
                   <TableHead>{t("app.standardOrCustomerLabel")}</TableHead>
                   <TableHead>{t("menuManagement.sellingPrices")}</TableHead>
+                  <TableHead>{t("app.pricePerKgLabel")}</TableHead>
                   <TableHead>{t("formLabels.date")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {activePrices.map((ap) => (
-                  <TableRow key={ap.id}>
-                    <TableCell className="font-medium">{productById.get(ap.product_id)?.name ?? "—"}</TableCell>
-                    <TableCell>
-                      {ap.customer_id ? (
-                        <Badge status="neutral">{customerById.get(ap.customer_id)?.name ?? "—"}</Badge>
-                      ) : (
-                        t("app.standardPriceOptionLabel")
-                      )}
-                    </TableCell>
-                    <TableCell>{Number(ap.price_per_bag).toLocaleString()}</TableCell>
-                    <TableCell>{formatDate(ap.effective_from, locale)}</TableCell>
-                  </TableRow>
-                ))}
+                {activePrices.map((ap) => {
+                  const packKg = productById.get(ap.product_id)?.pack_kg;
+                  return (
+                    <TableRow key={ap.id}>
+                      <TableCell className="font-medium">{productById.get(ap.product_id)?.name ?? "—"}</TableCell>
+                      <TableCell>
+                        {ap.customer_id ? (
+                          <Badge status="neutral">{customerById.get(ap.customer_id)?.name ?? "—"}</Badge>
+                        ) : (
+                          t("app.standardPriceOptionLabel")
+                        )}
+                      </TableCell>
+                      <TableCell>{Number(ap.price_per_bag).toLocaleString()}</TableCell>
+                      <TableCell>{packKg ? (Number(ap.price_per_bag) / packKg).toLocaleString(undefined, { maximumFractionDigits: 2 }) : "—"}</TableCell>
+                      <TableCell>{formatDate(ap.effective_from, locale)}</TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           )}
         </CardContent>
       </Card>
 
-      <ProposePriceDialog open={proposeOpen} onOpenChange={setProposeOpen} products={products} customers={customers} />
-      <DecidePriceDialog
-        proposal={decision?.proposal ?? null}
-        approved={decision?.approved ?? true}
-        isOwnProposal={decision ? decision.proposal.proposed_by === currentUserId : false}
-        open={decision !== null}
-        onOpenChange={(open) => !open && setDecision(null)}
-      />
+      {canPropose && (
+        <ProposePriceDialog open={proposeOpen} onOpenChange={setProposeOpen} products={products} customers={customers} />
+      )}
+      {canDecide && (
+        <DecidePriceDialog
+          proposal={decision?.proposal ?? null}
+          approved={decision?.approved ?? true}
+          isOwnProposal={decision ? decision.proposal.proposed_by === currentUserId : false}
+          open={decision !== null}
+          onOpenChange={(open) => !open && setDecision(null)}
+        />
+      )}
     </div>
   );
 }

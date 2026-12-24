@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { NewSaleClient } from "./new-sale-client";
-import type { Customer, Product, FgStockSummary } from "@/lib/supabase/types";
+import type { Customer, Product, FgStockSummary, ActivePrice } from "@/lib/supabase/types";
 
 export default async function NewSalePage() {
   const supabase = await createClient();
@@ -15,10 +15,11 @@ export default async function NewSalePage() {
     : { data: null };
   if (profile?.role === "auditor") redirect("/access-denied");
 
-  const [{ data: customers }, { data: products }, { data: stock }] = await Promise.all([
+  const [{ data: customers }, { data: products }, { data: stock }, { data: activePrices }] = await Promise.all([
     supabase.from("customers").select("*").eq("active", true).order("name"),
     supabase.from("products").select("*").order("display_order"),
     supabase.from("fg_stock_summary").select("*"),
+    supabase.from("active_prices").select("*").is("superseded_at", null),
   ]);
 
   return (
@@ -26,6 +27,7 @@ export default async function NewSalePage() {
       customers={(customers ?? []) as Customer[]}
       products={(products ?? []) as Product[]}
       stock={(stock ?? []) as FgStockSummary[]}
+      activePrices={(activePrices ?? []) as ActivePrice[]}
     />
   );
 }

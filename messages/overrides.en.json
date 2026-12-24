@@ -281,6 +281,13 @@
     "belowMinimumOrderLabel": "Minimum order is {minKg} kg",
     "partialBagConfirmTitle": "Partial bag",
     "partialBagConfirmLabel": "Partial bag: {kg} kg ({bags} bags). Continue?",
+    "confirmBeforeSubmitTitle": "Please confirm",
+    "linePriceLabel": "Price: {pricePerBag} / bag ({pricePerKg} / kg)",
+    "noActivePriceLabel": "No price set for this product yet",
+    "lineTotalLabel": "Line total: {total}",
+    "grandTotalLabel": "Total: {total}",
+    "priceChangedLineLabel": "{product}: now {newPrice} per bag (was {oldPrice}). New total: {total}.",
+    "pricePerKgLabel": "Price per kg",
     "daysOutstandingLabel": "Days outstanding",
     "decisionReasonLabel": "Decision reason",
     "deliveryTitle": "Delivery",
@@ -625,7 +632,8 @@
     "wastage": "Wastage",
     "stock": "Stock",
     "customerOrders": "Customer Orders",
-    "newOrder": "New Order"
+    "newOrder": "New Order",
+    "priceList": "Price List"
   },
   "menuMainManagement": {
     "openingStock": "Opening Stock",
