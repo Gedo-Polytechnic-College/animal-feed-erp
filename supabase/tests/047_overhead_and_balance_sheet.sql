@@ -31,6 +31,10 @@ insert into public.customers (name) values ('5B-2 overhead test fixture customer
 select set_config('test.customer_id', (select id::text from public.customers where name = '5B-2 overhead test fixture customer'), false);
 
 set local role authenticated;
+-- This fixture's whole point is a business date deliberately outside
+-- any real range (see the file header) -- opts out of 0158's real/live
+-- date rule for that reason alone, not because it is exempt from it.
+select set_config('test.skip_date_validation', 'true', true);
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
 
 -- Commission rates at 0 for this fixture: the worked example is about

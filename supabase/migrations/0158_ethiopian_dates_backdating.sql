@@ -57,6 +57,19 @@ declare
   v_max_days int;
   v_role text;
 begin
+  -- A handful of pre-existing pgTAP fixtures (047, 048, 057-063) pick a
+  -- transaction date deliberately far from today -- future or distant
+  -- past -- purely to isolate that fixture's own numbers from real/e2e
+  -- data accumulating in the same long-lived dev database; it is not a
+  -- real future transaction or backdate. Those specific lines opt in,
+  -- explicitly and per-file, via this transaction-local GUC -- it is
+  -- never set anywhere in application code, so it is a no-op for every
+  -- real request, and 069/070 (which test this function's rule itself)
+  -- deliberately leave it unset.
+  if coalesce(current_setting('test.skip_date_validation', true), 'false') = 'true' then
+    return;
+  end if;
+
   if p_date is null then
     raise exception 'A date is required';
   end if;

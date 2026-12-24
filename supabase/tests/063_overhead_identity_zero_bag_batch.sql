@@ -19,6 +19,10 @@ select set_config('test.production_id', (select id::text from pg_temp.real_profi
 select set_config('test.formula_id_role', (select id::text from pg_temp.real_profiles where role = 'formula'), false);
 
 set local role authenticated;
+-- This fixture's whole point is a business date deliberately outside
+-- any real range (see the file header) -- opts out of 0158's real/live
+-- date rule for that reason alone, not because it is exempt from it.
+select set_config('test.skip_date_validation', 'true', true);
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
 update public.settings set value = '0' where key = 'commission.production_per_bag';
 update public.settings set value = '0' where key = 'commission.formula_per_bag';
