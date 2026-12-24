@@ -588,9 +588,12 @@ test.describe("Seller", () => {
     await page.locator('input[type="number"]').first().fill("2");
 
     // Seeded standard price is 100/bag (beforeAll) -- 2 bags = 200.
+    // getByText does a case-insensitive substring match by default, and
+    // "Line total: 200" itself contains "total: 200" -- exact: true on
+    // the grand-total check keeps it from also matching that line.
     await expect(page.getByText(/Price: 100 \/ bag/)).toBeVisible();
     await expect(page.getByText("Line total: 200")).toBeVisible();
-    await expect(page.getByText("Total: 200")).toBeVisible();
+    await expect(page.getByText("Total: 200", { exact: true })).toBeVisible();
   });
 
   test("Seller: price changed between page-load and submit triggers the confirm dialog with the new number", async ({ page }) => {
