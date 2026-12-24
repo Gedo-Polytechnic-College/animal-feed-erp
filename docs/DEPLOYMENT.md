@@ -7,8 +7,8 @@ none of the commands below should be run against the DEV project
 
 Development and production are, and must remain, separate Supabase
 projects (see `CLAUDE.md`: the DEV ref's "production" label in the
-Supabase CLI's own output is **not** our real production, which does not
-exist yet).
+Supabase CLI's own output is **not** our real production — real production
+is its own project, ref `ijpdskojvjrmsvujudqn`).
 
 Every step below marked **owner step** requires the account owner's
 direct involvement (a Render account, a billing decision, a production
@@ -89,16 +89,66 @@ without a VPN):
 
 1. Push a branch, open/merge a PR as usual — CI (`db-and-e2e-checks.yml`)
    must be green before merging, same as always.
-2. Merging to `main` makes Render build and deploy automatically (the
+2. **If the branch has a migration, do section 4a first** — merging before
+   production has the migration leaves the newly deployed app briefly
+   running against a database that hasn't caught up.
+3. Merging to `main` makes Render build and deploy automatically (the
    Blueprint's connected branch auto-deploys on every push to it).
-3. Run `npm run smoke:deploy -- <site-url>` against the result, plus the 4
+4. Run `npm run smoke:deploy -- <site-url>` against the result, plus the 4
    manual checks (section 3), before trusting the deploy.
+
+## 4a. Migration-before-merge (standing rule)
+
+Render auto-deploys `main`'s app code to production the instant a merge
+lands (step 3 above) — there is no separate "deploy" approval step in
+between. So that the newly deployed app is never left running against a
+production database that hasn't caught up, **for any branch with a
+migration, production gets that migration before the branch merges, not
+after:**
+
+1. CI green on the branch (the usual Stop 2).
+2. Push the migration to DEV (`ipycqsamyzfhtiwdcrfh`) and verify — health
+   check (`npm run prod:health-check`) and/or pgTAP green. Claude may run
+   this step itself, with the same per-push approval `CLAUDE.md` already
+   requires.
+3. Push the **same** migration to production (`ijpdskojvjrmsvujudqn`) and
+   verify the same way — **the owner's own shell only.** Claude gives the
+   exact commands; it never runs anything against the production ref
+   itself, even with approval already given.
+4. Only then merge the branch to `main`.
+
+**This requires every migration to be backward-compatible with whatever
+app code is *currently* deployed in production at step 2-3's time** — the
+old app will keep calling the old RPC signatures/columns for the short
+window between the migration landing and the new app code's own deploy
+finishing. Concretely: add, don't rename or drop, a column or function the
+live app still reads/calls; a changed RPC should keep accepting calls
+shaped the way the current production app actually makes them (e.g. same
+required parameters, same positions) even as it adds new behavior for the
+new app code's benefit. A migration that *isn't* compatible this way needs
+its own plan for the gap (e.g. a two-step migration across two merges)
+agreed before it's written, not discovered after.
+
+**Production push, exact commands (run in your own PowerShell, not by
+Claude):**
+```powershell
+npx supabase link --project-ref ijpdskojvjrmsvujudqn
+Get-Content supabase/.temp/project-ref   # confirm it prints exactly: ijpdskojvjrmsvujudqn
+npx supabase db push --remote
+npx tsx --env-file=.env.production.local scripts/run-prod-health-check.ts
+npx supabase link --project-ref ipycqsamyzfhtiwdcrfh   # switch back to DEV
+Get-Content supabase/.temp/project-ref   # confirm it prints exactly: ipycqsamyzfhtiwdcrfh
+```
+The health check must show **all 6 checks passing** on production (unlike
+on DEV, where pgtap-present is expected and harmless — see section 5.5).
 
 ## 5. Production Supabase setup (owner step — requires owner approval)
 
-The real production Supabase project does not exist yet. Every command
-below is written for when it does; do not run any of it before that
-approval, and never against the DEV project (`ipycqsamyzfhtiwdcrfh`).
+**The real production Supabase project now exists**, ref `ijpdskojvjrmsvujudqn`
+— the steps below describe how it was set up (kept for reference/redo) and
+remain the checklist for anything not yet confirmed done. Every command
+below runs in the owner's own shell, never by Claude, and never against the
+DEV project (`ipycqsamyzfhtiwdcrfh`).
 
 1. Create a new Supabase **Pro** project in the dashboard (the company's
    one paid Supabase cost, per the hosting decision). Note its project
@@ -106,7 +156,7 @@ approval, and never against the DEV project (`ipycqsamyzfhtiwdcrfh`).
 2. Link the CLI to it and push every migration, in order:
    ```
    npx supabase login
-   npx supabase link --project-ref <production-ref>
+   npx supabase link --project-ref ijpdskojvjrmsvujudqn
    npx supabase db push --remote
    ```
    This applies every file in `supabase/migrations/` — check
