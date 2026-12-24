@@ -129,7 +129,7 @@ recordVideo("06-main-admin", "en", async ({ page, admin, scene }) => {
   await scene(8, async () => {
     await navTo(page, "Purchase Management");
     await page.waitForURL(/\/main-management\/purchases$/);
-    await clickWithCursor(page, page.getByRole("tab", { name: "Completed", exact: true }));
+    await clickWithCursor(page, page.getByRole("tab", { name: /^completed/i }));
     await clickWithCursor(
       page,
       page.locator("tr", { hasText: rawMaterial.name }).getByRole("link", { name: /view details/i }),
