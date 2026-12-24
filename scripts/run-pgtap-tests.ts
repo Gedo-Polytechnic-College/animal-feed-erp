@@ -72,6 +72,25 @@ async function runFile(filePath: string): Promise<FileResult> {
   const tapLines: string[] = [];
   await client.connect();
   try {
+    // Retest 2026-12-24 item 1: 0159 scoped 8 RPCs' own `current_date` to
+    // Africa/Addis_Ababa via `ALTER FUNCTION ... SET timezone`, but this
+    // session's plain SQL (every test file's own `current_date`,
+    // `current_date + 1`, etc. literals) still resolves "today" in
+    // whatever timezone this connection defaults to -- normally UTC,
+    // which agrees with Addis Ababa except during the one window the fix
+    // exists for: 21:00-23:59 UTC, when Addis Ababa's day has already
+    // advanced to tomorrow. Discovered by running this suite against DEV
+    // right in that window: 069's "a future date is always rejected" and
+    // "today is always accepted" both failed, not because the fix was
+    // wrong but because the test's own UTC-dated literals no longer
+    // agreed with what the (correctly Addis-scoped) function computed as
+    // today. Setting the whole session to Africa/Addis_Ababa, not just
+    // these 8 functions, makes every file's own date literals agree with
+    // them regardless of real wall-clock time -- the same reasoning
+    // `getAddisTodayIsoDate`/`getAddisTodayLocalDate` apply client-side
+    // (lib/i18n/format-date.ts).
+    await client.query("set time zone 'Africa/Addis_Ababa'");
+
     // pgtap is no longer created by any migration (0000_extensions.sql
     // -- it must never land on production), so every environment that
     // actually runs supabase/tests/*.sql installs it here instead, on
