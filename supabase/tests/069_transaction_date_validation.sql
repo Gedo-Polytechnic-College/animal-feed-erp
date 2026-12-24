@@ -18,7 +18,7 @@
 -- 070_backdated_sale_commission.sql, next to 053's own commission
 -- fixture style.
 begin;
-select plan(24);
+select plan(26);
 
 select set_config('test.main_admin_id', (select id::text from pg_temp.real_profiles where role = 'main_admin'), false);
 select set_config('test.production_id', (select id::text from pg_temp.real_profiles where role = 'production'), false);
