@@ -82,18 +82,29 @@ export default defineConfig({
       // fg-kg-display.spec.ts joins them for the same reason (seller/
       // production/main_admin, in one file) -- it never submits a
       // form, so it can't move any shared commission/balance-sheet
-      // figure business-day.spec.ts depends on. company-wide-reports.spec.ts
-      // (retest 2026-12-24: this file matched no project's testMatch at
-      // all, so it had never run in CI) joins for the same reason -- its
-      // one mutating test only ever creates a purchase that itself
-      // reaches fully_approved (main_admin self-submitting auto-
-      // approves, 0065_purchase_auto_approval_main_admin.sql);
-      // messages.spec.ts is the only other file here that also creates a
-      // purchase, and its own never gets approved past waiting_u5, so the
-      // two can't collide on the fully_approved-filtered KPI this test
-      // reads.
+      // figure business-day.spec.ts depends on.
       name: "cross-cutting",
-      testMatch: /e2e\/(cross-cutting|reports|dashboard|auditor|messages|fg-kg-display|company-wide-reports)\.spec\.ts/,
+      testMatch: /e2e\/(cross-cutting|reports|dashboard|auditor|messages|fg-kg-display)\.spec\.ts/,
+      use: { browserName: "chromium" },
+    },
+    // Retest 2026-12-24: this file matched no project's testMatch at all,
+    // so it (and its 6 pre-existing tests) had never run in CI. Tried
+    // joining it to cross-cutting first (its tests looked read-mostly,
+    // like reports/dashboard/messages above) -- that made auditor.spec.ts's
+    // own main_admin-activates-the-auditor sequence intermittently fail
+    // (CI run 51657807896: both the first attempt and the auto-retry),
+    // something the 7 pre-existing files in that project apparently
+    // avoid today by luck of scheduling order, not by any documented
+    // invariant -- adding an 8th file's worth of concurrent main_admin
+    // traffic onto the same 2 workers was enough to surface it. Simplest
+    // fix with the least risk of a different, harder-to-see race: its own
+    // serialized phase, like route-crawl/access-matrix/business-day --
+    // not worth debugging the exact scheduling interaction when solo
+    // execution removes the whole class of problem.
+    {
+      name: "company-wide-reports",
+      testMatch: /e2e\/company-wide-reports\.spec\.ts/,
+      fullyParallel: false,
       use: { browserName: "chromium" },
     },
     // Found 2026-12-21, intermittently, only after ci/supabase-config-
