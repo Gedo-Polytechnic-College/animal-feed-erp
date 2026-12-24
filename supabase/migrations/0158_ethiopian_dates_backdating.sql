@@ -96,6 +96,15 @@ grant execute on function public.validate_transaction_date(date, text, text, tex
 -- the validate call right after v_sale_id is generated (so the audit
 -- entry on backdate already has a real record_id), v_sale_date used in
 -- place of the old inline coalesce(p_sale_date, current_date).
+--
+-- create or replace function cannot just append a parameter -- Postgres
+-- matches an existing function to replace by its exact argument-type
+-- list, so a longer list creates a second overload instead (caught by
+-- the CI health check's "no function has more than one overload" rule,
+-- not assumed). Every signature-changing function below is dropped by
+-- its exact old type list first, then re-created and re-granted.
+drop function if exists public.save_sale(uuid, jsonb, text, date, numeric, text, text, text, text, text, text, date, text, text, text, numeric, text, text, text);
+
 create or replace function public.save_sale(
   p_customer_id uuid,
   p_lines jsonb,
@@ -322,6 +331,9 @@ begin
 end;
 $$;
 
+revoke execute on function public.save_sale(uuid, jsonb, text, date, numeric, text, text, text, text, text, text, date, text, text, text, numeric, text, text, text, text) from public, anon;
+grant execute on function public.save_sale(uuid, jsonb, text, date, numeric, text, text, text, text, text, text, date, text, text, text, numeric, text, text, text, text) to authenticated;
+
 -- create_customer_order (latest: 0157) -- 2.4's opposite rule: today or
 -- future only, enforced inline (no shared function, no reason, no
 -- backdate path -- this field was never about the past).
@@ -374,6 +386,8 @@ $function$
 
 -- send_transfer (latest: 0157) -- added: v_dispatch_at (resolved
 -- earlier so it can be both validated and inserted), p_backdate_reason.
+drop function if exists public.send_transfer(jsonb, text, timestamp with time zone, text);
+
 create or replace function public.send_transfer(p_lines jsonb, p_vehicle_plate text default null::text, p_dispatch_at timestamp with time zone default null::timestamp with time zone, p_note text default null::text, p_backdate_reason text default null::text)
 returns uuid
 language plpgsql
@@ -453,10 +467,15 @@ end;
 $function$
 ;
 
+revoke execute on function public.send_transfer(jsonb, text, timestamp with time zone, text, text) from public, anon;
+grant execute on function public.send_transfer(jsonb, text, timestamp with time zone, text, text) to authenticated;
+
 -- save_batch (latest: 0130) -- added: validate call right after
 -- v_batch_date is resolved, with v_batch_id moved up next to it so the
 -- audit entry on backdate has a real record_id; p_backdate_reason
 -- appended as the new final parameter.
+drop function if exists public.save_batch(uuid, date, numeric, jsonb, numeric, boolean, boolean, text, text, numeric);
+
 create or replace function public.save_batch(
   p_product_id uuid,
   p_batch_date date,
@@ -708,10 +727,15 @@ begin
 end;
 $$;
 
+revoke execute on function public.save_batch(uuid, date, numeric, jsonb, numeric, boolean, boolean, text, text, numeric, text) from public, anon;
+grant execute on function public.save_batch(uuid, date, numeric, jsonb, numeric, boolean, boolean, text, text, numeric, text) to authenticated;
+
 -- save_purchase_draft (latest: 0080) -- added: p_backdate_reason;
 -- validated only when a purchase_date is actually being set (editing a
 -- draft without touching its date needs no re-validation; creating one
 -- always resolves and validates it).
+drop function if exists public.save_purchase_draft(uuid, uuid, uuid, numeric, numeric, text, date, text, numeric, text, text, uuid);
+
 create or replace function public.save_purchase_draft(p_id uuid default null::uuid, p_raw_material_id uuid default null::uuid, p_supplier_id uuid default null::uuid, p_quantity_kg numeric default null::numeric, p_unit_price numeric default null::numeric, p_purchase_location text default null::text, p_purchase_date date default null::date, p_vehicle_plate text default null::text, p_transport_fee numeric default null::numeric, p_transport_fee_payee text default null::text, p_note text default null::text, p_corrected_from_purchase_id uuid default null::uuid, p_backdate_reason text default null::text)
 returns uuid
 language plpgsql
@@ -812,9 +836,14 @@ end;
 $function$
 ;
 
+revoke execute on function public.save_purchase_draft(uuid, uuid, uuid, numeric, numeric, text, date, text, numeric, text, text, uuid, text) from public, anon;
+grant execute on function public.save_purchase_draft(uuid, uuid, uuid, numeric, numeric, text, date, text, numeric, text, text, uuid, text) to authenticated;
+
 -- record_rm_receipt (latest: 0095) -- added: p_received_at (date;
 -- combined with now()'s time-of-day so received_at stays a
 -- timestamptz, matching its existing column type), p_backdate_reason.
+drop function if exists public.record_rm_receipt(uuid, numeric, text, text);
+
 create or replace function public.record_rm_receipt(
   p_purchase_id uuid,
   p_received_qty_kg numeric,
@@ -910,11 +939,16 @@ begin
 end;
 $$;
 
+revoke execute on function public.record_rm_receipt(uuid, numeric, text, text, date, text) from public, anon;
+grant execute on function public.record_rm_receipt(uuid, numeric, text, text, date, text) to authenticated;
+
 -- request_wastage (latest: 0151) -- added: p_wastage_date,
 -- p_backdate_reason; v_id moved to the top (so both branches' audit
 -- entry has a real record_id) and validated right after whichever
 -- branch's own role check passes, matching "the role that may already
 -- call this RPC may also backdate it" per branch.
+drop function if exists public.request_wastage(text, numeric, text, text, text, uuid, uuid, text);
+
 create or replace function public.request_wastage(
   p_item_type text,
   p_quantity numeric,
@@ -1026,3 +1060,6 @@ begin
   return v_id;
 end;
 $$;
+
+revoke execute on function public.request_wastage(text, numeric, text, text, text, uuid, uuid, text, date, text) from public, anon;
+grant execute on function public.request_wastage(text, numeric, text, text, text, uuid, uuid, text, date, text) to authenticated;
