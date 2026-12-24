@@ -1,9 +1,13 @@
-# Tutorial videos — status (2026-12-23)
+# Tutorial videos — status (2026-12-24)
 
 Branch: `feat/tutorial-videos`. Not merged yet. This is a checkpoint
 per the 3-CI-run stop condition set during this session, after the
 `record-tutorial-videos` job failed three times in a row with fixes
-applied in between each attempt.
+applied in between each attempt. A follow-up CI run (see "06-main-admin"
+below) was then explicitly authorized to verify one fix; it surfaced a
+new bug further into the same script, so per the user's instruction
+("if any still fail, stop and send me what works") this checkpoint has
+been updated and work has stopped again pending further go-ahead.
 
 ## Working right now
 
@@ -34,18 +38,37 @@ by the time it was written.
 **Fix applied and pushed** (commit `5c9b643`): use `pulletFeed`
 instead. Confirmed via migration `0156` that it still has its own
 approved formula and no seeded price — a drop-in substitute for the
-self-propose/admin-override price scenes 06 needs. This fix has **not
-been run through CI** — doing so is the very next step, and is outside
-the 3-run budget this status checkpoint was asked for at.
+self-propose/admin-override price scenes 06 needs.
+
+**Verified in CI run `51506611620`** (2026-12-24, the one authorized
+follow-up run): the `pulletFeed` fix worked — scenes 1-7 all passed,
+including the price-proposal/admin-override scenes that needed it, and
+the Minimum Stock Levels edit. The script got further than ever before,
+then hit a **new, different bug** in scene 8:
+
+```
+locator.scrollIntoViewIfNeeded: Timeout 30000ms exceeded.
+  - waiting for getByRole('tab', { name: 'Completed', exact: true })
+    at 06-main-admin.ts:132
+```
+
+The debug screenshot shows why: the Purchase Management page's tabs
+are labelled **"In Progress (1)"** and **"Completed (1)"** — the count
+is part of the tab's accessible name — so `exact: true` against the
+literal string `"Completed"` never matches. This is a one-line fix
+(match a prefix/regex instead of an exact literal), **not yet
+applied**, since the user's instruction was to stop and report as soon
+as anything still failed.
 
 ## Not yet reached at all: 07-forgot-password, 08-auditor
 
-Because 06 has failed before reaching them in every run so far, these
-two have never actually executed against the real app. They pass
-`tsc`/`eslint` and were written against directly-read component
-source (same discipline as everything else in this pipeline), but
-that's weaker evidence than videos 01-05 have, which is why they're
-listed separately here rather than folded into "working."
+06 still fails before reaching them, now one step later (scene 8 of 11
+instead of failing at startup). They've still never actually executed
+against the real app. They pass `tsc`/`eslint` and were written
+against directly-read component source (same discipline as everything
+else in this pipeline), but that's weaker evidence than videos 01-05
+have, which is why they're listed separately here rather than folded
+into "working."
 
 ## Every real bug found and fixed this session
 
@@ -85,11 +108,14 @@ screenshot, or debug dump) rather than guessed:
    screen-reader announcement both matched the same text locator,
    a strict-mode violation. Scoped with `.first()`.
 9. **Renamed product** — see "06-main-admin" above.
+10. **Tab label includes a count** — `06-main-admin.ts` scene 8 looked
+    for a tab named exactly `"Completed"`, but Purchase Management's
+    tabs are `"In Progress (N)"` / `"Completed (N)"`. See
+    "06-main-admin" above; fix not yet applied.
 
 ## Next step
 
-Re-run `db-and-e2e-checks.yml` with `record_tutorials=true` on this
-branch to verify the `pulletFeed` fix and, for the first time, reach
-`07-forgot-password` and `08-auditor`. Needs the go-ahead to spend
-another CI run, since the budget set for this checkpoint has been
-used.
+Fix the scene-8 tab-name match in `06-main-admin.ts`, then re-run
+`db-and-e2e-checks.yml` with `record_tutorials=true` on this branch to
+verify it and, for the first time, reach `07-forgot-password` and
+`08-auditor`. Needs the go-ahead to spend another CI run.
