@@ -206,7 +206,6 @@ export function NewBatchClient({
               quantityId="batch-bags-produced"
               label={t("dashboardAndReports.bagsProduced")}
               packKg={bagWeightKg}
-              allowFractionalBags={true}
               onBagsChange={setBagsProduced}
             />
             <p className="text-xs text-foreground/60">{t("app.bagsExpectedLabel")}: {bagsExpected}</p>

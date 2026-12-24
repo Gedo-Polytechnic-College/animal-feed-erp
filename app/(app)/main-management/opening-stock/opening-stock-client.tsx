@@ -238,7 +238,6 @@ export function OpeningStockClient({
                 quantityId="fg-quantity"
                 label={t("formLabels.bags")}
                 packKg={products.find((p) => p.id === fgProductId)?.pack_kg ?? 50}
-                allowFractionalBags={true}
                 onBagsChange={setFgQuantity}
               />
               {FG_SELLABLE_LOCATIONS.includes(fgLocation) && (

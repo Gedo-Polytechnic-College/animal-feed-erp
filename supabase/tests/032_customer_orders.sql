@@ -4,7 +4,7 @@
 -- fulfill_customer_order links a sale, and only after checking the
 -- sale is really for this order's customer and product.
 begin;
-select plan(14);
+select plan(15);
 
 insert into public.customers (name) values ('Orders test fixture customer');
 insert into public.customers (name) values ('Orders test fixture customer 2');
@@ -47,6 +47,14 @@ select is(
 select throws_ok(
   format($fmt$ select public.create_customer_order(%L::uuid, %L::uuid, 0) $fmt$, current_setting('test.customer_id'), current_setting('test.product_id')),
   null, 'zero bags is rejected'
+);
+
+-- docs/proposals/partial-bags.md: partial bags are allowed, but a line
+-- under the 1 kg minimum (0.01 bags x 50 kg/bag = 0.5 kg) is rejected
+-- server-side too.
+select throws_ok(
+  format($fmt$ select public.create_customer_order(%L::uuid, %L::uuid, 0.01) $fmt$, current_setting('test.customer_id'), current_setting('test.product_id')),
+  null, 'a line under 1 kg (0.01 bags x 50 kg/bag = 0.5 kg) is rejected'
 );
 
 -- Formula may not create an order.

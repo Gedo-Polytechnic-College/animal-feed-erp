@@ -7,9 +7,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { FgQuantityBagsInput } from "@/components/shared/fg-quantity-bags-input";
 import { useToast } from "@/hooks/use-toast";
 import { sendTransfer } from "@/lib/transfers/actions";
+import { formatQuantityNumber, isWholeBags } from "@/lib/units/quantity";
 import type { Product } from "@/lib/supabase/types";
 
 type Line = { id: string; product_id: string; bags_sent: number | null };
@@ -25,6 +34,7 @@ export function SendTransferClient({ products }: { products: Product[] }) {
   const [vehiclePlate, setVehiclePlate] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [showPartialConfirm, setShowPartialConfirm] = useState(false);
 
   function updateLine(i: number, patch: Partial<Line>) {
     setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
@@ -36,8 +46,20 @@ export function SendTransferClient({ products }: { products: Product[] }) {
     setLines((prev) => prev.filter((_, idx) => idx !== i));
   }
 
+  function partialBagLines() {
+    return lines.filter((l) => l.bags_sent !== null && !isWholeBags(l.bags_sent));
+  }
+
   function handleSubmit() {
     if (!canSubmit) return;
+    if (partialBagLines().length > 0) {
+      setShowPartialConfirm(true);
+      return;
+    }
+    doSubmit();
+  }
+
+  function doSubmit() {
     setError(null);
     startTransition(async () => {
       const result = await sendTransfer({
@@ -81,7 +103,7 @@ export function SendTransferClient({ products }: { products: Product[] }) {
                 idPrefix={`transfer-line-${i}`}
                 label={t("formLabels.bags")}
                 packKg={products.find((p) => p.id === line.product_id)?.pack_kg ?? 50}
-                allowFractionalBags={false}
+                minKg={1}
                 onBagsChange={(bags) => updateLine(i, { bags_sent: bags })}
               />
               {lines.length > 1 && (
@@ -113,6 +135,35 @@ export function SendTransferClient({ products }: { products: Product[] }) {
           {t("buttonsAndActions.submit")}
         </Button>
       </CardContent>
+
+      <Dialog open={showPartialConfirm} onOpenChange={setShowPartialConfirm}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("app.partialBagConfirmTitle")}</DialogTitle>
+            <DialogDescription asChild>
+              <div className="flex flex-col gap-1">
+                {partialBagLines().map((l) => {
+                  const packKg = products.find((p) => p.id === l.product_id)?.pack_kg ?? 50;
+                  const kg = (l.bags_sent as number) * packKg;
+                  return (
+                    <p key={l.id}>
+                      {t("app.partialBagConfirmLabel", { kg: formatQuantityNumber(kg), bags: formatQuantityNumber(l.bags_sent as number) })}
+                    </p>
+                  );
+                })}
+              </div>
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowPartialConfirm(false)} disabled={isPending}>
+              {t("buttonsAndActions.cancel")}
+            </Button>
+            <Button onClick={() => { setShowPartialConfirm(false); doSubmit(); }} disabled={isPending}>
+              {t("buttonsAndActions.confirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
