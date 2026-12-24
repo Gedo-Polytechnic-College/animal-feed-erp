@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baseUnitForItemType, convertQuantity, formatQuantityNumber, isWholeBags, otherUnit, wholeBagQuickPicks } from "./quantity";
+import { baseUnitForItemType, convertQuantity, formatQuantityNumber, isWholeBags, otherUnit } from "./quantity";
 
 describe("convertQuantity", () => {
   it("passes kg through unchanged and derives bags", () => {
@@ -69,22 +69,5 @@ describe("isWholeBags", () => {
   it("is false for a real fraction", () => {
     expect(isWholeBags(10.74)).toBe(false);
     expect(isWholeBags(0.3)).toBe(false);
-  });
-});
-
-describe("wholeBagQuickPicks", () => {
-  it("offers the floor and ceiling bag counts either side of a fraction, each with its kg equivalent", () => {
-    expect(wholeBagQuickPicks(10.74, 50)).toEqual([
-      { bags: 10, kg: 500 },
-      { bags: 11, kg: 550 },
-    ]);
-  });
-
-  it("omits the zero-bag option when the figure is under 1 bag", () => {
-    expect(wholeBagQuickPicks(0.3, 50)).toEqual([{ bags: 1, kg: 50 }]);
-  });
-
-  it("returns nothing extra for an already-whole figure", () => {
-    expect(wholeBagQuickPicks(5, 50)).toEqual([{ bags: 5, kg: 250 }]);
   });
 });

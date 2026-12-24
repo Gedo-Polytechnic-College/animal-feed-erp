@@ -19,6 +19,7 @@ import { FgQuantityBagsInput } from "@/components/shared/fg-quantity-bags-input"
 import { useToast } from "@/hooks/use-toast";
 import { saveSale } from "@/lib/sales/actions";
 import { findMatchingOpenOrder, fulfillCustomerOrder } from "@/lib/customer-orders/actions";
+import { formatQuantityNumber, isWholeBags } from "@/lib/units/quantity";
 import type { Customer, Product, FgStockSummary } from "@/lib/supabase/types";
 
 type Line = { id: string; product_id: string; bags: number | null };
@@ -62,6 +63,7 @@ export function NewSaleClient({
 
   const [error, setError] = useState<string | null>(null);
   const [matchedOrder, setMatchedOrder] = useState<{ id: string; saleId: string } | null>(null);
+  const [showPartialConfirm, setShowPartialConfirm] = useState(false);
 
   const stockByProduct = new Map(stock.map((s) => [s.product_id, s.seller_warehouse_bags]));
 
@@ -75,8 +77,20 @@ export function NewSaleClient({
     setLines((prev) => prev.filter((_, idx) => idx !== i));
   }
 
+  function partialBagLines() {
+    return lines.filter((l) => l.bags !== null && !isWholeBags(l.bags));
+  }
+
   function handleSubmit() {
     if (!canSubmit) return;
+    if (partialBagLines().length > 0) {
+      setShowPartialConfirm(true);
+      return;
+    }
+    doSubmit();
+  }
+
+  function doSubmit() {
     setError(null);
     startTransition(async () => {
       const result = await saveSale({
@@ -178,7 +192,7 @@ export function NewSaleClient({
                 idPrefix={`sale-line-${i}`}
                 label={`${t("formLabels.bags")} (${t("app.locationSellerWarehouse")}: ${stockByProduct.get(line.product_id) ?? 0})`}
                 packKg={products.find((p) => p.id === line.product_id)?.pack_kg ?? 50}
-                allowFractionalBags={false}
+                minKg={1}
                 onBagsChange={(bags) => updateLine(i, { bags })}
               />
               {lines.length > 1 && (
@@ -319,6 +333,35 @@ export function NewSaleClient({
           {t("buttonsAndActions.submit")}
         </Button>
       </CardContent>
+
+      <Dialog open={showPartialConfirm} onOpenChange={setShowPartialConfirm}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("app.partialBagConfirmTitle")}</DialogTitle>
+            <DialogDescription asChild>
+              <div className="flex flex-col gap-1">
+                {partialBagLines().map((l) => {
+                  const packKg = products.find((p) => p.id === l.product_id)?.pack_kg ?? 50;
+                  const kg = (l.bags as number) * packKg;
+                  return (
+                    <p key={l.id}>
+                      {t("app.partialBagConfirmLabel", { kg: formatQuantityNumber(kg), bags: formatQuantityNumber(l.bags as number) })}
+                    </p>
+                  );
+                })}
+              </div>
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowPartialConfirm(false)} disabled={isPending}>
+              {t("buttonsAndActions.cancel")}
+            </Button>
+            <Button onClick={() => { setShowPartialConfirm(false); doSubmit(); }} disabled={isPending}>
+              {t("buttonsAndActions.confirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={matchedOrder !== null} onOpenChange={(open) => { if (!open) handleFulfillDecision(false); }}>
         <DialogContent>

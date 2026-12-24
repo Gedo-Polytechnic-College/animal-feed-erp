@@ -7,7 +7,7 @@
 -- sale it is recorded against; customer balance is the sum of sale
 -- balances.
 begin;
-select plan(19);
+select plan(20);
 
 insert into public.customers (name) values ('Sales test fixture customer');
 select set_config('test.customer_id', (select id::text from public.customers where name = 'Sales test fixture customer'), false);
@@ -36,6 +36,17 @@ select throws_ok(
     current_setting('test.customer_id'), current_setting('test.product_id')
   ),
   null, 'a sale of 60 bags exceeds the seller-warehouse stock of 50'
+);
+
+-- docs/proposals/partial-bags.md: partial bags are allowed, but a line
+-- under the 1 kg minimum (here 0.01 bags x 50 kg/bag = 0.5 kg) is
+-- rejected server-side too, not just by the UI.
+select throws_ok(
+  format(
+    $fmt$ select public.save_sale(%L::uuid, jsonb_build_array(jsonb_build_object('product_id', %L, 'bags', 0.01)), 'cash', p_gov_receipt_no => 'GRN-026-6') $fmt$,
+    current_setting('test.customer_id'), current_setting('test.product_id')
+  ),
+  null, 'a line under 1 kg (0.01 bags x 50 kg/bag = 0.5 kg) is rejected'
 );
 
 -- Happy path: cash sale of 10 bags at 500.

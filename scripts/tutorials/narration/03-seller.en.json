@@ -1,6 +1,6 @@
 {
   "id": "03-seller",
-  "title": "Seller: confirm receipt, new sale, whole-bag quick-pick, cash/credit, debt payment",
+  "title": "Seller: confirm receipt, new sale with a partial bag, cash/credit, debt payment",
   "scenes": [
     {
       "n": 1,
@@ -18,13 +18,13 @@
       "n": 3,
       "screen": "Confirm receipt dialog",
       "narration": "Count the bags. Select Count matches, or Count does not match and explain why. Then select Submit.",
-      "durationMs": 6528
+      "durationMs": 8664
     },
     {
       "n": 4,
       "screen": "New Sale page",
       "narration": "To record a sale, open New Sale. Choose the customer, type the government receipt number, then add the product.",
-      "durationMs": 6168
+      "durationMs": 7992
     },
     {
       "n": 5,
@@ -35,14 +35,14 @@
     {
       "n": 6,
       "screen": "New Sale, 537 kg entered",
-      "narration": "If the kilograms are not a whole number of bags, like five hundred thirty-seven kilograms, the app stops you and offers the nearest whole bag.",
-      "durationMs": 8784
+      "narration": "If the kilograms are not a whole number of bags, like five hundred thirty-seven kilograms, that is fine. The app accepts a partial bag right away, and shows both kilograms and bags.",
+      "durationMs": 12096
     },
     {
       "n": 7,
-      "screen": "New Sale, whole-bag quick-pick selected",
-      "narration": "Select the quick-pick to round to a whole bag. The price is set by the system; you cannot change it here.",
-      "durationMs": 7104
+      "screen": "New Sale, partial bag accepted",
+      "narration": "You can sell part of a bag. The price is set by the system; you cannot change it here.",
+      "durationMs": 6288
     },
     {
       "n": 8,
@@ -58,9 +58,9 @@
     },
     {
       "n": 10,
-      "screen": "New Sale, saved",
-      "narration": "Select Submit to save the sale.",
-      "durationMs": 6552
+      "screen": "New Sale, confirm partial bag and save",
+      "narration": "Select Submit. Since this is a partial bag, confirm it, and the sale is saved.",
+      "durationMs": 6600
     },
     {
       "n": 11,
@@ -72,7 +72,7 @@
       "n": 12,
       "screen": "Receive Debt Payment dialog",
       "narration": "Open the customer, then Receive payment. Type the amount and the method, then select Submit.",
-      "durationMs": 6432
+      "durationMs": 6984
     }
   ]
 }

@@ -7,7 +7,7 @@
 -- only decision is cancel_and_return, which restores exactly bags_sent --
 -- no bag is ever lost or created by the decision itself.
 begin;
-select plan(17);
+select plan(18);
 
 select set_config('test.product_id', (select id::text from public.products where name = 'Hoolaa fi Re''ee'), false);
 select set_config('test.main_admin_id', (select id::text from pg_temp.real_profiles where role = 'main_admin'), false);
@@ -34,6 +34,17 @@ select throws_ok(
     current_setting('test.product_id')
   ),
   null, 'held_not_available bags are excluded: 110 exceeds the production-area-only balance of 100'
+);
+
+-- docs/proposals/partial-bags.md: partial bags are allowed, but a
+-- line under the 1 kg minimum (0.01 bags x 50 kg/bag = 0.5 kg) is
+-- rejected server-side too.
+select throws_ok(
+  format(
+    $fmt$ select public.send_transfer(jsonb_build_array(jsonb_build_object('product_id', %L, 'bags_sent', 0.01))) $fmt$,
+    current_setting('test.product_id')
+  ),
+  null, 'a line under 1 kg (0.01 bags x 50 kg/bag = 0.5 kg) is rejected'
 );
 
 -- Happy path: send 30 bags.
