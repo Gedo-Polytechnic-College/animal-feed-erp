@@ -1,0 +1,36 @@
+{
+  "id": "08-auditor",
+  "title": "Auditor (view-only)",
+  "scenes": [
+    {
+      "n": 1,
+      "screen": "Sign-in page",
+      "narration": "The Auditor signs in the same way as everyone else.",
+      "durationMs": 3720
+    },
+    {
+      "n": 2,
+      "screen": "Auditor Dashboard",
+      "narration": "This is the Auditor Dashboard. Every screen the Auditor opens is read-only.",
+      "durationMs": 5664
+    },
+    {
+      "n": 3,
+      "screen": "Reports page",
+      "narration": "Open Reports to see every report, with no button to change anything.",
+      "durationMs": 4824
+    },
+    {
+      "n": 4,
+      "screen": "Audit & User Activity page",
+      "narration": "Open Audit and User Activity to review every user's actions.",
+      "durationMs": 4608
+    },
+    {
+      "n": 5,
+      "screen": "Supplier Payables page",
+      "narration": "Open Payables to see what the company owes, without being able to record a payment.",
+      "durationMs": 5280
+    }
+  ]
+}

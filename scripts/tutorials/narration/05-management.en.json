@@ -1,0 +1,54 @@
+{
+  "id": "05-management",
+  "title": "Management: submit a purchase, reports, audit log",
+  "scenes": [
+    {
+      "n": 1,
+      "screen": "Management Dashboard",
+      "narration": "This is the Management Dashboard. It lists purchases and other items waiting for you.",
+      "durationMs": 6240
+    },
+    {
+      "n": 2,
+      "screen": "Purchase List",
+      "narration": "Open Purchases to see every purchase, and whether it still needs an approval.",
+      "durationMs": 5064
+    },
+    {
+      "n": 3,
+      "screen": "Purchase Details, submitted by Management",
+      "narration": "Open a purchase you submitted. It shows Waiting for User 5 until it is decided.",
+      "durationMs": 5544
+    },
+    {
+      "n": 4,
+      "screen": "Purchase Details, no approve button",
+      "narration": "You can never approve your own purchase. Only Main Admin can approve or reject it here.",
+      "durationMs": 6720
+    },
+    {
+      "n": 5,
+      "screen": "Reports page",
+      "narration": "Open Reports to see purchases and sales for a period.",
+      "durationMs": 6240
+    },
+    {
+      "n": 6,
+      "screen": "Reports, month period",
+      "narration": "Choose a period at the top. Each section exports to CSV, and you can print the whole page.",
+      "durationMs": 6000
+    },
+    {
+      "n": 7,
+      "screen": "Audit Log page",
+      "narration": "Open Audit Log to see every important action in the system, with who did it and when.",
+      "durationMs": 5520
+    },
+    {
+      "n": 8,
+      "screen": "Audit Log, reviewed",
+      "narration": "Each row shows exactly what happened, who did it, and when.",
+      "durationMs": 3744
+    }
+  ]
+}

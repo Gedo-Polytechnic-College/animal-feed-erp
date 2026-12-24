@@ -1,0 +1,72 @@
+{
+  "id": "06-main-admin",
+  "title": "Main Admin: prices, stock settings, supplier payment, company-wide reports, audit & user activity, override reason",
+  "scenes": [
+    {
+      "n": 1,
+      "screen": "Main Management Dashboard",
+      "narration": "This is the Main Admin Dashboard. It shows cash, sales, debts, stock, and everything waiting for your decision.",
+      "durationMs": 8400
+    },
+    {
+      "n": 2,
+      "screen": "Selling Price Control page",
+      "narration": "Open Selling Price Control to see every active price, and any proposal from Management.",
+      "durationMs": 6024
+    },
+    {
+      "n": 3,
+      "screen": "Selling Price Control, approve a proposal",
+      "narration": "Approve or reject Management's proposal here.",
+      "durationMs": 3432
+    },
+    {
+      "n": 4,
+      "screen": "Propose price dialog",
+      "narration": "You may also set a price yourself, right away. Select Propose price, type the new price, then select Submit.",
+      "durationMs": 8304
+    },
+    {
+      "n": 5,
+      "screen": "Admin override, reason required",
+      "narration": "On your own pending proposal, select Admin override, type a reason, then select Approve. This is recorded in the audit log, with the reason.",
+      "durationMs": 7800
+    },
+    {
+      "n": 6,
+      "screen": "Minimum Stock Levels page",
+      "narration": "Open Minimum Stock Levels to set the bag weight in kilograms for each raw material.",
+      "durationMs": 5544
+    },
+    {
+      "n": 7,
+      "screen": "Minimum Stock Levels, bag weight edited",
+      "narration": "Type the new bag weight, then select Save.",
+      "durationMs": 3432
+    },
+    {
+      "n": 8,
+      "screen": "Purchase Details page",
+      "narration": "Open a purchase to record a payment to the supplier.",
+      "durationMs": 3600
+    },
+    {
+      "n": 9,
+      "screen": "Record supplier payment dialog",
+      "narration": "Select Record supplier payment. Type the amount paid, and a reference if you have one.",
+      "durationMs": 6432
+    },
+    {
+      "n": 10,
+      "screen": "Company-Wide Reports page",
+      "narration": "Open Company-Wide Reports for every role's figures together, in one place.",
+      "durationMs": 5352
+    },
+    {
+      "n": 11,
+      "screen": "Audit & User Activity page",
+      "narration": "Open Audit and User Activity to see every user's actions across the whole system.",
+      "durationMs": 5472
+    }
+  ]
+}

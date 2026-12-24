@@ -1,0 +1,66 @@
+{
+  "id": "04-formula",
+  "title": "Formula Manager: view formula, new version, total must be 100, approval",
+  "scenes": [
+    {
+      "n": 1,
+      "screen": "Formula Manager Dashboard",
+      "narration": "This is the Formula Manager Dashboard. It shows every product's formula status.",
+      "durationMs": 6288
+    },
+    {
+      "n": 2,
+      "screen": "Formulas list",
+      "narration": "Open Formulas to see all seven products, and whether each has an approved version or a draft.",
+      "durationMs": 6024
+    },
+    {
+      "n": 3,
+      "screen": "Product Formula Details",
+      "narration": "Select a product to see its ingredients and their percentages.",
+      "durationMs": 5952
+    },
+    {
+      "n": 4,
+      "screen": "Formula Builder, new version",
+      "narration": "To make a new version, select Create new version. This opens the Formula Builder.",
+      "durationMs": 5952
+    },
+    {
+      "n": 5,
+      "screen": "Formula Builder, editing percentages",
+      "narration": "Change the percentage for any ingredient. Watch the total at the top.",
+      "durationMs": 5400
+    },
+    {
+      "n": 6,
+      "screen": "Formula Builder, total not 100",
+      "narration": "The total must read exactly one hundred percent. Until it does, you cannot approve this version.",
+      "durationMs": 7056
+    },
+    {
+      "n": 7,
+      "screen": "Formula Builder, total is 100",
+      "narration": "Once the total reads one hundred percent, Formula Approval turns on.",
+      "durationMs": 6000
+    },
+    {
+      "n": 8,
+      "screen": "Save draft",
+      "narration": "You can also select Save draft at any time, and come back to finish it later.",
+      "durationMs": 5328
+    },
+    {
+      "n": 9,
+      "screen": "Approve version dialog",
+      "narration": "Select Formula Approval. Read the summary, then confirm.",
+      "durationMs": 5040
+    },
+    {
+      "n": 10,
+      "screen": "Approved",
+      "narration": "This is now the only version Production can use to make this product.",
+      "durationMs": 4344
+    }
+  ]
+}
