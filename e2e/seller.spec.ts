@@ -570,7 +570,11 @@ test.describe("Seller", () => {
     await page.goto("/prices");
 
     await expect(page.getByRole("heading", { name: "Selling Prices" })).toBeVisible();
-    await expect(page.getByRole("cell", { name: PRODUCT_NAME })).toBeVisible();
+    // .first(): another file's own setup (main-admin.spec.ts) may have
+    // already added a second, customer-specific active_prices row for
+    // this same product -- this only needs to prove the table rendered
+    // for the Seller, not that there's exactly one row for it.
+    await expect(page.getByRole("cell", { name: PRODUCT_NAME }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Propose price", exact: true })).not.toBeVisible();
     await expect(page.getByText("Pending price proposals")).not.toBeVisible();
   });
