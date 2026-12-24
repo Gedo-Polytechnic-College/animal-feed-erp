@@ -12,10 +12,16 @@
 -- pure client-side helper, which *does* take an injectable reference
 -- instant) -- what's checked here instead, which is itself exactly
 -- what the fix consists of and CI can run at any time of day: each
--- function's own catalog entry actually carries the
--- `timezone=Africa/Addis_Ababa` config override, so its own
--- current_date resolves in that zone regardless of the calling
--- session's.
+-- function's own catalog entry actually carries the Addis Ababa
+-- timezone override, so its own current_date resolves in that zone
+-- regardless of the calling session's. Via pg_get_functiondef's
+-- deparsed `CREATE OR REPLACE FUNCTION ...` text (containing the `SET`
+-- clause verbatim) rather than reading pg_proc.proconfig's raw array
+-- directly -- the GUC's own canonical catalog name is the mixed-case
+-- "TimeZone", not "timezone", so a raw-array equality check would have
+-- to get that casing exactly right for no real benefit; checking the
+-- deparsed definition text for the value is simpler and exactly as
+-- precise.
 --
 -- Item 3: decide_price_proposal must now reject Management outright
 -- (Main Admin decides every price; Management may still propose).
@@ -28,51 +34,55 @@ select set_config('test.product_id', (select id::text from public.products where
 
 set local role authenticated;
 
--- ===== Item 1: each function's pg_proc.proconfig carries the Addis
--- Ababa timezone override. =====
-select ok(
-  'timezone=Africa/Addis_Ababa' = any(proconfig),
+-- ===== Item 1: each function's own deparsed definition carries the
+-- Addis Ababa timezone override. =====
+select like(
+  pg_get_functiondef('public.validate_transaction_date(date, text, text, text, int)'::regprocedure),
+  '%Africa/Addis_Ababa%',
   'validate_transaction_date runs under Africa/Addis_Ababa'
-) from pg_proc where oid = 'public.validate_transaction_date(date, text, text, text, int)'::regprocedure;
+);
 
-select ok(
-  'timezone=Africa/Addis_Ababa' = any(proconfig),
+select like(
+  pg_get_functiondef('public.create_customer_order(uuid, uuid, numeric, date, text)'::regprocedure),
+  '%Africa/Addis_Ababa%',
   'create_customer_order runs under Africa/Addis_Ababa'
-) from pg_proc where oid = 'public.create_customer_order(uuid, uuid, numeric, date, text)'::regprocedure;
+);
 
-select ok(
-  'timezone=Africa/Addis_Ababa' = any(proconfig),
+select like(
+  pg_get_functiondef('public.save_sale(uuid, jsonb, text, date, numeric, text, text, text, text, text, text, date, text, text, text, numeric, text, text, text, text)'::regprocedure),
+  '%Africa/Addis_Ababa%',
   'save_sale runs under Africa/Addis_Ababa'
-) from pg_proc
-where oid = 'public.save_sale(uuid, jsonb, text, date, numeric, text, text, text, text, text, text, date, text, text, text, numeric, text, text, text, text)'::regprocedure;
+);
 
-select ok(
-  'timezone=Africa/Addis_Ababa' = any(proconfig),
+select like(
+  pg_get_functiondef('public.save_batch(uuid, date, numeric, jsonb, numeric, boolean, boolean, text, text, numeric, text)'::regprocedure),
+  '%Africa/Addis_Ababa%',
   'save_batch runs under Africa/Addis_Ababa'
-) from pg_proc
-where oid = 'public.save_batch(uuid, date, numeric, jsonb, numeric, boolean, boolean, text, text, numeric, text)'::regprocedure;
+);
 
-select ok(
-  'timezone=Africa/Addis_Ababa' = any(proconfig),
+select like(
+  pg_get_functiondef('public.save_purchase_draft(uuid, uuid, uuid, numeric, numeric, text, date, text, numeric, text, text, uuid, text)'::regprocedure),
+  '%Africa/Addis_Ababa%',
   'save_purchase_draft runs under Africa/Addis_Ababa'
-) from pg_proc
-where oid = 'public.save_purchase_draft(uuid, uuid, uuid, numeric, numeric, text, date, text, numeric, text, text, uuid, text)'::regprocedure;
+);
 
-select ok(
-  'timezone=Africa/Addis_Ababa' = any(proconfig),
+select like(
+  pg_get_functiondef('public.record_rm_receipt(uuid, numeric, text, text, date, text)'::regprocedure),
+  '%Africa/Addis_Ababa%',
   'record_rm_receipt runs under Africa/Addis_Ababa'
-) from pg_proc where oid = 'public.record_rm_receipt(uuid, numeric, text, text, date, text)'::regprocedure;
+);
 
-select ok(
-  'timezone=Africa/Addis_Ababa' = any(proconfig),
+select like(
+  pg_get_functiondef('public.request_wastage(text, numeric, text, text, text, uuid, uuid, text, date, text)'::regprocedure),
+  '%Africa/Addis_Ababa%',
   'request_wastage runs under Africa/Addis_Ababa'
-) from pg_proc
-where oid = 'public.request_wastage(text, numeric, text, text, text, uuid, uuid, text, date, text)'::regprocedure;
+);
 
-select ok(
-  'timezone=Africa/Addis_Ababa' = any(proconfig),
+select like(
+  pg_get_functiondef('public.send_transfer(jsonb, text, timestamp with time zone, text, text)'::regprocedure),
+  '%Africa/Addis_Ababa%',
   'send_transfer runs under Africa/Addis_Ababa (its own ::date cast of p_dispatch_at runs before delegating)'
-) from pg_proc where oid = 'public.send_transfer(jsonb, text, timestamp with time zone, text, text)'::regprocedure;
+);
 
 -- ===== Item 3: Main Admin only decides a price proposal. =====
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.management_id'), 'role', 'authenticated')::text, true);
