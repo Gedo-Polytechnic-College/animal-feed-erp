@@ -15,6 +15,8 @@ export const requestWastageSchema = z
     raw_material_id: z.string().uuid().optional().nullable(),
     product_id: z.string().uuid().optional().nullable(),
     location: z.enum(["production_area", "seller_warehouse"]).optional().nullable(),
+    wastage_date: z.string().optional().nullable(),
+    backdate_reason: z.string().trim().max(2000).optional().nullable(),
   })
   .refine((v) => (v.item_type === "raw_material") === !!v.raw_material_id, {
     message: "Choose a raw material.",

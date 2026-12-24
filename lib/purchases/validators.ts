@@ -13,6 +13,7 @@ export const purchaseDraftSchema = z.object({
   transport_fee: z.coerce.number().nonnegative().optional().nullable(),
   transport_fee_payee: z.string().trim().max(200).optional().nullable(),
   note: z.string().trim().max(2000).optional().nullable(),
+  backdate_reason: z.string().trim().max(2000).optional().nullable(),
 });
 
 export type PurchaseDraftFormValues = z.infer<typeof purchaseDraftSchema>;
@@ -26,6 +27,8 @@ export const rmReceiptSchema = z.object({
   received_qty_kg: z.coerce.number().positive("Received quantity must be greater than zero."),
   vehicle_plate: z.string().trim().max(50).optional().nullable(),
   note: z.string().trim().max(2000).optional().nullable(),
+  received_at: z.string().optional().nullable(),
+  backdate_reason: z.string().trim().max(2000).optional().nullable(),
 });
 
 export type RmReceiptFormValues = z.infer<typeof rmReceiptSchema>;

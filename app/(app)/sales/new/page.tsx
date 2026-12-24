@@ -15,12 +15,14 @@ export default async function NewSalePage() {
     : { data: null };
   if (profile?.role === "auditor") redirect("/access-denied");
 
-  const [{ data: customers }, { data: products }, { data: stock }, { data: activePrices }] = await Promise.all([
+  const [{ data: customers }, { data: products }, { data: stock }, { data: activePrices }, { data: settingRows }] = await Promise.all([
     supabase.from("customers").select("*").eq("active", true).order("name"),
     supabase.from("products").select("*").order("display_order"),
     supabase.from("fg_stock_summary").select("*"),
     supabase.from("active_prices").select("*").is("superseded_at", null),
+    supabase.from("settings").select("*").eq("key", "dates.max_backdate_days"),
   ]);
+  const maxBackdateDays = Number(settingRows?.[0]?.value ?? 30);
 
   return (
     <NewSaleClient
@@ -28,6 +30,7 @@ export default async function NewSalePage() {
       products={(products ?? []) as Product[]}
       stock={(stock ?? []) as FgStockSummary[]}
       activePrices={(activePrices ?? []) as ActivePrice[]}
+      maxBackdateDays={maxBackdateDays}
     />
   );
 }

@@ -21,6 +21,7 @@ export function SalariesClient({
   payments,
   workerNames,
   profileNames,
+  canWrite,
 }: {
   owed: OwedRow[];
   workers: Worker[];
@@ -28,6 +29,7 @@ export function SalariesClient({
   payments: CommissionPayment[];
   workerNames: Record<string, string>;
   profileNames: Record<string, string>;
+  canWrite: boolean;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -108,6 +110,7 @@ export function SalariesClient({
         </CardContent>
       </Card>
 
+      {canWrite && (
       <Card>
         <CardHeader>
           <CardTitle>{t("app.commissionPaymentFormTitle")}</CardTitle>
@@ -181,6 +184,7 @@ export function SalariesClient({
           </div>
         </CardContent>
       </Card>
+      )}
 
       <Card>
         <CardHeader>

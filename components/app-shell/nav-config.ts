@@ -134,6 +134,14 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/finished-goods", labelKey: "menuProduction.finishedGoods", icon: Boxes },
     { href: "/raw-materials/stock", labelKey: "menuProduction.rawMaterialStock", icon: Boxes },
     { href: "/stock", labelKey: "menuSeller.stock", icon: Boxes },
+    // Nav audit follow-up (2026-12-24): same gap, four more pages Main
+    // Admin already has route access to but no link for -- plus
+    // /suppliers, agreed as the same kind of fix as the three above.
+    { href: "/suppliers", labelKey: "menuManagement.suppliers", icon: Building2 },
+    { href: "/production/batches", labelKey: "menuProduction.productionBatches", icon: Factory },
+    { href: "/transfers", labelKey: "menuProduction.transfers", icon: ArrowLeftRight },
+    { href: "/stock-adjustments", labelKey: "menuProduction.stockAdjustments", icon: SlidersHorizontal },
+    { href: "/production/attendance", labelKey: "menuProduction.todaysWorkers", icon: CalendarCheck },
     { href: "/main-management/purchases", labelKey: "menuMainManagement.purchaseManagement", icon: ClipboardList },
     { href: "/main-management/purchases/joint-approval", labelKey: "menuMainManagement.jointPurchaseApproval", icon: GitPullRequestArrow },
     { href: "/main-management/purchases/payables", labelKey: "app.payablesTitle", icon: Banknote },
@@ -166,6 +174,25 @@ export const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { href: "/raw-materials/stock", labelKey: "menuProduction.rawMaterialStock", icon: Boxes },
     { href: "/finished-goods", labelKey: "menuProduction.finishedGoods", icon: Boxes },
     { href: "/sales", labelKey: "menuSeller.salesHistory", icon: History },
+    // Nav audit follow-up (2026-12-24): the Main Admin will also use this
+    // account for audit work, so it needs read-only reach into every
+    // operational area, not just the transactional tables above --
+    // batches/batch_lines/batch_workers, transfers/transfer_lines/
+    // transfer_cases, stock_adjustments and worker_attendance are all
+    // already auditor-readable (0075); workers and the commission tables
+    // too (0075, 0110 -- worker_pay itself is deprecated, 0115, so
+    // "worker pay" today means the commission ledger on the salaries
+    // page). Each target page's own write control is gated off this
+    // role -- see production/batches/page.tsx, transfers/page.tsx,
+    // stock-adjustments/page.tsx + its list client, production/
+    // attendance/attendance-client.tsx, main-management/salaries'
+    // client -- not just hidden by having no link before now.
+    { href: "/production/batches", labelKey: "menuProduction.productionBatches", icon: Factory },
+    { href: "/transfers", labelKey: "menuProduction.transfers", icon: ArrowLeftRight },
+    { href: "/stock-adjustments", labelKey: "menuProduction.stockAdjustments", icon: SlidersHorizontal },
+    { href: "/production/attendance", labelKey: "menuProduction.todaysWorkers", icon: CalendarCheck },
+    { href: "/main-management/workers", labelKey: "menuMainManagement.workers", icon: Users },
+    { href: "/main-management/salaries", labelKey: "menuMainManagement.salaries", icon: Banknote },
     // Nav audit (2026-12-24): 0075's customer_orders_select_auditor policy
     // already grants this role read access to customer orders, matching
     // every other transactional table it can already view here (sales,
@@ -246,6 +273,13 @@ const UUID_CHILD_ROUTES: Record<UserRole, DynamicChildRule[]> = {
     { prefix: "/suppliers" },
     { prefix: "/sales" },
     { prefix: "/raw-materials/stock" },
+    // Nav audit follow-up (2026-12-24): the two new list pages above
+    // that have a genuine [id] detail route (batches, transfers) --
+    // /stock-adjustments, /production/attendance, /main-management/
+    // workers and /main-management/salaries are all flat list pages
+    // with no such child route to grant.
+    { prefix: "/production/batches" },
+    { prefix: "/transfers" },
   ],
 };
 

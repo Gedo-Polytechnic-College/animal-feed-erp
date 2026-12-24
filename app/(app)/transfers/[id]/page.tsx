@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
-import { formatDate } from "@/lib/i18n/format-date";
+import { EthiopianDateDisplay } from "@/components/shared/ethiopian-date-display";
 import { formatDocNumber } from "@/lib/shared/doc-number";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,7 +47,7 @@ export default async function TransferDetailPage({ params }: { params: Promise<{
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-semibold">{formatDocNumber("T", tr.transfer_no)}</h1>
-          <p className="text-sm text-foreground/60">{formatDate(tr.dispatch_at, locale)}</p>
+          <p className="text-sm text-foreground/60"><EthiopianDateDisplay value={tr.dispatch_at} language={locale} /></p>
         </div>
         <Badge status={STATUS_BADGE[tr.status]}>{t(`app.transferStatus.${tr.status}`)}</Badge>
       </div>

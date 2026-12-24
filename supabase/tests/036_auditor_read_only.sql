@@ -17,8 +17,17 @@
 --      row-level security enabled (a table with RLS disabled would let
 --      SELECT in without needing a policy at all, which would be a gap
 --      the other checks here could not catch).
+--
+-- 2026-12-24 nav audit: the Auditor's own menu gained production
+-- batches, transfers, stock adjustments, attendance, workers and the
+-- commission ledger (the company decided this role doubles as Main
+-- Admin's own audit-work account, so it now needs read reach into
+-- every operational area, not only the transactional tables it
+-- already had). The 8 new write-RPC throws_ok checks and 5 new
+-- lives_ok reads below extend layer 1 and the general read coverage to
+-- match; layers 2 and 3 already covered these tables generically.
 begin;
-select plan(25);
+select plan(38);
 
 select set_config('test.auditor_id', (select id::text from pg_temp.real_profiles where role = 'auditor'), false);
 select set_config('test.main_admin_id', (select id::text from pg_temp.real_profiles where role = 'main_admin'), false);
@@ -74,6 +83,45 @@ select throws_ok(
 select throws_ok(
   $$ select public.decide_void(null, null, null) $$,
   null, 'auditor cannot decide a void'
+);
+
+-- 1b. Nav audit (2026-12-24): the Auditor's menu now reaches
+-- production batches, transfers, stock adjustments and attendance
+-- (all read-only pages already proven safe by the UI-level write-
+-- control checks in access-matrix.spec.ts) -- confirming here, at the
+-- database layer, that every write RPC behind each of those pages
+-- still rejects this role outright, same pattern as 1 above.
+select throws_ok(
+  $$ select public.save_batch(null, null, null, null, null) $$,
+  null, 'auditor cannot record a production batch'
+);
+select throws_ok(
+  $$ select public.set_daily_attendance(null, null) $$,
+  null, 'auditor cannot record daily attendance'
+);
+select throws_ok(
+  $$ select public.send_transfer(null) $$,
+  null, 'auditor cannot send a transfer'
+);
+select throws_ok(
+  $$ select public.confirm_transfer_receipt(null, null) $$,
+  null, 'auditor cannot confirm a transfer receipt'
+);
+select throws_ok(
+  $$ select public.add_transfer_findings(null, null) $$,
+  null, 'auditor cannot record transfer findings'
+);
+select throws_ok(
+  $$ select public.decide_transfer_case(null, null) $$,
+  null, 'auditor cannot decide a transfer case'
+);
+select throws_ok(
+  $$ select public.request_stock_adjustment('raw_material', 0, 'kg', 'test', 'test') $$,
+  null, 'auditor cannot request a stock adjustment'
+);
+select throws_ok(
+  $$ select public.approve_adjustment(null, null, null) $$,
+  null, 'auditor cannot decide a stock adjustment request'
 );
 
 -- 2. A raw INSERT of a fully valid row is still rejected -- these
@@ -188,6 +236,32 @@ select lives_ok(
 select lives_ok(
   $$ select count(*) from public.wastage_records $$,
   'auditor can read wastage_records (0150: closed a gap this table never got in 0075)'
+);
+
+-- Nav audit (2026-12-24): reads behind the pages just added to this
+-- role's menu -- transfers and stock_adjustments were already granted
+-- by 0075, workers and worker_attendance too; the commission ledger
+-- (worker_pay's replacement, 0115) was already auditor-inclusive in
+-- its own WHERE clause since 0110, well before this nav change.
+select lives_ok(
+  $$ select count(*) from public.transfers $$,
+  'auditor can read transfers'
+);
+select lives_ok(
+  $$ select count(*) from public.stock_adjustments $$,
+  'auditor can read stock_adjustments'
+);
+select lives_ok(
+  $$ select count(*) from public.worker_attendance $$,
+  'auditor can read worker_attendance'
+);
+select lives_ok(
+  $$ select count(*) from public.workers $$,
+  'auditor can read workers'
+);
+select lives_ok(
+  $$ select count(*) from public.commission_owed $$,
+  'auditor can read the commission_owed view (worker_pay''s replacement, 0110/0115)'
 );
 
 select * from finish();

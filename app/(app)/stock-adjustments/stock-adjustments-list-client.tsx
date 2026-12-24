@@ -17,11 +17,13 @@ const STATUS_BADGE = { pending: "pending", approved: "approved", rejected: "erro
 
 export function StockAdjustmentsListClient({
   role,
+  canRequest,
   adjustments,
   rawMaterials,
   products,
 }: {
   role: "production" | "seller";
+  canRequest: boolean;
   adjustments: StockAdjustment[];
   rawMaterials: RawMaterialName[];
   products: Product[];
@@ -34,9 +36,11 @@ export function StockAdjustmentsListClient({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
-        <Button onClick={() => setOpen(true)}>{t("app.requestAdjustmentLabel")}</Button>
-      </div>
+      {canRequest && (
+        <div className="flex justify-end">
+          <Button onClick={() => setOpen(true)}>{t("app.requestAdjustmentLabel")}</Button>
+        </div>
+      )}
 
       <Card>
         <CardContent className="pt-6">
@@ -87,7 +91,9 @@ export function StockAdjustmentsListClient({
         </CardContent>
       </Card>
 
-      <RequestAdjustmentDialog role={role} rawMaterials={rawMaterials} products={products} open={open} onOpenChange={setOpen} />
+      {canRequest && (
+        <RequestAdjustmentDialog role={role} rawMaterials={rawMaterials} products={products} open={open} onOpenChange={setOpen} />
+      )}
     </div>
   );
 }

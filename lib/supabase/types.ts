@@ -769,6 +769,7 @@ export type WastageRecord = {
   status: WastageStatus;
   requested_by: string | null;
   requested_at: string;
+  wastage_date: string;
   decided_by: string | null;
   decided_at: string | null;
   decision_reason: string | null;

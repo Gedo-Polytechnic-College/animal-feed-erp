@@ -44,6 +44,7 @@ export async function saveDraftPurchase(
     p_transport_fee_payee: v.transport_fee_payee ?? null,
     p_note: v.note ?? null,
     p_corrected_from_purchase_id: correctedFromPurchaseId ?? null,
+    p_backdate_reason: v.backdate_reason ?? null,
   });
   if (error) return { error: error.message };
   return { ok: true, id: data as string };
@@ -96,6 +97,8 @@ export async function recordRmReceipt(input: RmReceiptFormValues): Promise<Actio
     p_received_qty_kg: v.received_qty_kg,
     p_vehicle_plate: v.vehicle_plate ?? null,
     p_note: v.note ?? null,
+    p_received_at: v.received_at ?? null,
+    p_backdate_reason: v.backdate_reason ?? null,
   });
   if (error) return { error: error.message };
   return { ok: true, id: data as string };

@@ -1,16 +1,18 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/states/empty-state";
+import { EthiopianDateDisplay } from "@/components/shared/ethiopian-date-display";
 import { PURCHASE_STATUS_META } from "@/lib/purchases/status-labels";
 import type { Purchase, RawMaterial, RmReceipt } from "@/lib/supabase/types";
 
 /** P-05: all receipts with purchased vs received quantity and approval status. */
 export default async function ReceiptHistoryPage() {
   const t = await getTranslations();
+  const locale = await getLocale();
   const supabase = await createClient();
 
   const [{ data: receipts }, { data: purchases }, { data: materials }] = await Promise.all([
@@ -54,7 +56,7 @@ export default async function ReceiptHistoryPage() {
               const meta = purchase ? PURCHASE_STATUS_META[purchase.status] : null;
               return (
                 <TableRow key={r.id}>
-                  <TableCell>{new Date(r.received_at).toLocaleString()}</TableCell>
+                  <TableCell><EthiopianDateDisplay value={r.received_at} language={locale} /></TableCell>
                   <TableCell>{purchase ? materialName(purchase.raw_material_id) : "—"}</TableCell>
                   <TableCell>{r.received_qty_kg.toLocaleString()} kg</TableCell>
                   <TableCell>{purchase?.quantity_kg.toLocaleString() ?? "—"} kg</TableCell>

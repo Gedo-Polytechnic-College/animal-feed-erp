@@ -15,7 +15,10 @@ export default async function NewBatchPage() {
       supabase.from("formula_versions").select("*").eq("state", "approved_latest"),
       supabase.from("raw_materials").select("*"),
       supabase.from("worker_attendance").select("worker_id").eq("attendance_date", new Date().toISOString().slice(0, 10)),
-      supabase.from("settings").select("*").in("key", ["production.variance_limit_percent", "production.normal_loss_percent"]),
+      supabase
+        .from("settings")
+        .select("*")
+        .in("key", ["production.variance_limit_percent", "production.normal_loss_percent", "dates.max_backdate_days"]),
     ]);
 
   const versionIds = (versions ?? []).map((v) => v.id);
@@ -31,6 +34,7 @@ export default async function NewBatchPage() {
   const rowsByKey = new Map(((settingRows ?? []) as Setting[]).map((s) => [s.key, s.value]));
   const varianceLimit = Number(rowsByKey.get("production.variance_limit_percent") ?? 2);
   const normalLossLimit = Number(rowsByKey.get("production.normal_loss_percent") ?? 2);
+  const maxBackdateDays = Number(rowsByKey.get("dates.max_backdate_days") ?? 30);
 
   return (
     <div className="flex flex-col gap-4">
@@ -44,6 +48,7 @@ export default async function NewBatchPage() {
         todaysWorkers={(workers ?? []) as ProductionWorkerName[]}
         varianceLimitPercent={varianceLimit}
         normalLossLimitPercent={normalLossLimit}
+        maxBackdateDays={maxBackdateDays}
       />
     </div>
   );

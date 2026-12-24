@@ -2,14 +2,16 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmationDialog } from "@/components/states/confirmation-dialog";
+import { EthiopianDatePicker } from "@/components/shared/ethiopian-date-picker";
 import { useToast } from "@/hooks/use-toast";
 import { saveDraftPurchase, submitPurchase } from "@/lib/purchases/actions";
+import { checkTransactionDate } from "@/lib/shared/transaction-date";
 import type { Purchase, RawMaterial, Supplier, UserRole } from "@/lib/supabase/types";
 
 /** M-03: all purchase fields; Save draft, or Submit and approve (M-06 confirmation).
@@ -23,6 +25,7 @@ export function PurchaseForm({
   correctedFromPurchaseId,
   correctedFromLabel,
   viewerRole,
+  maxBackdateDays,
 }: {
   materials: RawMaterial[];
   suppliers: Supplier[];
@@ -30,8 +33,10 @@ export function PurchaseForm({
   correctedFromPurchaseId?: string;
   correctedFromLabel?: string | null;
   viewerRole: UserRole;
+  maxBackdateDays: number;
 }) {
   const t = useTranslations();
+  const language = useLocale();
   const router = useRouter();
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
@@ -42,6 +47,7 @@ export function PurchaseForm({
   const [unitPrice, setUnitPrice] = useState(purchase?.unit_price?.toString() ?? "");
   const [location, setLocation] = useState(purchase?.purchase_location ?? "");
   const [date, setDate] = useState(purchase?.purchase_date ?? new Date().toISOString().slice(0, 10));
+  const [backdateReason, setBackdateReason] = useState("");
   const [vehiclePlate, setVehiclePlate] = useState(purchase?.vehicle_plate ?? "");
   const [transportFee, setTransportFee] = useState(purchase?.transport_fee?.toString() ?? "");
   const [transportFeePayee, setTransportFeePayee] = useState(purchase?.transport_fee_payee ?? "");
@@ -63,8 +69,11 @@ export function PurchaseForm({
       transport_fee: transportFee ? Number(transportFee) : undefined,
       transport_fee_payee: transportFeePayee || undefined,
       note: note || undefined,
+      backdate_reason: backdateReason || undefined,
     };
   }
+
+  const dateOk = checkTransactionDate(new Date(date), backdateReason, { maxBackdateDays }).ok;
 
   async function doSaveDraft(): Promise<string | null> {
     const result = await saveDraftPurchase(buildInput(), purchase?.id, correctedFromPurchaseId);
@@ -158,7 +167,16 @@ export function PurchaseForm({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="purchase-date">{t("formLabels.date")}</Label>
-          <Input id="purchase-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <EthiopianDatePicker
+            id="purchase-date"
+            value={date}
+            onChange={setDate}
+            language={language}
+            mode="backdate"
+            maxBackdateDays={maxBackdateDays}
+            reason={backdateReason}
+            onReasonChange={setBackdateReason}
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="purchase-location">{t("formLabels.purchaseLocation")}</Label>
@@ -186,10 +204,17 @@ export function PurchaseForm({
         {error && <p className="text-sm text-status-error sm:col-span-2">{error}</p>}
 
         <div className="flex gap-2 sm:col-span-2">
-          <Button variant="outline" onClick={handleSaveDraft} disabled={isPending || !rawMaterialId || !supplierId || !quantityKg || !unitPrice}>
+          <Button
+            variant="outline"
+            onClick={handleSaveDraft}
+            disabled={isPending || !rawMaterialId || !supplierId || !quantityKg || !unitPrice || !dateOk}
+          >
             {t("buttonsAndActions.saveDraft")}
           </Button>
-          <Button onClick={handleSubmitAndApprove} disabled={isPending || !rawMaterialId || !supplierId || !quantityKg || !unitPrice}>
+          <Button
+            onClick={handleSubmitAndApprove}
+            disabled={isPending || !rawMaterialId || !supplierId || !quantityKg || !unitPrice || !dateOk}
+          >
             {t("buttonsAndActions.submitAndApprove")}
           </Button>
         </div>

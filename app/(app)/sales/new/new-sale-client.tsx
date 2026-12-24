@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,12 +16,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FgQuantityBagsInput } from "@/components/shared/fg-quantity-bags-input";
+import { EthiopianDatePicker } from "@/components/shared/ethiopian-date-picker";
 import { useToast } from "@/hooks/use-toast";
 import { saveSale } from "@/lib/sales/actions";
 import { findMatchingOpenOrder, fulfillCustomerOrder } from "@/lib/customer-orders/actions";
 import { getCurrentActivePrices } from "@/lib/prices/actions";
 import { resolveActivePrice } from "@/lib/prices/resolve-price";
 import { formatQuantityNumber, isWholeBags } from "@/lib/units/quantity";
+import { checkTransactionDate } from "@/lib/shared/transaction-date";
 import type { Customer, Product, FgStockSummary, ActivePrice } from "@/lib/supabase/types";
 
 type Line = { id: string; product_id: string; bags: number | null };
@@ -39,19 +41,24 @@ export function NewSaleClient({
   products,
   stock,
   activePrices: initialActivePrices,
+  maxBackdateDays,
 }: {
   customers: Customer[];
   products: Product[];
   stock: FgStockSummary[];
   activePrices: ActivePrice[];
+  maxBackdateDays: number;
 }) {
   const t = useTranslations();
+  const language = useLocale();
   const router = useRouter();
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
 
   const [customerId, setCustomerId] = useState(customers[0]?.id ?? "");
   const [govReceiptNo, setGovReceiptNo] = useState("");
+  const [saleDate, setSaleDate] = useState(new Date().toISOString().slice(0, 10));
+  const [backdateReason, setBackdateReason] = useState("");
   const [lines, setLines] = useState<Line[]>(() => [{ id: crypto.randomUUID(), product_id: products[0]?.id ?? "", bags: null }]);
   const [paymentType, setPaymentType] = useState<"cash" | "partial" | "credit">("cash");
   const [amountReceived, setAmountReceived] = useState("");
@@ -150,6 +157,8 @@ export function NewSaleClient({
         transport_fee_amount: hasDelivery && driverPaidBy === "company" && transportFeeAmount ? Number(transportFeeAmount) : null,
         transport_fee_method: hasDelivery && driverPaidBy === "company" && transportFeeAmount ? transportFeeMethod : null,
         transport_fee_reference: hasDelivery && driverPaidBy === "company" && transportFeeAmount ? transportFeeReference || null : null,
+        sale_date: saleDate,
+        backdate_reason: backdateReason || undefined,
       });
       if ("error" in result) {
         setError(result.error);
@@ -179,13 +188,16 @@ export function NewSaleClient({
     });
   }
 
+  const dateOk = checkTransactionDate(new Date(saleDate), backdateReason, { maxBackdateDays }).ok;
+
   const canSubmit =
     customerId &&
     !!govReceiptNo.trim() &&
     lines.every((l) => l.product_id && l.bags !== null && l.bags > 0) &&
     (paymentType === "credit" || !!paymentMethod) &&
     (paymentMethod !== "bank_transfer" || paymentType === "credit" || !!paymentReference) &&
-    (paymentType !== "partial" || Number(amountReceived) > 0);
+    (paymentType !== "partial" || Number(amountReceived) > 0) &&
+    dateOk;
 
   return (
     <Card>
@@ -210,6 +222,20 @@ export function NewSaleClient({
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="sale-gov-receipt">{t("formLabels.govReceiptNo")} <span aria-hidden>*</span></Label>
           <Input id="sale-gov-receipt" value={govReceiptNo} onChange={(e) => setGovReceiptNo(e.target.value)} />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="sale-date">{t("formLabels.date")}</Label>
+          <EthiopianDatePicker
+            id="sale-date"
+            value={saleDate}
+            onChange={setSaleDate}
+            language={language}
+            mode="backdate"
+            maxBackdateDays={maxBackdateDays}
+            reason={backdateReason}
+            onReasonChange={setBackdateReason}
+          />
         </div>
 
         <div className="flex flex-col gap-3">

@@ -17,6 +17,16 @@ import type { CommissionOwed, CommissionPayment, Worker, Profile } from "@/lib/s
 export default async function SalariesPage() {
   const t = await getTranslations();
   const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  const { data: profile } = auth.user
+    ? await supabase.from("profiles").select("role").eq("id", auth.user.id).single()
+    : { data: null };
+  // Nav audit (2026-12-24): the payment form rendered unconditionally --
+  // harmless while this page was Main Admin-only by route guard alone, a
+  // real write-control leak once the Auditor gets a nav link here too
+  // (commission_owed/commission_payments already grant it read access,
+  // 0110 -- recordCommissionPayment itself stays main_admin-only).
+  const canWrite = profile?.role === "main_admin";
 
   const [{ data: owed }, { data: workers }, { data: profiles }, { data: payments }] = await Promise.all([
     supabase.from("commission_owed").select("*"),
@@ -44,6 +54,7 @@ export default async function SalariesPage() {
         payments={(payments as CommissionPayment[] | null) ?? []}
         workerNames={Object.fromEntries(workerMap)}
         profileNames={Object.fromEntries(profileMap)}
+        canWrite={canWrite}
       />
     </div>
   );

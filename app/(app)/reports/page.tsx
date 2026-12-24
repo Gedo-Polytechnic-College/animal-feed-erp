@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
-import { formatDate } from "@/lib/i18n/format-date";
+import { EthiopianDateDisplay } from "@/components/shared/ethiopian-date-display";
 import { getPeriodRange, isReportPeriod, REPORT_PERIODS, type ReportPeriod } from "@/lib/reports/period";
 import { ExportCsvButton } from "@/components/export/export-csv-button";
 import { PrintButton } from "@/components/export/print-button";
@@ -225,7 +225,7 @@ async function StockAndOutputSection({
               <TableBody>
                 {overLimitBatches.map((b) => (
                   <TableRow key={b.id}>
-                    <TableCell>{formatDate(b.batch_date, locale)}</TableCell>
+                    <TableCell><EthiopianDateDisplay value={b.batch_date} language={locale} /></TableCell>
                     <TableCell>{productById.get(b.product_id) ?? "—"}</TableCell>
                     <TableCell><FgQuantityDisplay bags={Number(b.bags_produced)} packKg={packKgByProduct.get(b.product_id) ?? 50} /></TableCell>
                     <TableCell>

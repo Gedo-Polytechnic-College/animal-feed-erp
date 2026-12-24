@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { formatDate } from "@/lib/i18n/format-date";
+import { EthiopianDateDisplay } from "@/components/shared/ethiopian-date-display";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -44,7 +44,7 @@ export function SalesLedgerClient({ sales, balances }: { sales: Sale[]; balances
             const daysOutstanding = b?.days_outstanding ?? 0;
             return (
               <TableRow key={s.id}>
-                <TableCell>{formatDate(s.sale_date, locale)}</TableCell>
+                <TableCell><EthiopianDateDisplay value={s.sale_date} language={locale} /></TableCell>
                 <TableCell>{Number(s.total_amount).toLocaleString()}</TableCell>
                 <TableCell>{balance.toLocaleString()}</TableCell>
                 <TableCell>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
-import { formatDate } from "@/lib/i18n/format-date";
+import { EthiopianDateDisplay } from "@/components/shared/ethiopian-date-display";
 import { getLowStockWarnings } from "@/lib/stock/low-stock";
 import { getWaitingForMainAdmin } from "@/lib/main-admin/waiting";
 import { ComingSoon } from "@/components/states/coming-soon";
@@ -236,7 +236,7 @@ async function SellerDashboard() {
                 href="/transfers/incoming"
                 className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm hover:bg-background"
               >
-                <span>{formatDate(tr.dispatch_at, locale)}</span>
+                <span><EthiopianDateDisplay value={tr.dispatch_at} language={locale} /></span>
                 <Badge status="pending">{t("app.transferStatus.in_transit")}</Badge>
               </Link>
             ))

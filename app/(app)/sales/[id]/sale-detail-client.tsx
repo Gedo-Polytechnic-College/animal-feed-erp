@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDate } from "@/lib/i18n/format-date";
+import { EthiopianDateDisplay } from "@/components/shared/ethiopian-date-display";
 import { formatDocNumber } from "@/lib/shared/doc-number";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -99,7 +100,7 @@ export function SaleDetailClient({
         <div>
           <h1 className="text-xl font-semibold">{formatDocNumber("S", sale.sale_no)}</h1>
           <p className="text-sm text-foreground/60">
-            {formatDate(sale.sale_date, locale)} · {t("formLabels.govReceiptNo")}: {sale.gov_receipt_no}
+            <EthiopianDateDisplay value={sale.sale_date} language={locale} /> · {t("formLabels.govReceiptNo")}: {sale.gov_receipt_no}
           </p>
         </div>
         <Badge status={SALE_STATUS_BADGE[sale.status]}>{t(`app.saleStatus.${sale.status}`)}</Badge>

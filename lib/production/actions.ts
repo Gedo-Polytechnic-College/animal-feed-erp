@@ -25,6 +25,7 @@ export async function saveBatch(input: SaveBatchFormValues): Promise<ActionResul
     p_machine_note: v.machine_note ?? null,
     p_bags_shortfall_reason: v.bags_shortfall_reason ?? null,
     p_leftover_kg: v.leftover_kg,
+    p_backdate_reason: v.backdate_reason ?? null,
   });
   if (error) return { error: error.message };
   return { ok: true, id: data as string };

@@ -28,6 +28,8 @@ export async function requestWastage(input: RequestWastageFormValues): Promise<A
     p_raw_material_id: v.raw_material_id ?? null,
     p_product_id: v.product_id ?? null,
     p_location: v.location ?? null,
+    p_wastage_date: v.wastage_date ?? null,
+    p_backdate_reason: v.backdate_reason ?? null,
   });
   if (error) return { error: error.message };
   return { ok: true, id: data as string };

@@ -26,10 +26,12 @@ export default async function NewPurchasePage({
   // every event function already rejects this role at the database layer.
   if (profile?.role === "auditor") redirect("/access-denied");
 
-  const [{ data: materials }, { data: suppliers }] = await Promise.all([
+  const [{ data: materials }, { data: suppliers }, { data: settingRows }] = await Promise.all([
     supabase.from("raw_materials").select("*").eq("active", true).order("name"),
     supabase.from("suppliers").select("*").eq("active", true).order("name"),
+    supabase.from("settings").select("*").eq("key", "dates.max_backdate_days"),
   ]);
+  const maxBackdateDays = Number(settingRows?.[0]?.value ?? 30);
 
   let correctedFromLabel: string | null = null;
   if (correctedFrom) {
@@ -50,6 +52,7 @@ export default async function NewPurchasePage({
         correctedFromPurchaseId={correctedFrom}
         correctedFromLabel={correctedFromLabel}
         viewerRole={profile?.role ?? "management"}
+        maxBackdateDays={maxBackdateDays}
       />
     </div>
   );

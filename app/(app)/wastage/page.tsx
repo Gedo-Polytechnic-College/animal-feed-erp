@@ -21,13 +21,15 @@ export default async function WastagePage() {
   }
   const effectiveRole: "production" | "seller" = role === "seller" ? "seller" : "production";
 
-  const [{ data: records }, { data: rawMaterials }, { data: products }] = await Promise.all([
+  const [{ data: records }, { data: rawMaterials }, { data: products }, { data: settingRows }] = await Promise.all([
     supabase.from("wastage_records").select("*").order("requested_at", { ascending: false }),
     // Seller has wastage_records_select but no raw_materials_select --
     // this narrow view is id/name/active only, see 0138.
     supabase.from("raw_material_names").select("*").eq("active", true).order("name"),
     supabase.from("products").select("*").order("display_order"),
+    supabase.from("settings").select("*").eq("key", "dates.max_backdate_days"),
   ]);
+  const maxBackdateDays = Number(settingRows?.[0]?.value ?? 30);
 
   return (
     <div className="flex flex-col gap-4">
@@ -37,6 +39,7 @@ export default async function WastagePage() {
         records={(records ?? []) as WastageRecord[]}
         rawMaterials={(rawMaterials ?? []) as RawMaterialName[]}
         products={(products ?? []) as Product[]}
+        maxBackdateDays={maxBackdateDays}
       />
     </div>
   );
