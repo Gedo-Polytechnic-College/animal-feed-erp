@@ -19,6 +19,7 @@ import { EthiopianDatePicker } from "@/components/shared/ethiopian-date-picker";
 import { useToast } from "@/hooks/use-toast";
 import { requestWastage } from "@/lib/wastage/actions";
 import { checkTransactionDate } from "@/lib/shared/transaction-date";
+import { getAddisTodayIsoDate } from "@/lib/i18n/format-date";
 import type { RawMaterialName, Product, WastageReason, QuantityUnit } from "@/lib/supabase/types";
 
 const REASONS: WastageReason[] = ["moisture_mould", "rodents_pests", "torn_bag", "expired", "other"];
@@ -55,7 +56,7 @@ export function RequestWastageDialog({
   const [unit, setUnit] = useState<QuantityUnit>(itemType === "raw_material" ? "kg" : "bags");
   const [reason, setReason] = useState<WastageReason>("moisture_mould");
   const [note, setNote] = useState("");
-  const [wastageDate, setWastageDate] = useState(new Date().toISOString().slice(0, 10));
+  const [wastageDate, setWastageDate] = useState(getAddisTodayIsoDate());
   const [backdateReason, setBackdateReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const dateOk = checkTransactionDate(new Date(wastageDate), backdateReason, { maxBackdateDays }).ok;
@@ -77,7 +78,7 @@ export function RequestWastageDialog({
     setUnit(itemType === "raw_material" ? "kg" : "bags");
     setReason("moisture_mould");
     setNote("");
-    setWastageDate(new Date().toISOString().slice(0, 10));
+    setWastageDate(getAddisTodayIsoDate());
     setBackdateReason("");
     setError(null);
   }

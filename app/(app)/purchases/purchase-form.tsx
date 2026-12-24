@@ -12,6 +12,7 @@ import { EthiopianDatePicker } from "@/components/shared/ethiopian-date-picker";
 import { useToast } from "@/hooks/use-toast";
 import { saveDraftPurchase, submitPurchase } from "@/lib/purchases/actions";
 import { checkTransactionDate } from "@/lib/shared/transaction-date";
+import { getAddisTodayIsoDate } from "@/lib/i18n/format-date";
 import type { Purchase, RawMaterial, Supplier, UserRole } from "@/lib/supabase/types";
 
 /** M-03: all purchase fields; Save draft, or Submit and approve (M-06 confirmation).
@@ -46,7 +47,7 @@ export function PurchaseForm({
   const [quantityKg, setQuantityKg] = useState(purchase?.quantity_kg?.toString() ?? "");
   const [unitPrice, setUnitPrice] = useState(purchase?.unit_price?.toString() ?? "");
   const [location, setLocation] = useState(purchase?.purchase_location ?? "");
-  const [date, setDate] = useState(purchase?.purchase_date ?? new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(purchase?.purchase_date ?? getAddisTodayIsoDate());
   const [backdateReason, setBackdateReason] = useState("");
   const [vehiclePlate, setVehiclePlate] = useState(purchase?.vehicle_plate ?? "");
   const [transportFee, setTransportFee] = useState(purchase?.transport_fee?.toString() ?? "");

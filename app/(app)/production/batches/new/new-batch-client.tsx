@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { checkTransactionDate } from "@/lib/shared/transaction-date";
+import { getAddisTodayIsoDate } from "@/lib/i18n/format-date";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -60,7 +61,7 @@ export function NewBatchClient({
   );
 
   const [productId, setProductId] = useState(productsWithFormula[0]?.id ?? "");
-  const [batchDate, setBatchDate] = useState(new Date().toISOString().slice(0, 10));
+  const [batchDate, setBatchDate] = useState(getAddisTodayIsoDate());
   const [backdateReason, setBackdateReason] = useState("");
   const [bagsPlanned, setBagsPlanned] = useState("10");
   const [actualKg, setActualKg] = useState<Record<string, string>>({});

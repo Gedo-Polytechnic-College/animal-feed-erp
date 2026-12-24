@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { setLocale } from "@/lib/i18n/actions";
 import { signOut } from "@/lib/auth/actions";
 import { toEthiopian, formatEthiopianDate } from "@/lib/ethiopian-calendar";
+import { getAddisTodayLocalDate } from "@/lib/i18n/format-date";
 import type { AppLanguage } from "@/lib/supabase/types";
 
 export function Topbar({
@@ -32,7 +33,7 @@ export function Topbar({
 }) {
   const router = useRouter();
   const t = useTranslations();
-  const todayEthiopian = formatEthiopianDate(toEthiopian(new Date()), language);
+  const todayEthiopian = formatEthiopianDate(toEthiopian(getAddisTodayLocalDate()), language);
 
   async function handleSetLocale(next: AppLanguage) {
     if (next === language) return;

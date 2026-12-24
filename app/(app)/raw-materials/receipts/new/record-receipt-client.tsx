@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { recordRmReceipt, recordSupplierReturn } from "@/lib/purchases/actions";
 import { PURCHASE_STATUS_META } from "@/lib/purchases/status-labels";
 import { checkTransactionDate } from "@/lib/shared/transaction-date";
+import { getAddisTodayIsoDate } from "@/lib/i18n/format-date";
 import type { Purchase, PurchaseResolution, RawMaterial, SupplierName } from "@/lib/supabase/types";
 
 export function RecordReceiptClient({
@@ -46,7 +47,7 @@ export function RecordReceiptClient({
   const [receivedQty, setReceivedQty] = useState("");
   const [receiptVehicle, setReceiptVehicle] = useState("");
   const [receiptNote, setReceiptNote] = useState("");
-  const [receivedAt, setReceivedAt] = useState(new Date().toISOString().slice(0, 10));
+  const [receivedAt, setReceivedAt] = useState(getAddisTodayIsoDate());
   const [receiptBackdateReason, setReceiptBackdateReason] = useState("");
   const [receiptError, setReceiptError] = useState<string | null>(null);
   const receiptDateOk = checkTransactionDate(new Date(receivedAt), receiptBackdateReason, { maxBackdateDays }).ok;
@@ -86,7 +87,7 @@ export function RecordReceiptClient({
       setReceivedQty("");
       setReceiptVehicle("");
       setReceiptNote("");
-      setReceivedAt(new Date().toISOString().slice(0, 10));
+      setReceivedAt(getAddisTodayIsoDate());
       setReceiptBackdateReason("");
       router.refresh();
     });

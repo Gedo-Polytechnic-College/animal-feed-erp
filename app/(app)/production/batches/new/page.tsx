@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { getAddisTodayIsoDate } from "@/lib/i18n/format-date";
 import { NewBatchClient } from "./new-batch-client";
 import type { Product, Formula, FormulaVersion, FormulaLine, RawMaterial, ProductionWorkerName, Setting } from "@/lib/supabase/types";
 
@@ -14,7 +15,7 @@ export default async function NewBatchPage() {
       supabase.from("formulas").select("*"),
       supabase.from("formula_versions").select("*").eq("state", "approved_latest"),
       supabase.from("raw_materials").select("*"),
-      supabase.from("worker_attendance").select("worker_id").eq("attendance_date", new Date().toISOString().slice(0, 10)),
+      supabase.from("worker_attendance").select("worker_id").eq("attendance_date", getAddisTodayIsoDate()),
       supabase
         .from("settings")
         .select("*")
