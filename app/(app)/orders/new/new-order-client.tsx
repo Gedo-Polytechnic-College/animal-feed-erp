@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FgQuantityBagsInput } from "@/components/shared/fg-quantity-bags-input";
+import { EthiopianDatePicker } from "@/components/shared/ethiopian-date-picker";
 import { useToast } from "@/hooks/use-toast";
 import { createCustomerOrder } from "@/lib/customer-orders/actions";
 import { getCurrentActivePrices } from "@/lib/prices/actions";
@@ -33,6 +34,7 @@ export function NewOrderClient({
   activePrices: ActivePrice[];
 }) {
   const t = useTranslations();
+  const language = useLocale();
   const router = useRouter();
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
@@ -146,7 +148,7 @@ export function NewOrderClient({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="order-needed-by">{t("formLabels.neededByDate")}</Label>
-          <Input id="order-needed-by" type="date" value={neededBy} onChange={(e) => setNeededBy(e.target.value)} />
+          <EthiopianDatePicker id="order-needed-by" value={neededBy} onChange={setNeededBy} language={language} mode="future-only" />
         </div>
         <div className="flex flex-col gap-1.5 sm:col-span-2">
           <Label htmlFor="order-note">{t("formLabels.notes")}</Label>

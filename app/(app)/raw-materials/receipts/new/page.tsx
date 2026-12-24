@@ -8,7 +8,7 @@ export default async function RecordReceiptPage() {
   const t = await getTranslations();
   const supabase = await createClient();
 
-  const [{ data: purchases }, { data: resolutions }, { data: materials }, { data: suppliers }, { data: receipts }] =
+  const [{ data: purchases }, { data: resolutions }, { data: materials }, { data: suppliers }, { data: receipts }, { data: settingRows }] =
     await Promise.all([
       supabase.from("purchases").select("*").in("status", ["waiting_u5", "waiting_u4", "fully_approved"]).order("created_at", { ascending: false }),
       supabase.from("purchase_resolutions").select("*").eq("status", "approved").order("decided_at", { ascending: false }),
@@ -17,7 +17,9 @@ export default async function RecordReceiptPage() {
       // auditor only) -- this narrow view is id/name only, see 0138.
       supabase.from("supplier_names").select("*"),
       supabase.from("rm_receipts").select("purchase_id, received_qty_kg"),
+      supabase.from("settings").select("*").eq("key", "dates.max_backdate_days"),
     ]);
+  const maxBackdateDays = Number(settingRows?.[0]?.value ?? 30);
 
   const receivedByPurchase = new Map<string, number>();
   for (const r of receipts ?? []) {
@@ -40,6 +42,7 @@ export default async function RecordReceiptPage() {
         materials={(materials as RawMaterial[] | null) ?? []}
         suppliers={(suppliers as SupplierName[] | null) ?? []}
         receivedByPurchase={Object.fromEntries(receivedByPurchase)}
+        maxBackdateDays={maxBackdateDays}
       />
     </div>
   );

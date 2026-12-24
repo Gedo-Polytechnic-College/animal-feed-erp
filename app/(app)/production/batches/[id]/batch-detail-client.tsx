@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { formatDate } from "@/lib/i18n/format-date";
+import { EthiopianDateDisplay } from "@/components/shared/ethiopian-date-display";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -42,7 +42,7 @@ export function BatchDetailClient({
     <div className="flex flex-col gap-4">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-sm">{t("formLabels.date")}: {formatDate(batch.batch_date, locale)}</CardTitle>
+          <CardTitle className="text-sm">{t("formLabels.date")}: <EthiopianDateDisplay value={batch.batch_date} language={locale} /></CardTitle>
           <Badge status={STATUS_BADGE[batch.variance_status]}>{t(`app.varianceStatus.${batch.variance_status}`)}</Badge>
         </CardHeader>
         <CardContent className="grid gap-2 text-sm sm:grid-cols-3">

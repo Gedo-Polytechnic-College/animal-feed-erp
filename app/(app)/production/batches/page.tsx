@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
-import { formatDate } from "@/lib/i18n/format-date";
+import { EthiopianDateDisplay } from "@/components/shared/ethiopian-date-display";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -22,6 +22,15 @@ export default async function ProductionBatchesPage() {
   const t = await getTranslations();
   const locale = await getLocale();
   const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  const { data: profile } = auth.user
+    ? await supabase.from("profiles").select("role").eq("id", auth.user.id).single()
+    : { data: null };
+  // Nav audit (2026-12-24): this button rendered unconditionally before
+  // the Auditor could reach this page -- harmless while only Production
+  // and Main Admin (both save_batch-allowed) could ever see it, but a
+  // real write-control leak once Auditor gets a nav link here too.
+  const canCreate = profile?.role === "production" || profile?.role === "main_admin";
   const [{ data: batches }, { data: products }] = await Promise.all([
     supabase.from("batches").select("*").order("created_at", { ascending: false }),
     supabase.from("products").select("*"),
@@ -33,9 +42,11 @@ export default async function ProductionBatchesPage() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">{t("menuProduction.productionBatches")}</h1>
-        <Button asChild>
-          <Link href="/production/batches/new">{t("menuProduction.newProductionBatch")}</Link>
-        </Button>
+        {canCreate && (
+          <Button asChild>
+            <Link href="/production/batches/new">{t("menuProduction.newProductionBatch")}</Link>
+          </Button>
+        )}
       </div>
 
       {list.length === 0 ? (
@@ -54,7 +65,7 @@ export default async function ProductionBatchesPage() {
           <TableBody>
             {list.map((b) => (
               <TableRow key={b.id}>
-                <TableCell>{formatDate(b.batch_date, locale)}</TableCell>
+                <TableCell><EthiopianDateDisplay value={b.batch_date} language={locale} /></TableCell>
                 <TableCell>{productById.get(b.product_id)?.name ?? "—"}</TableCell>
                 <TableCell><FgQuantityDisplay bags={Number(b.bags_produced)} packKg={productById.get(b.product_id)?.pack_kg ?? 50} /></TableCell>
                 <TableCell>

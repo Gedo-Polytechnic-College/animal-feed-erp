@@ -11,6 +11,7 @@ export const sendTransferSchema = z.object({
   vehicle_plate: z.string().trim().max(50).optional().nullable(),
   dispatch_at: z.string().optional().nullable(),
   note: z.string().trim().max(2000).optional().nullable(),
+  backdate_reason: z.string().trim().max(2000).optional().nullable(),
 });
 
 export type SendTransferFormValues = z.infer<typeof sendTransferSchema>;

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { formatDate } from "@/lib/i18n/format-date";
+import { EthiopianDateDisplay } from "@/components/shared/ethiopian-date-display";
 import { formatDocNumber } from "@/lib/shared/doc-number";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -72,7 +72,7 @@ export function SalesHistoryClient({
             <TableRow key={s.id}>
               <TableCell className="font-mono">{formatDocNumber("S", s.sale_no)}</TableCell>
               <TableCell className="font-mono">{s.gov_receipt_no}</TableCell>
-              <TableCell>{formatDate(s.sale_date, locale)}</TableCell>
+              <TableCell><EthiopianDateDisplay value={s.sale_date} language={locale} /></TableCell>
               <TableCell>{customerById.get(s.customer_id)?.name ?? "—"}</TableCell>
               <TableCell>{Number(s.total_amount).toLocaleString()}</TableCell>
               <TableCell>{Number(balanceBySale.get(s.id)?.balance ?? 0).toLocaleString()}</TableCell>

@@ -36,6 +36,7 @@ export const saveSaleSchema = z
     transport_fee_amount: z.coerce.number().min(0).optional().nullable(),
     transport_fee_method: paymentMethodSchema.optional().nullable(),
     transport_fee_reference: z.string().trim().max(200).optional().nullable(),
+    backdate_reason: z.string().trim().max(2000).optional().nullable(),
   })
   .refine((v) => v.payment_type === "credit" || !!v.payment_method, {
     message: "A payment method is required.",

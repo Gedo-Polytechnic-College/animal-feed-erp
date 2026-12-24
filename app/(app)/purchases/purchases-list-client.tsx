@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { formatDate } from "@/lib/i18n/format-date";
+import { EthiopianDateDisplay } from "@/components/shared/ethiopian-date-display";
 import { formatDocNumber } from "@/lib/shared/doc-number";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -77,7 +77,7 @@ export function PurchasesListClient({
                 <TableCell>{materialName(p.raw_material_id)}</TableCell>
                 <TableCell>{supplierName(p.supplier_id)}</TableCell>
                 <TableCell>{p.quantity_kg.toLocaleString()} kg</TableCell>
-                <TableCell>{formatDate(p.purchase_date, locale)}</TableCell>
+                <TableCell><EthiopianDateDisplay value={p.purchase_date} language={locale} /></TableCell>
                 <TableCell>
                   <Badge status={meta.badge as "neutral" | "pending" | "approved" | "error" | "restricted"}>
                     {t(meta.key)}

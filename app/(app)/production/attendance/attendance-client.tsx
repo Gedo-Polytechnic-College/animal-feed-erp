@@ -4,21 +4,26 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { setDailyAttendance } from "@/lib/attendance/actions";
 import type { ProductionWorkerName } from "@/lib/supabase/types";
 
 /** Phase 4.2 item 4. Calling Save again for today replaces the whole
- * list -- that's how a correction to today's attendance works. */
+ * list -- that's how a correction to today's attendance works.
+ * canEdit=false (Auditor, nav audit 2026-12-24) renders the same list
+ * read-only -- a status badge per worker, no checkbox, no Save button. */
 export function AttendanceClient({
   workers,
   presentIds,
   date,
+  canEdit,
 }: {
   workers: ProductionWorkerName[];
   presentIds: string[];
   date: string;
+  canEdit: boolean;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -52,10 +57,10 @@ export function AttendanceClient({
   return (
     <Card>
       <CardContent className="flex flex-col gap-4 pt-6">
-        <p className="text-sm text-foreground/60">{t("app.attendanceOnceDailyNote")}</p>
+        {canEdit && <p className="text-sm text-foreground/60">{t("app.attendanceOnceDailyNote")}</p>}
         {workers.length === 0 ? (
           <p className="text-sm text-foreground/60">{t("app.noWorkersYet")}</p>
-        ) : (
+        ) : canEdit ? (
           <div className="flex flex-col gap-2">
             {workers.map((w) => (
               <label key={w.id} className="flex items-center gap-2 text-sm">
@@ -64,11 +69,24 @@ export function AttendanceClient({
               </label>
             ))}
           </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {workers.map((w) => (
+              <div key={w.id} className="flex items-center justify-between gap-2 text-sm">
+                <span>{w.full_name}</span>
+                <Badge status={presentIds.includes(w.id) ? "approved" : "neutral"}>
+                  {t(presentIds.includes(w.id) ? "app.attendancePresentLabel" : "app.attendanceAbsentLabel")}
+                </Badge>
+              </div>
+            ))}
+          </div>
         )}
-        {error && <p className="text-sm text-status-error">{error}</p>}
-        <Button onClick={handleSave} disabled={isPending} className="w-fit">
-          {t("buttonsAndActions.save")}
-        </Button>
+        {canEdit && error && <p className="text-sm text-status-error">{error}</p>}
+        {canEdit && (
+          <Button onClick={handleSave} disabled={isPending} className="w-fit">
+            {t("buttonsAndActions.save")}
+          </Button>
+        )}
       </CardContent>
     </Card>
   );

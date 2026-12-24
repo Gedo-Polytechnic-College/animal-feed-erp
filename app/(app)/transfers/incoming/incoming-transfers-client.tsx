@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { formatDate } from "@/lib/i18n/format-date";
+import { EthiopianDateDisplay } from "@/components/shared/ethiopian-date-display";
 import { formatDocNumber } from "@/lib/shared/doc-number";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -57,7 +57,7 @@ export function IncomingTransfersClient({
             return (
               <TableRow key={tr.id}>
                 <TableCell className="font-mono">{formatDocNumber("T", tr.transfer_no)}</TableCell>
-                <TableCell>{formatDate(tr.dispatch_at, locale)}</TableCell>
+                <TableCell><EthiopianDateDisplay value={tr.dispatch_at} language={locale} /></TableCell>
                 <TableCell>{trLines.map((l) => productById.get(l.product_id)?.name ?? "—").join(", ")}</TableCell>
                 <TableCell>
                   {(() => {

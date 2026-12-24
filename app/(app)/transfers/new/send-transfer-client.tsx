@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,16 +16,19 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FgQuantityBagsInput } from "@/components/shared/fg-quantity-bags-input";
+import { EthiopianDatePicker } from "@/components/shared/ethiopian-date-picker";
 import { useToast } from "@/hooks/use-toast";
 import { sendTransfer } from "@/lib/transfers/actions";
 import { formatQuantityNumber, isWholeBags } from "@/lib/units/quantity";
+import { checkTransactionDate } from "@/lib/shared/transaction-date";
 import type { Product } from "@/lib/supabase/types";
 
 type Line = { id: string; product_id: string; bags_sent: number | null };
 
 /** P-12: send a finished-goods transfer to the seller warehouse. */
-export function SendTransferClient({ products }: { products: Product[] }) {
+export function SendTransferClient({ products, maxBackdateDays }: { products: Product[]; maxBackdateDays: number }) {
   const t = useTranslations();
+  const language = useLocale();
   const router = useRouter();
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
@@ -33,8 +36,11 @@ export function SendTransferClient({ products }: { products: Product[] }) {
   const [lines, setLines] = useState<Line[]>(() => [{ id: crypto.randomUUID(), product_id: products[0]?.id ?? "", bags_sent: null }]);
   const [vehiclePlate, setVehiclePlate] = useState("");
   const [note, setNote] = useState("");
+  const [dispatchAt, setDispatchAt] = useState(new Date().toISOString().slice(0, 10));
+  const [backdateReason, setBackdateReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [showPartialConfirm, setShowPartialConfirm] = useState(false);
+  const dateOk = checkTransactionDate(new Date(dispatchAt), backdateReason, { maxBackdateDays }).ok;
 
   function updateLine(i: number, patch: Partial<Line>) {
     setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
@@ -66,6 +72,8 @@ export function SendTransferClient({ products }: { products: Product[] }) {
         lines: lines.map((l) => ({ product_id: l.product_id, bags_sent: l.bags_sent as number })),
         vehicle_plate: vehiclePlate || null,
         note: note || null,
+        dispatch_at: dispatchAt,
+        backdate_reason: backdateReason || undefined,
       });
       if ("error" in result) {
         setError(result.error);
@@ -76,7 +84,7 @@ export function SendTransferClient({ products }: { products: Product[] }) {
     });
   }
 
-  const canSubmit = lines.every((l) => l.product_id && l.bags_sent !== null && l.bags_sent > 0);
+  const canSubmit = lines.every((l) => l.product_id && l.bags_sent !== null && l.bags_sent > 0) && dateOk;
 
   return (
     <Card>
@@ -126,6 +134,19 @@ export function SendTransferClient({ products }: { products: Product[] }) {
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="transfer-note">{t("formLabels.notes")}</Label>
             <Input id="transfer-note" value={note} onChange={(e) => setNote(e.target.value)} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="transfer-date">{t("formLabels.date")}</Label>
+            <EthiopianDatePicker
+              id="transfer-date"
+              value={dispatchAt}
+              onChange={setDispatchAt}
+              language={language}
+              mode="backdate"
+              maxBackdateDays={maxBackdateDays}
+              reason={backdateReason}
+              onReasonChange={setBackdateReason}
+            />
           </div>
         </div>
 

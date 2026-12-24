@@ -2,15 +2,17 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { EthiopianDatePicker } from "@/components/shared/ethiopian-date-picker";
 import { useToast } from "@/hooks/use-toast";
 import { recordRmReceipt, recordSupplierReturn } from "@/lib/purchases/actions";
 import { PURCHASE_STATUS_META } from "@/lib/purchases/status-labels";
+import { checkTransactionDate } from "@/lib/shared/transaction-date";
 import type { Purchase, PurchaseResolution, RawMaterial, SupplierName } from "@/lib/supabase/types";
 
 export function RecordReceiptClient({
@@ -19,14 +21,17 @@ export function RecordReceiptClient({
   materials,
   suppliers,
   receivedByPurchase,
+  maxBackdateDays,
 }: {
   purchases: Purchase[];
   resolutions: PurchaseResolution[];
   materials: RawMaterial[];
   suppliers: SupplierName[];
   receivedByPurchase: Record<string, number>;
+  maxBackdateDays: number;
 }) {
   const t = useTranslations();
+  const language = useLocale();
   const router = useRouter();
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
@@ -41,7 +46,10 @@ export function RecordReceiptClient({
   const [receivedQty, setReceivedQty] = useState("");
   const [receiptVehicle, setReceiptVehicle] = useState("");
   const [receiptNote, setReceiptNote] = useState("");
+  const [receivedAt, setReceivedAt] = useState(new Date().toISOString().slice(0, 10));
+  const [receiptBackdateReason, setReceiptBackdateReason] = useState("");
   const [receiptError, setReceiptError] = useState<string | null>(null);
+  const receiptDateOk = checkTransactionDate(new Date(receivedAt), receiptBackdateReason, { maxBackdateDays }).ok;
 
   const selectedPurchase = useMemo(() => purchases.find((p) => p.id === purchaseId), [purchases, purchaseId]);
   const alreadyReceived = receivedByPurchase[purchaseId] ?? 0;
@@ -67,6 +75,8 @@ export function RecordReceiptClient({
         received_qty_kg: Number(receivedQty),
         vehicle_plate: receiptVehicle || undefined,
         note: receiptNote || undefined,
+        received_at: receivedAt,
+        backdate_reason: receiptBackdateReason || undefined,
       });
       if ("error" in result) {
         setReceiptError(result.error);
@@ -76,6 +86,8 @@ export function RecordReceiptClient({
       setReceivedQty("");
       setReceiptVehicle("");
       setReceiptNote("");
+      setReceivedAt(new Date().toISOString().slice(0, 10));
+      setReceiptBackdateReason("");
       router.refresh();
     });
   }
@@ -150,6 +162,19 @@ export function RecordReceiptClient({
                   <Label htmlFor="receipt-vehicle">{t("formLabels.vehiclePlateNumber")}</Label>
                   <Input id="receipt-vehicle" value={receiptVehicle} onChange={(e) => setReceiptVehicle(e.target.value)} />
                 </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="receipt-date">{t("formLabels.date")}</Label>
+                  <EthiopianDatePicker
+                    id="receipt-date"
+                    value={receivedAt}
+                    onChange={setReceivedAt}
+                    language={language}
+                    mode="backdate"
+                    maxBackdateDays={maxBackdateDays}
+                    reason={receiptBackdateReason}
+                    onReasonChange={setReceiptBackdateReason}
+                  />
+                </div>
                 <div className="flex flex-col gap-1.5 sm:col-span-2">
                   <Label htmlFor="receipt-note">{t("formLabels.notes")}</Label>
                   <Input id="receipt-note" value={receiptNote} onChange={(e) => setReceiptNote(e.target.value)} />
@@ -160,7 +185,11 @@ export function RecordReceiptClient({
                     : `${t("statusLabels.restricted")} — ${t("statusLabels.waitingForUser5")}`}
                 </p>
                 {receiptError && <p className="text-sm text-status-error sm:col-span-2">{receiptError}</p>}
-                <Button onClick={handleSaveReceipt} disabled={isPending || !receivedQty} className="sm:col-span-2 sm:w-fit">
+                <Button
+                  onClick={handleSaveReceipt}
+                  disabled={isPending || !receivedQty || !receiptDateOk}
+                  className="sm:col-span-2 sm:w-fit"
+                >
                   {t("buttonsAndActions.recordReceipt")}
                 </Button>
               </>

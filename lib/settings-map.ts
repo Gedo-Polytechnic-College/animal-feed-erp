@@ -21,6 +21,7 @@ export interface AppSettings {
   vatEnabled: boolean;
   vatRatePercent: number | null;
   financeOverheadAllocationMethod: string | null;
+  maxBackdateDays: number;
 }
 
 export interface SettingRow {
@@ -74,5 +75,6 @@ export function mapSettingsRows(rows: SettingRow[]): AppSettings {
     vatEnabled: bool("vat.enabled", false),
     vatRatePercent: (byKey.get("vat.rate_percent") as number | null) ?? null,
     financeOverheadAllocationMethod: str("finance.overhead_allocation_method", null),
+    maxBackdateDays: num("dates.max_backdate_days", 30),
   };
 }

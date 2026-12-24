@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDate } from "@/lib/i18n/format-date";
+import { EthiopianDateDisplay } from "@/components/shared/ethiopian-date-display";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -64,7 +65,7 @@ export function StockResolutionClient({
               return (
                 <div key={c.id} className="flex flex-col gap-2">
                   <p className="text-sm text-foreground/60">
-                    {tr ? formatDate(tr.dispatch_at, locale) : ""}
+                    {tr ? <EthiopianDateDisplay value={tr.dispatch_at} language={locale} /> : ""}
                   </p>
                   <TransferDetailClient transferCase={c} canAddFindings canDecide />
                 </div>
@@ -162,7 +163,7 @@ export function StockResolutionClient({
                 <TableBody>
                   {pendingWastage.map((r) => (
                     <TableRow key={r.id}>
-                      <TableCell>{formatDate(r.requested_at, locale)}</TableCell>
+                      <TableCell><EthiopianDateDisplay value={r.wastage_date} language={locale} /></TableCell>
                       <TableCell>
                         {r.item_type === "raw_material" ? rmById.get(r.raw_material_id ?? "")?.name : productById.get(r.product_id ?? "")?.name}
                         {r.location && <Badge status="neutral" className="ml-1">{t(`app.location.${r.location}`)}</Badge>}

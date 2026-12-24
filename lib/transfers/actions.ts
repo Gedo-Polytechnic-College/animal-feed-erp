@@ -26,6 +26,7 @@ export async function sendTransfer(input: SendTransferFormValues): Promise<Actio
     p_vehicle_plate: v.vehicle_plate ?? null,
     p_dispatch_at: v.dispatch_at ?? null,
     p_note: v.note ?? null,
+    p_backdate_reason: v.backdate_reason ?? null,
   });
   if (error) return { error: error.message };
   return { ok: true, id: data as string };

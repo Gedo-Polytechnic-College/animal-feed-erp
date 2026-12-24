@@ -3,7 +3,8 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { checkTransactionDate } from "@/lib/shared/transaction-date";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FgQuantityBagsInput } from "@/components/shared/fg-quantity-bags-input";
+import { EthiopianDatePicker } from "@/components/shared/ethiopian-date-picker";
 import { useToast } from "@/hooks/use-toast";
 import { saveBatch } from "@/lib/production/actions";
 import {
@@ -34,6 +36,7 @@ export function NewBatchClient({
   todaysWorkers,
   varianceLimitPercent,
   normalLossLimitPercent,
+  maxBackdateDays,
 }: {
   products: Product[];
   formulas: Formula[];
@@ -43,8 +46,10 @@ export function NewBatchClient({
   todaysWorkers: ProductionWorkerName[];
   varianceLimitPercent: number;
   normalLossLimitPercent: number;
+  maxBackdateDays: number;
 }) {
   const t = useTranslations();
+  const language = useLocale();
   const router = useRouter();
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
@@ -56,6 +61,7 @@ export function NewBatchClient({
 
   const [productId, setProductId] = useState(productsWithFormula[0]?.id ?? "");
   const [batchDate, setBatchDate] = useState(new Date().toISOString().slice(0, 10));
+  const [backdateReason, setBackdateReason] = useState("");
   const [bagsPlanned, setBagsPlanned] = useState("10");
   const [actualKg, setActualKg] = useState<Record<string, string>>({});
   const [bagsProduced, setBagsProduced] = useState<number | null>(null);
@@ -99,6 +105,7 @@ export function NewBatchClient({
   const liveLossKg = lossKg(totalActualKg, liveOutputKg);
   const liveLossPercent = lossPercent(liveLossKg, totalActualKg);
   const liveOverNormalLoss = bagsProduced !== null && isOverNormalLoss(liveLossPercent, normalLossLimitPercent);
+  const dateOk = checkTransactionDate(new Date(batchDate), backdateReason, { maxBackdateDays }).ok;
 
   function handleSave() {
     setError(null);
@@ -114,6 +121,7 @@ export function NewBatchClient({
         kan_waliiti_maku_used: kanWaliitiMaku,
         machine_note: machineNote || undefined,
         bags_shortfall_reason: shortfallReason || undefined,
+        backdate_reason: backdateReason || undefined,
       });
       if ("error" in result) {
         setError(result.error);
@@ -149,7 +157,16 @@ export function NewBatchClient({
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="batch-date">{t("formLabels.date")}</Label>
-            <Input id="batch-date" type="date" value={batchDate} onChange={(e) => setBatchDate(e.target.value)} />
+            <EthiopianDatePicker
+              id="batch-date"
+              value={batchDate}
+              onChange={setBatchDate}
+              language={language}
+              mode="backdate"
+              maxBackdateDays={maxBackdateDays}
+              reason={backdateReason}
+              onReasonChange={setBackdateReason}
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="batch-bags-planned">{t("app.bagsPlannedLabel")}</Label>
@@ -280,7 +297,14 @@ export function NewBatchClient({
 
       <Button
         onClick={handleSave}
-        disabled={isPending || !productId || todaysWorkers.length === 0 || bagsProduced === null || (needsShortfallReason && !shortfallReason)}
+        disabled={
+          isPending ||
+          !productId ||
+          todaysWorkers.length === 0 ||
+          bagsProduced === null ||
+          (needsShortfallReason && !shortfallReason) ||
+          !dateOk
+        }
         className="w-fit"
       >
         {t("buttonsAndActions.save")}

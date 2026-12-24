@@ -15,10 +15,15 @@ export default async function StockAdjustmentsPage() {
     : { data: null };
 
   const role = profile?.role;
-  if (role !== "production" && role !== "seller" && role !== "main_admin") {
+  if (role !== "production" && role !== "seller" && role !== "main_admin" && role !== "auditor") {
     return <ComingSoon label={t("menuProduction.stockAdjustments")} />;
   }
   const effectiveRole: "production" | "seller" = role === "seller" ? "seller" : "production";
+  // Nav audit (2026-12-24): the Auditor reads this table the same as
+  // every other role (0075's stock_adjustments_select_auditor policy),
+  // but never requests one -- request_stock_adjustment's own role check
+  // doesn't allow it either.
+  const canRequest = role !== "auditor";
 
   const [{ data: adjustments }, { data: rawMaterials }, { data: products }] = await Promise.all([
     supabase.from("stock_adjustments").select("*").order("requested_at", { ascending: false }),
@@ -33,6 +38,7 @@ export default async function StockAdjustmentsPage() {
       <h1 className="text-xl font-semibold">{t("menuProduction.stockAdjustments")}</h1>
       <StockAdjustmentsListClient
         role={effectiveRole}
+        canRequest={canRequest}
         adjustments={(adjustments ?? []) as StockAdjustment[]}
         rawMaterials={(rawMaterials ?? []) as RawMaterialName[]}
         products={(products ?? []) as Product[]}

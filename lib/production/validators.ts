@@ -21,6 +21,7 @@ export const saveBatchSchema = z.object({
   kan_waliiti_maku_used: z.boolean().default(false),
   machine_note: z.string().trim().max(2000).optional().nullable(),
   bags_shortfall_reason: z.string().trim().max(2000).optional().nullable(),
+  backdate_reason: z.string().trim().max(2000).optional().nullable(),
 });
 
 export type SaveBatchFormValues = z.infer<typeof saveBatchSchema>;

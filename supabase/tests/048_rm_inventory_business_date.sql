@@ -31,6 +31,10 @@ select set_config('test.production_id', (select id::text from pg_temp.real_profi
 select set_config('test.purchase_date', '2020-06-01', false);
 
 set local role authenticated;
+-- This fixture's whole point is a business date deliberately outside
+-- any real range (see the file header) -- opts out of 0158's real/live
+-- date rule for that reason alone, not because it is exempt from it.
+select set_config('test.skip_date_validation', 'true', true);
 
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.management_id'), 'role', 'authenticated')::text, true);
 select set_config(

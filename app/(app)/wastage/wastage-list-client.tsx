@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { formatDate } from "@/lib/i18n/format-date";
+import { EthiopianDateDisplay } from "@/components/shared/ethiopian-date-display";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,11 +20,13 @@ export function WastageListClient({
   records,
   rawMaterials,
   products,
+  maxBackdateDays,
 }: {
   role: "production" | "seller";
   records: WastageRecord[];
   rawMaterials: RawMaterialName[];
   products: Product[];
+  maxBackdateDays: number;
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -56,7 +58,7 @@ export function WastageListClient({
               <TableBody>
                 {records.map((r) => (
                   <TableRow key={r.id}>
-                    <TableCell>{formatDate(r.requested_at, locale)}</TableCell>
+                    <TableCell><EthiopianDateDisplay value={r.wastage_date} language={locale} /></TableCell>
                     <TableCell>
                       {r.item_type === "raw_material"
                         ? rmById.get(r.raw_material_id ?? "")?.name ?? t("app.unknownRawMaterial")
@@ -88,7 +90,15 @@ export function WastageListClient({
         </CardContent>
       </Card>
 
-      <RequestWastageDialog role={role} rawMaterials={rawMaterials} products={products} open={open} onOpenChange={setOpen} />
+      <RequestWastageDialog
+        role={role}
+        rawMaterials={rawMaterials}
+        products={products}
+        open={open}
+        onOpenChange={setOpen}
+        language={locale}
+        maxBackdateDays={maxBackdateDays}
+      />
     </div>
   );
 }

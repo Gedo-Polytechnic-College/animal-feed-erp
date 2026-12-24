@@ -43,6 +43,7 @@ describe("mapSettingsRows", () => {
       { key: "vat.enabled", value: false },
       { key: "vat.rate_percent", value: null },
       { key: "finance.overhead_allocation_method", value: "monthly_expense_per_bag_produced" },
+      { key: "dates.max_backdate_days", value: 30 },
     ]);
 
     expect(settings).toEqual({
@@ -66,6 +67,7 @@ describe("mapSettingsRows", () => {
       vatEnabled: false,
       vatRatePercent: null,
       financeOverheadAllocationMethod: "monthly_expense_per_bag_produced",
+      maxBackdateDays: 30,
     });
   });
 
@@ -120,5 +122,10 @@ describe("mapSettingsRows", () => {
     const settings = mapSettingsRows([]);
     expect(settings.commissionSellerPerBagSold).toBe(25);
     expect(settings.commissionManagementPerBagSold).toBe(20);
+  });
+
+  it("dates.max_backdate_days defaults to the approved 30 when the row is missing", () => {
+    const settings = mapSettingsRows([]);
+    expect(settings.maxBackdateDays).toBe(30);
   });
 });

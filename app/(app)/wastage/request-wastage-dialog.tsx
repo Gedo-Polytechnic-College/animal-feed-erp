@@ -15,8 +15,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { QuantityUnitInput } from "@/components/shared/quantity-unit-input";
+import { EthiopianDatePicker } from "@/components/shared/ethiopian-date-picker";
 import { useToast } from "@/hooks/use-toast";
 import { requestWastage } from "@/lib/wastage/actions";
+import { checkTransactionDate } from "@/lib/shared/transaction-date";
 import type { RawMaterialName, Product, WastageReason, QuantityUnit } from "@/lib/supabase/types";
 
 const REASONS: WastageReason[] = ["moisture_mould", "rodents_pests", "torn_bag", "expired", "other"];
@@ -30,12 +32,16 @@ export function RequestWastageDialog({
   products,
   open,
   onOpenChange,
+  language,
+  maxBackdateDays,
 }: {
   role: "production" | "seller";
   rawMaterials: RawMaterialName[];
   products: Product[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  language: string;
+  maxBackdateDays: number;
 }) {
   const t = useTranslations();
   const router = useRouter();
@@ -49,7 +55,10 @@ export function RequestWastageDialog({
   const [unit, setUnit] = useState<QuantityUnit>(itemType === "raw_material" ? "kg" : "bags");
   const [reason, setReason] = useState<WastageReason>("moisture_mould");
   const [note, setNote] = useState("");
+  const [wastageDate, setWastageDate] = useState(new Date().toISOString().slice(0, 10));
+  const [backdateReason, setBackdateReason] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const dateOk = checkTransactionDate(new Date(wastageDate), backdateReason, { maxBackdateDays }).ok;
 
   const location = role === "seller" ? "seller_warehouse" : "production_area";
   const noteRequired = reason === "other";
@@ -68,6 +77,8 @@ export function RequestWastageDialog({
     setUnit(itemType === "raw_material" ? "kg" : "bags");
     setReason("moisture_mould");
     setNote("");
+    setWastageDate(new Date().toISOString().slice(0, 10));
+    setBackdateReason("");
     setError(null);
   }
 
@@ -83,6 +94,8 @@ export function RequestWastageDialog({
         raw_material_id: itemType === "raw_material" ? rawMaterialId : null,
         product_id: itemType === "finished_goods" ? productId : null,
         location: itemType === "finished_goods" ? location : null,
+        wastage_date: wastageDate,
+        backdate_reason: backdateReason || undefined,
       });
       if ("error" in result) {
         setError(result.error);
@@ -99,7 +112,8 @@ export function RequestWastageDialog({
     quantity !== "" &&
     Number(quantity) > 0 &&
     (!noteRequired || note.trim()) &&
-    (itemType === "raw_material" ? !!rawMaterialId : !!productId);
+    (itemType === "raw_material" ? !!rawMaterialId : !!productId) &&
+    dateOk;
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) reset(); onOpenChange(v); }}>
@@ -177,6 +191,19 @@ export function RequestWastageDialog({
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="wst-note">{t("formLabels.notes")} {noteRequired && <span aria-hidden>*</span>}</Label>
             <Input id="wst-note" value={note} onChange={(e) => setNote(e.target.value)} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="wst-date">{t("formLabels.date")}</Label>
+            <EthiopianDatePicker
+              id="wst-date"
+              value={wastageDate}
+              onChange={setWastageDate}
+              language={language}
+              mode="backdate"
+              maxBackdateDays={maxBackdateDays}
+              reason={backdateReason}
+              onReasonChange={setBackdateReason}
+            />
           </div>
           {error && <p className="text-sm text-status-error">{error}</p>}
         </div>
