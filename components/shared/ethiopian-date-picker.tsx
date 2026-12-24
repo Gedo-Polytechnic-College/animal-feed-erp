@@ -14,7 +14,7 @@ import {
   toEthiopian,
   toGregorian,
 } from "@/lib/ethiopian-calendar";
-import { formatDate } from "@/lib/i18n/format-date";
+import { formatDate, getAddisTodayLocalDate } from "@/lib/i18n/format-date";
 import { checkTransactionDate } from "@/lib/shared/transaction-date";
 
 function toIsoDate(date: Date): string {
@@ -53,7 +53,7 @@ export function EthiopianDatePicker({
 }) {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
-  const today = new Date();
+  const today = getAddisTodayLocalDate();
   const selected = value ? new Date(value) : today;
   const [viewYear, setViewYear] = useState(() => toEthiopian(selected).year);
   const [viewMonth, setViewMonth] = useState(() => toEthiopian(selected).month);

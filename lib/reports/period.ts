@@ -1,10 +1,15 @@
+import { getAddisTodayIsoDate } from "@/lib/i18n/format-date";
+
 /**
  * Phase 6 item 1: the day/week/month/year period filter accepted for the
- * Reports pages. Dates follow the same convention already used
- * throughout the dashboard (e.g. app/(app)/dashboard/page.tsx's
- * `new Date().toISOString().slice(0, 10)`): the UTC calendar date, not a
- * separate Addis-Ababa-aware boundary -- kept consistent with existing
- * code rather than introducing a second convention.
+ * Reports pages. Retest 2026-12-24 finding 1: "today" is now Addis Ababa's
+ * calendar day, not UTC's -- app/(app)/dashboard/page.tsx's own "today"
+ * calls were fixed the same way in the same pass, so the two stay
+ * consistent. The default `reference` below is UTC midnight of Addis
+ * Ababa's current day (an ISO date string parses as UTC midnight), so the
+ * UTC-field arithmetic the rest of this function already does continues
+ * to operate correctly -- only what "today" resolves to has changed, not
+ * how day/week/month/year boundaries are derived from it.
  *
  * Returns a [start, end) range as YYYY-MM-DD strings: use with
  * `.gte(column, start).lt(column, end)`. Week starts on Monday (ISO
@@ -18,7 +23,10 @@ function toIsoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-export function getPeriodRange(period: ReportPeriod, reference: Date = new Date()): { start: string; end: string } {
+export function getPeriodRange(
+  period: ReportPeriod,
+  reference: Date = new Date(getAddisTodayIsoDate()),
+): { start: string; end: string } {
   const y = reference.getUTCFullYear();
   const m = reference.getUTCMonth();
   const d = reference.getUTCDate();

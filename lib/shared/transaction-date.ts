@@ -1,3 +1,5 @@
+import { getAddisTodayLocalDate } from "@/lib/i18n/format-date";
+
 /**
  * TS mirror of validate_transaction_date (0158): the one shared date rule
  * behind save_sale, save_purchase_draft, save_batch, send_transfer,
@@ -22,7 +24,7 @@ export function checkTransactionDate(
   backdateReason: string | null | undefined,
   options: { today?: Date; maxBackdateDays?: number } = {},
 ): TransactionDateCheck {
-  const today = options.today ?? new Date();
+  const today = options.today ?? getAddisTodayLocalDate();
   const maxBackdateDays = options.maxBackdateDays ?? 30;
   const daysBack = daysBetween(today, date);
 

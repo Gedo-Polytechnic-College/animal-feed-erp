@@ -26,6 +26,27 @@ import { signInHandlingForcedChange, testPassword } from "./helpers";
 import { ROLE_NAV_ITEMS, UNIVERSAL_PATHS, canAccessPath, type NavItem } from "../components/app-shell/nav-config";
 import type { UserRole } from "../lib/supabase/types";
 
+// Retest 2026-12-24 (docs/audits/2026-12-24-full-retest.md section 4
+// finding 1, docs/proposals/retest-fixes.md item 6): the write-control
+// scan below used to visit only ROLE_NAV_ITEMS.auditor -- the Auditor's
+// own sidebar pages. It never visited EXTRA_STATIC_PATHS.auditor (read-
+// only pages the Auditor can reach that aren't in its own sidebar) or a
+// real [id] detail page under each of UUID_CHILD_ROUTES.auditor's
+// prefixes -- exactly the kind of page most likely to carry a write
+// button (e.g. a sale's own "Void" action) that a flat list page never
+// shows at all. One real, seeded id per prefix, fetched directly like
+// this file's own beforeAll already does for e2e_auditor's profile row.
+const EXTRA_STATIC_PATHS_AUDITOR = ["/formulas/versions", "/formulas/nutrition", "/formulas/nutrient-targets", "/main-management/cash-bank"];
+const UUID_CHILD_ROUTE_TABLES_AUDITOR: { prefix: string; table: string }[] = [
+  { prefix: "/formulas", table: "products" },
+  { prefix: "/purchases", table: "purchases" },
+  { prefix: "/suppliers", table: "suppliers" },
+  { prefix: "/sales", table: "sales" },
+  { prefix: "/raw-materials/stock", table: "raw_materials" },
+  { prefix: "/production/batches", table: "batches" },
+  { prefix: "/transfers", table: "transfers" },
+];
+
 try {
   process.loadEnvFile(".env.local");
 } catch {
@@ -44,6 +65,8 @@ try {
 // so this file's own auditor sign-ins (the per-role loop below and the
 // write-control check) don't depend on auditor.spec.ts leaving the
 // account in any particular state.
+let auditorDetailPaths: string[] = [];
+
 test.beforeAll(async () => {
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -60,6 +83,14 @@ test.beforeAll(async () => {
   // than depending on that other file's cleanup.
   const { error: langError } = await db.from("profiles").update({ language: "en" }).like("username", "e2e_%");
   if (langError) throw langError;
+
+  const resolved: string[] = [];
+  for (const { prefix, table } of UUID_CHILD_ROUTE_TABLES_AUDITOR) {
+    const { data, error: rowError } = await db.from(table).select("id").limit(1).maybeSingle();
+    if (rowError) throw rowError;
+    if (data) resolved.push(`${prefix}/${data.id}`);
+  }
+  auditorDetailPaths = resolved;
 });
 
 const ROLES: { username: string; role: Exclude<UserRole, "main_admin">; passwordKey: string; envVar: string }[] = [
@@ -115,26 +146,32 @@ for (const r of ROLES) {
 const WRITE_VERB_PATTERN =
   /^(create|add|new|save|submit|approve|reject|decide|delete|edit|record|pay|void|return|activate|deactivate|propose|verify|issue|resolve|close|send|post|withdraw|confirm|cancel)\b/i;
 
-test("access matrix: the Auditor sees no write-action button or link anywhere in its own nav", async ({ page }) => {
+test("access matrix: the Auditor sees no write-action button or link anywhere it can reach", async ({ page }) => {
   const password = process.env.E2E_AUDITOR_PASSWORD!;
   await signInHandlingForcedChange(page, "e2e_auditor", password, testPassword("auditor"));
   await expect(page).toHaveURL(/\/dashboard/);
 
   const foundWriteControls: string[] = [];
+  const pathsToScan = [...ROLE_NAV_ITEMS.auditor.map((item) => item.href), ...EXTRA_STATIC_PATHS_AUDITOR, ...auditorDetailPaths];
 
-  for (const item of ROLE_NAV_ITEMS.auditor) {
-    await page.goto(item.href);
+  for (const href of pathsToScan) {
+    await page.goto(href);
     const main = page.getByRole("main");
     const controls = await main.getByRole("button").or(main.getByRole("link")).all();
     for (const control of controls) {
       const name = (await control.textContent().catch(() => "")) ?? "";
       const trimmed = name.trim();
       if (trimmed && WRITE_VERB_PATTERN.test(trimmed)) {
-        foundWriteControls.push(`${item.href}: "${trimmed}"`);
+        foundWriteControls.push(`${href}: "${trimmed}"`);
       }
     }
   }
 
   for (const f of foundWriteControls) console.log(`ACCESS_MATRIX_ISSUE: role=auditor write-control ${f}`);
-  expect.soft(foundWriteControls, `Auditor's own nav exposes ${foundWriteControls.length} write-shaped control(s) -- see ACCESS_MATRIX_ISSUE lines above`).toEqual([]);
+  expect
+    .soft(
+      foundWriteControls,
+      `Auditor's reachable pages (own nav + extra static paths + one real detail page per UUID-child prefix) expose ${foundWriteControls.length} write-shaped control(s) -- see ACCESS_MATRIX_ISSUE lines above`,
+    )
+    .toEqual([]);
 });

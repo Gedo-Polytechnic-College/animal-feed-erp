@@ -104,8 +104,18 @@ export async function buildCompanyWideReportData(supabase: Supabase, period: Rep
       .eq("status", "verified")
       .gte("verified_at", current.start)
       .lt("verified_at", current.end),
-    supabase.from("purchases").select("quantity_kg, unit_price").gte("purchase_date", current.start).lt("purchase_date", current.end),
-    supabase.from("purchases").select("quantity_kg, unit_price").gte("purchase_date", previous.start).lt("purchase_date", previous.end),
+    supabase
+      .from("purchases")
+      .select("quantity_kg, unit_price")
+      .eq("status", "fully_approved")
+      .gte("purchase_date", current.start)
+      .lt("purchase_date", current.end),
+    supabase
+      .from("purchases")
+      .select("quantity_kg, unit_price")
+      .eq("status", "fully_approved")
+      .gte("purchase_date", previous.start)
+      .lt("purchase_date", previous.end),
     supabase
       .from("batches")
       .select("bags_produced, product_id, variance_status, loss_over_limit")

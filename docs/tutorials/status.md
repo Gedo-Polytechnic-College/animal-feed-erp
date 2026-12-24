@@ -98,7 +98,24 @@ screenshot, or debug dump) rather than guessed:
 
 All 8 videos pass. This branch is ready for review/merge whenever you
 say so — no further CI run needed on this item unless something about
-the merge itself requires one. The 03-seller tutorial's scenes/
-narration still need updating once partial bags ships (whichever of
-`feat/tutorial-videos` / `feat/partial-bags` merges second, per your
-instruction) to drop the whole-bag-quick-pick demo it currently shows.
+the merge itself requires one.
+
+Retest 2026-12-24: `feat/partial-bags` merged first, so the above TODO
+is now done (`7e7ab72`) — the 03-seller tutorial's scene manifest/
+narration already show the real partial-bags confirmation dialog
+instead of the old whole-bag quick-pick demo. `docs/tutorials/plan.md`
+item 3's own description still said the old behavior; fixed separately
+in this same retest pass.
+
+Same retest pass, same reason this doc drifted in the first place:
+02-production's scene manifest (scenes 3 and 6) now mentions the
+backdating date field on the receipt and batch forms, and 08-auditor's
+scene manifest grew two new scenes (Financial Reports, Company-Wide
+Reports) reflecting its nav growing from 5 demoed areas to 23. Both
+`.en.md` docs are regenerated from the updated JSON
+(`npm run tutorials:narration-docs`, deterministic, no API). The
+`.mp4`s themselves are NOT re-recorded — that needs fresh TTS audio
+(`npm run tutorials:audio`, calls Microsoft Edge's free TTS service)
+and then the "Record tutorial videos" `workflow_dispatch` CI job, the
+same as any first recording; trigger that job yourself whenever you
+want the videos to catch up to the narration text.

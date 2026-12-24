@@ -31,6 +31,18 @@
       "screen": "Supplier Payables page",
       "narration": "Open Payables to see what the company owes, without being able to record a payment.",
       "durationMs": 5280
+    },
+    {
+      "n": 6,
+      "screen": "Financial Reports page",
+      "narration": "Open Financial Reports for the balance sheet, income statement, and cash flow -- read-only here too.",
+      "durationMs": 5544
+    },
+    {
+      "n": 7,
+      "screen": "Company-Wide Reports page",
+      "narration": "The Auditor's menu covers every area in the app by now -- Company-Wide Reports is one more example, not the only one.",
+      "durationMs": 5880
     }
   ]
 }

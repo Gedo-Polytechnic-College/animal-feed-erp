@@ -1,7 +1,11 @@
 /**
  * Records 08-auditor.mp4's raw footage: sign in, the dashboard,
- * Reports, Audit & User Activity, and Supplier Payables -- every
- * screen read-only, with no write action anywhere.
+ * Reports, Audit & User Activity, Supplier Payables, Financial
+ * Reports, and Company-Wide Reports -- every screen read-only, with
+ * no write action anywhere. Retest 2026-12-24: the Auditor's own menu
+ * has grown to 23 items since this tutorial was first recorded (only
+ * 5 of them shown here) -- scenes 6-7 add two of the newer areas as a
+ * representative sample, not a full menu walk.
  *
  * Needs seed-demo-data.ts to have already run against the same stack
  * (it activates the Auditor account and fixes its password) so this
@@ -41,6 +45,16 @@ recordVideo("08-auditor", "en", async ({ page, scene }) => {
   await scene(5, async () => {
     await navTo(page, "Supplier Payables");
     await page.waitForURL(/\/main-management\/purchases\/payables/);
+  });
+
+  await scene(6, async () => {
+    await navTo(page, "Financial Reports");
+    await page.waitForURL(/\/main-management\/financial-reports/);
+  });
+
+  await scene(7, async () => {
+    await navTo(page, "Company-Wide Reports");
+    await page.waitForURL(/\/main-management\/reports/);
   });
 }).catch((err) => {
   console.error(err);

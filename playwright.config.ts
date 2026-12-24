@@ -82,9 +82,18 @@ export default defineConfig({
       // fg-kg-display.spec.ts joins them for the same reason (seller/
       // production/main_admin, in one file) -- it never submits a
       // form, so it can't move any shared commission/balance-sheet
-      // figure business-day.spec.ts depends on.
+      // figure business-day.spec.ts depends on. company-wide-reports.spec.ts
+      // (retest 2026-12-24: this file matched no project's testMatch at
+      // all, so it had never run in CI) joins for the same reason -- its
+      // one mutating test only ever creates a purchase that itself
+      // reaches fully_approved (main_admin self-submitting auto-
+      // approves, 0065_purchase_auto_approval_main_admin.sql);
+      // messages.spec.ts is the only other file here that also creates a
+      // purchase, and its own never gets approved past waiting_u5, so the
+      // two can't collide on the fully_approved-filtered KPI this test
+      // reads.
       name: "cross-cutting",
-      testMatch: /e2e\/(cross-cutting|reports|dashboard|auditor|messages|fg-kg-display)\.spec\.ts/,
+      testMatch: /e2e\/(cross-cutting|reports|dashboard|auditor|messages|fg-kg-display|company-wide-reports)\.spec\.ts/,
       use: { browserName: "chromium" },
     },
     // Found 2026-12-21, intermittently, only after ci/supabase-config-
