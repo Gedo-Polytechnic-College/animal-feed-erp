@@ -774,3 +774,16 @@ create trigger purchases_notify_decided
   after update on public.purchases
   for each row
   execute function public.notify_purchase_decided();
+
+-- Same leak as 0087/0092: a function created by the migration role
+-- still gets an automatic EXECUTE grant to anon/PUBLIC despite 0081's
+-- default-privileges change. None of these 6 are ever called directly
+-- (5 are plain triggers, never invoked via RPC; notify_requester_decided
+-- is only ever called from those 5, as `perform`) -- revoke, grant to
+-- no one.
+revoke execute on function public.notify_requester_decided(uuid, text, uuid) from public, anon;
+revoke execute on function public.notify_wastage_decided() from public, anon;
+revoke execute on function public.notify_stock_adjustment_decided() from public, anon;
+revoke execute on function public.notify_void_request_decided() from public, anon;
+revoke execute on function public.notify_price_proposal_decided() from public, anon;
+revoke execute on function public.notify_purchase_decided() from public, anon;
