@@ -9,7 +9,7 @@ export default async function NewOrderPage() {
 
   const [{ data: customers }, { data: products }, { data: activePrices }] = await Promise.all([
     supabase.from("customers").select("*").eq("active", true).order("name"),
-    supabase.from("products").select("*").order("display_order"),
+    supabase.from("products").select("*").eq("active", true).order("display_order"),
     supabase.from("active_prices").select("*").is("superseded_at", null),
   ]);
 

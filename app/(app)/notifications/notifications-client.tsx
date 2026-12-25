@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Bell, Inbox, AlertTriangle } from "lucide-react";
+import { Bell, Inbox, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { formatDate } from "@/lib/i18n/format-date";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,7 @@ const ICON_BY_TYPE: Record<NotificationType, typeof Bell> = {
   waiting_for_me: Inbox,
   low_stock: AlertTriangle,
   batch_over_limit: AlertTriangle,
+  request_decided: CheckCircle2,
 };
 
 const BODY_KEY_BY_TYPE: Record<NotificationType, string> = {
@@ -21,6 +22,7 @@ const BODY_KEY_BY_TYPE: Record<NotificationType, string> = {
   waiting_for_me: "app.notificationWaitingBody",
   low_stock: "app.notificationLowStockBody",
   batch_over_limit: "app.notificationBatchOverLimitBody",
+  request_decided: "app.notificationRequestDecidedBody",
 };
 
 export function NotificationsClient({

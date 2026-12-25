@@ -8,6 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { recordExpense } from "@/lib/finance/actions";
 import type { Expense, ExpenseCategory, PaymentOrExpenseMethod } from "@/lib/supabase/types";
@@ -19,6 +27,21 @@ const CATEGORY_KEY: Record<ExpenseCategory, string> = {
   machine_maintenance: "app.expenseCategoryMachineMaintenance",
   fuel_transport: "app.expenseCategoryFuelTransport",
 };
+
+// Finding 2 (docs/audits/business-questions.md Q9): expenses has no
+// "commission" category and no link to commission_payments/
+// commission_accrual at all, so a commission or salary payout
+// mis-recorded here would double-expense it (once through this entry's
+// overhead allocation, once through the commission it already accrues
+// automatically). This can't be a CHECK constraint (the category list is
+// already closed and has nothing commission-shaped to forbid) -- a soft,
+// client-side keyword warning is the cheapest catch before the save.
+const COMMISSION_OR_SALARY_KEYWORDS = ["commission", "salary", "bonus", "komishinii", "mindaa"];
+
+function looksLikeCommissionOrSalary(description: string): boolean {
+  const lower = description.toLowerCase();
+  return COMMISSION_OR_SALARY_KEYWORDS.some((kw) => lower.includes(kw));
+}
 
 export function ExpensesClient({ expenses }: { expenses: Expense[] }) {
   const t = useTranslations();
@@ -33,9 +56,9 @@ export function ExpensesClient({ expenses }: { expenses: Expense[] }) {
   const [reference, setReference] = useState("");
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
-  function handleRecord() {
-    setError(null);
+  function submitExpense() {
     startTransition(async () => {
       const result = await recordExpense(category, Number(amount), date, method, reference || null, description || null);
       if ("error" in result) {
@@ -48,6 +71,20 @@ export function ExpensesClient({ expenses }: { expenses: Expense[] }) {
       toast({ title: t("app.expenseRecorded") });
       router.refresh();
     });
+  }
+
+  function handleRecord() {
+    setError(null);
+    if (looksLikeCommissionOrSalary(description)) {
+      setConfirmOpen(true);
+      return;
+    }
+    submitExpense();
+  }
+
+  function handleConfirmAnyway() {
+    setConfirmOpen(false);
+    submitExpense();
   }
 
   return (
@@ -138,6 +175,23 @@ export function ExpensesClient({ expenses }: { expenses: Expense[] }) {
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("app.expenseLooksLikeCommissionTitle")}</DialogTitle>
+            <DialogDescription>{t("app.expenseLooksLikeCommissionBody")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmOpen(false)}>
+              {t("buttonsAndActions.cancel")}
+            </Button>
+            <Button onClick={handleConfirmAnyway} disabled={isPending}>
+              {t("app.recordAnywayButton")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -11,7 +11,7 @@ export default async function NewBatchPage() {
 
   const [{ data: products }, { data: formulas }, { data: versions }, { data: rawMaterials }, { data: attendance }, { data: settingRows }] =
     await Promise.all([
-      supabase.from("products").select("*").order("display_order"),
+      supabase.from("products").select("*").eq("active", true).order("display_order"),
       supabase.from("formulas").select("*"),
       supabase.from("formula_versions").select("*").eq("state", "approved_latest"),
       supabase.from("raw_materials").select("*"),

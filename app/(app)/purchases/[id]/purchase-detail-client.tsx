@@ -66,6 +66,7 @@ export function PurchaseDetailClient({
   correctedTo,
   viewerRole,
   viewerId,
+  proposedCloseByRole,
 }: {
   purchase: Purchase;
   material: RawMaterial;
@@ -79,6 +80,7 @@ export function PurchaseDetailClient({
   correctedTo: Purchase[];
   viewerRole: UserRole | null;
   viewerId: string | null;
+  proposedCloseByRole: string | null;
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -456,7 +458,15 @@ export function PurchaseDetailClient({
           )}
 
           {purchase.status === "fully_approved" && canCloseDelivery && (
-            <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:items-end">
+            <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
+              {purchase.delivery_close_proposed_at && (
+                <p className="text-sm text-foreground/70">
+                  {t("app.deliveryCloseProposedNote", { role: proposedCloseByRole ?? "—" })}{" "}
+                  {new Date(purchase.delivery_close_proposed_at).toLocaleString()}
+                  {purchase.delivery_close_proposed_reason ? `: ${purchase.delivery_close_proposed_reason}` : ""}
+                </p>
+              )}
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
               <div className="flex flex-1 flex-col gap-1.5">
                 <Label>{t("app.deliveryClosedReasonLabel")}</Label>
                 <Input value={closeReason} onChange={(e) => setCloseReason(e.target.value)} />
@@ -471,6 +481,7 @@ export function PurchaseDetailClient({
                   {t("buttonsAndActions.closeDelivery")}
                 </Button>
               )}
+              </div>
             </div>
           )}
           {payable?.delivery_closed && (

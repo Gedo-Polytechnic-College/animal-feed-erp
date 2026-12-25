@@ -58,7 +58,11 @@ export async function resolveNotificationHrefs(
         href = `/purchases/${n.reference_id}`;
         break;
       case "price_proposals":
-        href = "/main-management/prices";
+        // waiting_for_me only ever goes to Main Admin, for whom
+        // /main-management/prices and /prices are the same screen either
+        // way; request_decided can also go to Management, who only has
+        // /prices in their own nav.
+        href = n.type === "request_decided" ? "/prices" : "/main-management/prices";
         break;
       case "void_requests": {
         const saleId = saleIdByVoidRequestId.get(n.reference_id);
@@ -66,7 +70,13 @@ export async function resolveNotificationHrefs(
         break;
       }
       case "stock_adjustments":
-        href = "/main-management/stock-resolution";
+        // Same split as price_proposals: the waiting-for-me queue is
+        // Main-Admin-only, but the original requester (Seller or
+        // Production) can't reach /main-management/stock-resolution.
+        href = n.type === "request_decided" ? "/stock-adjustments" : "/main-management/stock-resolution";
+        break;
+      case "wastage_records":
+        href = "/wastage";
         break;
       case "batches":
         href = `/production/batches/${n.reference_id}`;
