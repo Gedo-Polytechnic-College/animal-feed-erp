@@ -213,9 +213,19 @@ test.describe("Business day", () => {
   // within one), via the single shared reportDb session above -- so a
   // step that introduces a drift is visible directly in the CI log
   // instead of only showing up as a lump sum at step 22.
+  //
+  // "as of" must be Addis-today, same as this helper's own callers
+  // (test 0's baseline and test 22's final check): every balance_sheet_as_of
+  // sub-function filters a *business* date (sale_date, wastage_date,
+  // movement_date...) against p_as_of_date, and those business dates
+  // are now Addis-scoped (0159) on every row this file's own actions
+  // write. During the 21:00-23:59 UTC window Addis is a calendar day
+  // ahead of UTC -- a UTC-today p_as_of_date would exclude this run's
+  // own same-(Addis)-day entries from the snapshot, showing up as a
+  // spurious nonzero delta with no code bug behind it at all.
   let lastBalanceCheck: number | undefined;
   async function logBalanceCheck(label: string, status?: string): Promise<void> {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getAddisTodayIsoDate();
     const { data, error } = await reportDb.rpc("balance_sheet_as_of", { p_as_of_date: today });
     if (error) {
       console.log(`BALANCE_CHECK: step="${label}" ERROR=${error.message}`);
@@ -238,7 +248,7 @@ test.describe("Business day", () => {
   });
 
   test("0. baseline: capture the Balance Sheet check before this file does anything", async () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getAddisTodayIsoDate();
     const { data, error } = await reportDb.rpc("balance_sheet_as_of", { p_as_of_date: today });
     if (error) throw error;
     const bs = (data ?? [])[0];
@@ -832,7 +842,7 @@ test.describe("Business day", () => {
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/\.csv$/);
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getAddisTodayIsoDate();
     const { data, error } = await reportDb.rpc("balance_sheet_as_of", { p_as_of_date: today });
     if (error) throw error;
     const bs = (data ?? [])[0];
