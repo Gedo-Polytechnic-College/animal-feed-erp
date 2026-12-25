@@ -42,7 +42,7 @@ export default async function PurchaseDetailPage({ params }: { params: Promise<{
     supabase.from("raw_materials").select("*").eq("id", p.raw_material_id).single(),
     supabase.from("suppliers").select("*").eq("id", p.supplier_id).single(),
     supabase.from("purchase_approvals").select("*").eq("purchase_id", id).order("created_at"),
-    supabase.from("rm_receipts").select("*").eq("purchase_id", id).order("received_at"),
+    supabase.from("rm_receipts").select("*").eq("purchase_id", id).order("received_at").order("created_at"),
     supabase.from("purchase_resolutions").select("*").eq("purchase_id", id).order("proposed_at"),
     supabase.from("purchase_payables").select("*").eq("purchase_id", id).single(),
     supabase.from("purchases").select("*").eq("corrected_from_purchase_id", id),

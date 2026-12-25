@@ -16,7 +16,7 @@ export default async function ReceiptHistoryPage() {
   const supabase = await createClient();
 
   const [{ data: receipts }, { data: purchases }, { data: materials }] = await Promise.all([
-    supabase.from("rm_receipts").select("*").order("received_at", { ascending: false }),
+    supabase.from("rm_receipts").select("*").order("received_at", { ascending: false }).order("created_at", { ascending: false }),
     supabase.from("purchases").select("*"),
     supabase.from("raw_materials").select("*"),
   ]);
