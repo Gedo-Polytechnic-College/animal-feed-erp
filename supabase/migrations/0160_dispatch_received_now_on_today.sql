@@ -23,6 +23,12 @@
 -- so their order is stable even on a tie this fix doesn't (or can't) remove --
 -- e.g. two transfers sent in the same real second, or any row written before
 -- this migration.
+--
+-- CREATE OR REPLACE FUNCTION does not carry over a function's existing SET
+-- configuration parameters (proconfig) -- 0159's own `alter function ...
+-- set timezone to 'Africa/Addis_Ababa'` on these two functions would
+-- otherwise be silently dropped by the replace below. Re-applied at the end
+-- of this migration, same as 0159 itself.
 
 -- send_transfer (latest: 0158) -- same signature; only v_dispatch_at's
 -- resolution changes (today -> now(), unchanged for a backdate).
@@ -210,3 +216,9 @@ begin
   return v_receipt_id;
 end;
 $$;
+
+alter function public.send_transfer(jsonb, text, timestamp with time zone, text, text)
+  set timezone to 'Africa/Addis_Ababa';
+
+alter function public.record_rm_receipt(uuid, numeric, text, text, date, text)
+  set timezone to 'Africa/Addis_Ababa';
