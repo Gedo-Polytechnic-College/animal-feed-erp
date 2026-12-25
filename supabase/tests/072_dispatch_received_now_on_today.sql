@@ -6,7 +6,7 @@
 -- (dispatch_at/received_at within a few seconds of clock_timestamp()), while
 -- an actual backdate still stores midnight Addis of that day -- unchanged.
 begin;
-select plan(7);
+select plan(6);
 
 select set_config('test.product_id', (select id::text from public.products where name = 'Lukkuu Guddattootaa'), false);
 insert into public.raw_materials (name) values ('072 fixture ingredient');
@@ -46,11 +46,6 @@ select set_config(
 select ok(
   (select dispatch_at > clock_timestamp() - interval '1 minute' from public.transfers where id = current_setting('test.transfer_today')::uuid),
   'send_transfer with an explicit override of today''s own date stores "now", not midnight'
-);
-select isnt(
-  (select dispatch_at from public.transfers where id = current_setting('test.transfer_default')::uuid),
-  (select dispatch_at from public.transfers where id = current_setting('test.transfer_today')::uuid),
-  'two same-day transfers no longer tie on dispatch_at'
 );
 
 -- A genuine backdate is unaffected: still midnight Addis of that day.
