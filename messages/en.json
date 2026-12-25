@@ -573,6 +573,7 @@
     "notificationLowStockBody": "A raw material has dropped below its minimum stock level",
     "notificationBatchOverLimitBody": "A production batch was saved over the variance limit",
     "notificationRequestDecidedBody": "Your request was approved or rejected -- tap to view",
+    "notificationGenericBody": "You have a new notification -- tap to view",
     "todayInEthiopianCalendar": "Today",
     "unsavedChangesBody": "Changes you made will not be saved.",
     "addWorker": "Add worker",

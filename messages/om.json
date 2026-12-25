@@ -573,6 +573,7 @@
     "notificationLowStockBody": "Meeshaan dheedhii tokko sadarkaa kuusaa xiqqaa isaa gadi bu'eera",
     "notificationBatchOverLimitBody": "Tuutni oomishaa tokko daangaa garaagarummaa darbee olkaa'ameera",
     "notificationRequestDecidedBody": "Gaaffiin kee ni fudhatame yookiin ni kuffifame -- ilaaluuf tuqi",
+    "notificationGenericBody": "Beeksisa haaraa qabda -- ilaaluuf tuqi",
     "todayInEthiopianCalendar": "Harʼa",
     "unsavedChangesBody": "Jijjiiramoonni ati goote hin olkaaʼaman.",
     "addWorker": "Hojjetaa dabali",
