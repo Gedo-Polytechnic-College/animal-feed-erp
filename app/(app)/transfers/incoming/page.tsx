@@ -9,7 +9,7 @@ export default async function IncomingTransfersPage() {
   const supabase = await createClient();
 
   const [{ data: transfers }, { data: lines }, { data: products }] = await Promise.all([
-    supabase.from("transfers").select("*").order("dispatch_at", { ascending: false }).limit(50),
+    supabase.from("transfers").select("*").order("dispatch_at", { ascending: false }).order("created_at", { ascending: false }).limit(50),
     supabase.from("transfer_lines").select("*"),
     supabase.from("products").select("*"),
   ]);

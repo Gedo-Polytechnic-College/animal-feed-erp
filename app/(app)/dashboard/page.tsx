@@ -199,7 +199,7 @@ async function SellerDashboard() {
   const supabase = await createClient();
   const today = getAddisTodayIsoDate();
   const [{ data: incoming }, { data: debts }, { data: customers }, { data: todaysSales }] = await Promise.all([
-    supabase.from("transfers").select("*").eq("status", "in_transit").order("dispatch_at"),
+    supabase.from("transfers").select("*").eq("status", "in_transit").order("dispatch_at").order("created_at"),
     supabase.from("customer_balances").select("*").gt("balance", 0).order("max_days_outstanding", { ascending: false }).limit(5),
     supabase.from("customers").select("*"),
     supabase.from("sales").select("id, total_amount").eq("sale_date", today),
