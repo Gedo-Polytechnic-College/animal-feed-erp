@@ -813,7 +813,7 @@ export type MessageRecipient = {
   read_at: string | null;
 };
 
-export type NotificationType = "message" | "waiting_for_me" | "low_stock" | "batch_over_limit";
+export type NotificationType = "message" | "waiting_for_me" | "low_stock" | "batch_over_limit" | "request_decided";
 
 export type Notification = {
   id: string;

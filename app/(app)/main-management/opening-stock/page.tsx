@@ -17,7 +17,7 @@ export default async function OpeningStockPage() {
 
   const [{ data: materials }, { data: products }, { data: rmMovements }, { data: fgMovements }] = await Promise.all([
     supabase.from("raw_materials").select("*").order("name"),
-    supabase.from("products").select("*").order("display_order"),
+    supabase.from("products").select("*").eq("active", true).order("display_order"),
     supabase.from("rm_movements").select("*").eq("movement_type", "opening_stock"),
     supabase.from("fg_movements").select("*").eq("movement_type", "opening_stock"),
   ]);

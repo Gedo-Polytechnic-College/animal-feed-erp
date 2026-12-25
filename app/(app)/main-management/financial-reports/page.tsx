@@ -23,7 +23,23 @@ import type {
   IncomeStatement,
   CashFlowStatementLine,
   ProfitByProductLine,
+  Expense,
 } from "@/lib/supabase/types";
+
+// Finding 2 (docs/audits/business-questions.md Q9): a commission or
+// salary payout could be mis-filed through record_expense instead of
+// record_commission_payment, double-expensing it. There's no schema
+// link between the two ledgers to check automatically -- this is a
+// read-only, keyword-based flag for Main Admin to review, not an
+// enforced guard (the same keyword check also warns at entry time, see
+// expenses-client.tsx).
+const RECONCILIATION_KEYWORDS = ["commission", "salary", "bonus", "komishinii", "mindaa"];
+const CATEGORY_LABEL_KEY: Record<string, string> = {
+  electricity_water: "app.expenseCategoryElectricityWater",
+  rent: "app.expenseCategoryRent",
+  machine_maintenance: "app.expenseCategoryMachineMaintenance",
+  fuel_transport: "app.expenseCategoryFuelTransport",
+};
 
 type Translator = Awaited<ReturnType<typeof getTranslations>>;
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -349,6 +365,58 @@ function CashFlowTable({ lines, t }: { lines: CashFlowStatementLine[]; t: Transl
   );
 }
 
+async function ExpenseReconciliationSection({
+  supabase,
+  periodStart,
+  periodEnd,
+  t,
+}: {
+  supabase: Supabase;
+  periodStart: string;
+  periodEnd: string;
+  t: Translator;
+}) {
+  const { data } = await supabase
+    .from("expenses")
+    .select("*")
+    .gte("expense_date", periodStart)
+    .lt("expense_date", periodEnd);
+  const flagged = ((data ?? []) as Expense[]).filter((e) =>
+    RECONCILIATION_KEYWORDS.some((kw) => (e.description ?? "").toLowerCase().includes(kw)),
+  );
+
+  if (flagged.length === 0) return null;
+
+  return (
+    <Card>
+      <CardHeader><CardTitle>{t("app.expenseReconciliationTitle")}</CardTitle></CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <p className="text-sm text-foreground/60">{t("app.expenseReconciliationBody")}</p>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("formLabels.date")}</TableHead>
+              <TableHead>{t("app.expenseCategoryLabel")}</TableHead>
+              <TableHead>{t("app.amountLabel")}</TableHead>
+              <TableHead>{t("formLabels.notes")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {flagged.map((e) => (
+              <TableRow key={e.id}>
+                <TableCell>{e.expense_date}</TableCell>
+                <TableCell>{t(CATEGORY_LABEL_KEY[e.category] ?? e.category)}</TableCell>
+                <TableCell className="font-mono">{fmt(e.amount)}</TableCell>
+                <TableCell>{e.description}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
+  );
+}
+
 async function ProfitByProductSection({
   supabase,
   periodStart,
@@ -472,6 +540,7 @@ export default async function FinancialReportsPage({
 
       <BalanceSheetSection supabase={supabase} asOfDate={asOfIso} locale={locale} t={t} />
       <IncomeStatementSection supabase={supabase} periodStart={period.start} periodEnd={period.end} t={t} />
+      <ExpenseReconciliationSection supabase={supabase} periodStart={period.start} periodEnd={period.end} t={t} />
       <CashFlowSection supabase={supabase} periodStart={period.start} periodEnd={period.end} t={t} />
       <ProfitByProductSection supabase={supabase} periodStart={period.start} periodEnd={period.end} t={t} />
     </div>

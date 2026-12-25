@@ -56,6 +56,12 @@ export default async function PurchaseDetailPage({ params }: { params: Promise<{
 
   const { data: paymentsRaw } = await supabase.from("supplier_payments").select("*").eq("purchase_id", id).order("paid_at");
 
+  let proposedCloseByRole: string | null = null;
+  if (p.delivery_close_proposed_by) {
+    const { data } = await supabase.from("profiles").select("role").eq("id", p.delivery_close_proposed_by).single();
+    proposedCloseByRole = data?.role ?? null;
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-xl font-semibold">{t("menuManagement.purchaseDetails")}</h1>
@@ -72,6 +78,7 @@ export default async function PurchaseDetailPage({ params }: { params: Promise<{
         correctedTo={(correctedTo as Purchase[] | null) ?? []}
         viewerRole={(viewerProfile?.role as UserRole) ?? null}
         viewerId={viewerProfile?.id ?? null}
+        proposedCloseByRole={proposedCloseByRole}
       />
     </div>
   );

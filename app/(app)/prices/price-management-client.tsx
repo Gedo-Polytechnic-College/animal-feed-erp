@@ -39,6 +39,11 @@ export function PriceManagementClient({
 
   const productById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const customerById = useMemo(() => new Map(customers.map((c) => [c.id, c])), [customers]);
+  // A deactivated product keeps its existing price (remaining stock is
+  // still sellable at it), but a NEW proposal is for an active product
+  // only -- new_customer_order/save_batch/propose_price already enforce
+  // this server-side too.
+  const activeProducts = useMemo(() => products.filter((p) => p.active), [products]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -120,10 +125,18 @@ export function PriceManagementClient({
               </TableHeader>
               <TableBody>
                 {activePrices.map((ap) => {
-                  const packKg = productById.get(ap.product_id)?.pack_kg;
+                  const product = productById.get(ap.product_id);
+                  const packKg = product?.pack_kg;
                   return (
                     <TableRow key={ap.id}>
-                      <TableCell className="font-medium">{productById.get(ap.product_id)?.name ?? "—"}</TableCell>
+                      <TableCell className="font-medium">
+                        <div className="flex items-center gap-2">
+                          {product?.name ?? "—"}
+                          {product && !product.active && (
+                            <Badge status="pending">{t("app.inactiveProductSellRemainingBadge")}</Badge>
+                          )}
+                        </div>
+                      </TableCell>
                       <TableCell>
                         {ap.customer_id ? (
                           <Badge status="neutral">{customerById.get(ap.customer_id)?.name ?? "—"}</Badge>
@@ -144,7 +157,7 @@ export function PriceManagementClient({
       </Card>
 
       {canPropose && (
-        <ProposePriceDialog open={proposeOpen} onOpenChange={setProposeOpen} products={products} customers={customers} />
+        <ProposePriceDialog open={proposeOpen} onOpenChange={setProposeOpen} products={activeProducts} customers={customers} />
       )}
       {canDecide && (
         <DecidePriceDialog
