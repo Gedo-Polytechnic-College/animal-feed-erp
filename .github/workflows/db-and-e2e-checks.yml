@@ -423,6 +423,12 @@ jobs:
           SUPABASE_DB_URL: ${{ env.DB_URL }}
         run: npx tsx scripts/e2e-seed-accounts.ts
 
+      # TEMPORARY DIAGNOSTIC -- not for merge. Verifies the
+      # confirmReceiptForTransfer fix against the exact window that
+      # exposed the .first() bug.
+      - name: DIAGNOSTIC -- fake the runner's clock to 22:30 UTC
+        run: sudo date -u -s "2026-12-25 22:30:00"
+
       # playwright.config.ts's own webServer block already runs
       # `npm run build && npx next start -p 3100` (reuseExistingServer:
       # false, deliberately -- see its comment) before the suite starts,

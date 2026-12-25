@@ -49,6 +49,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { signInHandlingForcedChange, signInAnonAccountRaceSafe, testPassword } from "./helpers";
 import { getAddisTodayIsoDate } from "@/lib/i18n/format-date";
+import { formatDocNumber } from "@/lib/shared/doc-number";
 
 try {
   process.loadEnvFile(".env.local");
@@ -121,6 +122,38 @@ test.describe("Business day", () => {
   test.describe.configure({ mode: "serial" });
 
   const db = adminDb();
+
+  // Scopes the "Confirm receipt" click to the row for one specific
+  // transfer, instead of `.first()` on the whole /transfers/incoming
+  // page. `.first()` assumed the transfer this test just dispatched
+  // would always sort newest-first (transfers.dispatch_at desc) -- true
+  // for send_transfer's own default (now()), but /transfers/new submits
+  // a bare civil date (today, via getAddisTodayIsoDate()), which a
+  // timestamptz column stores as midnight in the (Addis-scoped) session
+  // -- not "now". Every transfer dispatched through that form on the
+  // same Addis calendar day therefore ties at the exact same dispatch_at,
+  // so "first" among several pending transfers is whichever the query
+  // happens to return first on a tie, not necessarily this test's own.
+  // production.spec.ts's own "sends an outgoing transfer" test (role-
+  // specs, an earlier phase) dispatches a 1-bag transfer to this same
+  // product and never confirms it -- exactly the kind of stray pending
+  // transfer `.first()` has no way to distinguish from this test's own.
+  // Confirmed by reproducing business-day.spec.ts:507 on demand (not
+  // waiting for a real occurrence) by faking the CI runner's clock to
+  // 22:30 UTC and re-running the full e2e:main sequence: role-specs'
+  // stray transfer and this file's own transfer tied, `.first()` picked
+  // the stray one, and this file's own 10 bags never reached
+  // seller_warehouse in time for its own sale.
+  async function confirmReceiptForTransfer(page: Page, transferId: string): Promise<void> {
+    const { data: transfer, error } = await db.from("transfers").select("transfer_no").eq("id", transferId).single();
+    if (error || !transfer) throw error ?? new Error(`transfer ${transferId} not found`);
+    const row = page.getByRole("row", { name: new RegExp(formatDocNumber("T", transfer.transfer_no as number)) });
+    await row.getByRole("button", { name: t("app.confirmReceiptTitle"), exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: t("app.countMatchesLabel"), exact: true }).click();
+    await dialog.getByRole("button", { name: t("buttonsAndActions.submit"), exact: true }).click();
+    await expect(dialog).not.toBeVisible();
+  }
 
   // setLocale() (lib/i18n/actions.ts) persists profiles.language, read
   // back at the next sign-in to seed the NEXT_LOCALE cookie (lib/auth/
@@ -459,14 +492,11 @@ test.describe("Business day", () => {
     await page.locator('main input[type="number"]').first().fill("10");
     await page.getByRole("button", { name: t("buttonsAndActions.submit"), exact: true }).click();
     await page.waitForURL(/\/transfers\/[0-9a-f-]+$/);
+    const transferAId = page.url().match(/\/transfers\/([0-9a-f-]+)/)![1];
 
     await signInAs(page, "seller");
     await page.goto("/transfers/incoming");
-    await page.getByRole("button", { name: t("app.confirmReceiptTitle"), exact: true }).first().click();
-    const dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: t("app.countMatchesLabel"), exact: true }).click();
-    await dialog.getByRole("button", { name: t("buttonsAndActions.submit"), exact: true }).click();
-    await expect(dialog).not.toBeVisible();
+    await confirmReceiptForTransfer(page, transferAId);
   });
 
   test("11. Seller creates the customer; Management proposes a price; Main Admin approves it", async ({ page }) => {
@@ -625,14 +655,11 @@ test.describe("Business day", () => {
     await page.locator('main input[type="number"]').first().fill("10");
     await page.getByRole("button", { name: t("buttonsAndActions.submit"), exact: true }).click();
     await page.waitForURL(/\/transfers\/[0-9a-f-]+$/);
+    const transferDId = page.url().match(/\/transfers\/([0-9a-f-]+)/)![1];
 
     await signInAs(page, "seller");
     await page.goto("/transfers/incoming");
-    await page.getByRole("button", { name: t("app.confirmReceiptTitle"), exact: true }).first().click();
-    const dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: t("app.countMatchesLabel"), exact: true }).click();
-    await dialog.getByRole("button", { name: t("buttonsAndActions.submit"), exact: true }).click();
-    await expect(dialog).not.toBeVisible();
+    await confirmReceiptForTransfer(page, transferDId);
   });
 
   test("17. Seller requests wastage (torn bag); Main Admin approves it", async ({ page }) => {
