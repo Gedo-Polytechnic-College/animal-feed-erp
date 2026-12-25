@@ -164,6 +164,9 @@ select set_config(
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
 select public.decide_wastage(current_setting('test.wst1')::uuid, true, '073 approved');
 select public.approve_adjustment(current_setting('test.adj1')::uuid, true, '073 approved');
+-- notifications_select only lets a viewer see their own rows (recipient_id
+-- = auth.uid()) -- switch back to the requester to check what they see.
+select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.production_id'), 'role', 'authenticated')::text, true);
 select is(
   (
     select count(*)::int from public.notifications
@@ -187,6 +190,7 @@ select set_config(
 );
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
 select public.decide_void(current_setting('test.void1')::uuid, true, '073 approved void');
+select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.seller_id'), 'role', 'authenticated')::text, true);
 select is(
   (
     select count(*)::int from public.notifications
@@ -200,6 +204,7 @@ select set_config('request.jwt.claims', json_build_object('sub', current_setting
 select set_config('test.price2', (select public.propose_price(current_setting('test.product_id')::uuid, 600, '073 second price')::text), false);
 select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.main_admin_id'), 'role', 'authenticated')::text, true);
 select public.decide_price_proposal(current_setting('test.price2')::uuid, true);
+select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.management_id'), 'role', 'authenticated')::text, true);
 select is(
   (
     select count(*)::int from public.notifications

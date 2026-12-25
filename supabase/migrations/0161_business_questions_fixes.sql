@@ -280,6 +280,11 @@ begin
 end;
 $$;
 
+-- CREATE OR REPLACE drops proconfig -- re-apply the Addis scoping 0159
+-- added via ALTER FUNCTION (same lesson as record_rm_receipt below).
+alter function public.save_batch(uuid, date, numeric, jsonb, numeric, boolean, boolean, text, text, numeric, text)
+  set timezone to 'Africa/Addis_Ababa';
+
 -- ---------------------------------------------------------------------
 -- 1b. create_customer_order: block a new order for a deactivated product.
 -- ---------------------------------------------------------------------
@@ -328,6 +333,11 @@ begin
   return v_id;
 end;
 $function$;
+
+-- CREATE OR REPLACE drops proconfig -- re-apply the Addis scoping 0159
+-- added via ALTER FUNCTION (same lesson as record_rm_receipt above).
+alter function public.create_customer_order(uuid, uuid, numeric, date, text)
+  set timezone to 'Africa/Addis_Ababa';
 
 -- ---------------------------------------------------------------------
 -- 1c. propose_price: block a new proposal for a deactivated product.
