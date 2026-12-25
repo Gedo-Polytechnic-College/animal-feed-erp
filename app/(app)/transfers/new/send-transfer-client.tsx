@@ -21,6 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 import { sendTransfer } from "@/lib/transfers/actions";
 import { formatQuantityNumber, isWholeBags } from "@/lib/units/quantity";
 import { checkTransactionDate } from "@/lib/shared/transaction-date";
+import { getAddisTodayIsoDate } from "@/lib/i18n/format-date";
 import type { Product } from "@/lib/supabase/types";
 
 type Line = { id: string; product_id: string; bags_sent: number | null };
@@ -36,7 +37,7 @@ export function SendTransferClient({ products, maxBackdateDays }: { products: Pr
   const [lines, setLines] = useState<Line[]>(() => [{ id: crypto.randomUUID(), product_id: products[0]?.id ?? "", bags_sent: null }]);
   const [vehiclePlate, setVehiclePlate] = useState("");
   const [note, setNote] = useState("");
-  const [dispatchAt, setDispatchAt] = useState(new Date().toISOString().slice(0, 10));
+  const [dispatchAt, setDispatchAt] = useState(getAddisTodayIsoDate());
   const [backdateReason, setBackdateReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [showPartialConfirm, setShowPartialConfirm] = useState(false);

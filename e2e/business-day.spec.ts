@@ -48,6 +48,7 @@ import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { signInHandlingForcedChange, signInAnonAccountRaceSafe, testPassword } from "./helpers";
+import { getAddisTodayIsoDate } from "@/lib/i18n/format-date";
 
 try {
   process.loadEnvFile(".env.local");
@@ -374,7 +375,7 @@ test.describe("Business day", () => {
     const { data: attendance, error } = await db
       .from("worker_attendance")
       .select("worker_id")
-      .eq("attendance_date", new Date().toISOString().slice(0, 10));
+      .eq("attendance_date", getAddisTodayIsoDate());
     if (error) throw error;
     const ids = (attendance ?? []).map((a) => a.worker_id);
     expect(ids.sort()).toEqual([worker1Id, worker2Id].sort());

@@ -199,7 +199,7 @@ Inactive by default; Main Admin activates it with an end date (`/main-management
 Two links (Reports, Audit Log) plus the read-only note. No cards, no computed figures of its own -- everything it needs is on the full-detail pages its menu already reaches.
 
 ### Main menu (in order)
-Every read surface Main Admin has, minus every write/create/approve screen: Dashboard, Reports, Audit & User Activity, Purchases (list only), Supplier Payables, Financial Reports (added since Phase 6B — `/main-management/financial-reports`), Suppliers, Raw-Material Stock, Finished Goods, Sales History, Customer Debts, Formulas, Cost Analysis, Price History. No Messages: Phase 6B decided the auditor has no access to it (spec section 5's C9 names Users 1-4 and Main Admin only; the auditor is never a sender or a recipient, enforced in the database as well as the nav).
+Every read surface Main Admin has, minus every write/create/approve screen. Retest 2026-12-24: grown to 23 items as more tables picked up read-only grants for this role (`components/app-shell/nav-config.ts`'s `ROLE_NAV_ITEMS.auditor`) — Dashboard, Reports, Audit & User Activity, Purchases (list only), Supplier Payables, Financial Reports, Company-Wide Reports, Suppliers, Raw-Material Stock, Finished Goods, Sales History, Production Batches, Transfers, Stock Adjustments, Today's Workers, Workers, Salaries, Customer Orders, Customer Debts, Formulas, Cost Analysis, Price List, Price History. No Messages: Phase 6B decided the auditor has no access to it (spec section 5's C9 names Users 1-4 and Main Admin only; the auditor is never a sender or a recipient, enforced in the database as well as the nav).
 
 Reachable but not a menu item (the route allow-list's `EXTRA_STATIC_PATHS`/narrow-view grants, decision 69): `/main-management/cash-bank` (its own role gate names the auditor explicitly, 0113), `/formulas/versions`, `/formulas/nutrition`, `/formulas/nutrient-targets` — same "every read surface, minus every write screen" principle applied to pages that aren't top-level menu items for any role.
 
@@ -258,7 +258,9 @@ Lists the rest of the signed-in role's own menu (everything after the first 4 it
 ### `/sales/new` — "New Sale" / "Gurgurtaa Haaraa"
 - **Customer*** (select, required).
 - **Government receipt number*** (`formLabels.govReceiptNo`, required).
-- One or more **product + bags** lines (add/remove rows; at least one line required).
+- **Date** (`#sale-date`) — the Ethiopian-calendar date picker (`EthiopianDatePicker`, shows both Ethiopian and Gregorian), defaulting to today. Picking a past date (`mode="backdate"`) reveals a required **Backdate reason** field and is rejected server-side beyond the configured backdate window; a future date is always rejected.
+- One or more **product + bags** lines (add/remove rows; at least one line required). Each line shows a live price preview under it — the active price per bag and per kg for that (product, customer) pair, or "No active price set" if none exists — plus that line's running total once bags are entered; a **Grand total** line sums every line.
+- Before submit, a confirmation dialog appears if: an active price changed between page load and now (one line per affected product: old price → new price → new total), and/or any line resolves to a partial (non-whole) bag count (same "Partial bag: {kg} kg ({bags} bags)" wording `FgQuantityBagsInput` uses elsewhere).
 - **Payment type*** — Cash (paid in full) / Partial payment / Credit (nothing paid yet).
 - **Amount received*** — required only if Partial.
 - **Payment method** — Cash / Bank transfer — required unless Credit.
@@ -314,7 +316,7 @@ Read-only table of finished goods held in the seller's warehouse: product, bags 
 - Button **New Order** (Seller, Main Admin) → `/orders/new`. Empty state: "No customer orders yet".
 
 ### `/orders/new` — "New Order" / "Ajaja Haaraa"
-- **Customer***, **Product***, **Bags***, **Needed by** (date, optional), **Note** (optional).
+- **Customer***, **Product***, **Bags***, **Needed by** (date, optional — Ethiopian-calendar picker, both calendars shown; the opposite rule from every other date field here: today or a future date only, no reason, no backdating), **Note** (optional).
 - Button **Submit**. An order created here is never fulfilled automatically — only a later matching sale, with the user's confirmation on the sale page, links and fulfils it.
 
 ---
@@ -325,7 +327,7 @@ Read-only table of finished goods held in the seller's warehouse: product, bags 
 History list of recorded receipts and supplier returns. Button **Record receipt** → `/raw-materials/receipts/new`. Empty state: "No receipts recorded yet".
 
 ### `/raw-materials/receipts/new` — two tabs
-- **Receipt** tab: Purchase* (select from approved purchases), Received quantity (kg)*, Vehicle plate number, Note; shows whether the material lands as Available or Restricted stock.
+- **Receipt** tab: Purchase* (select from approved purchases), Received quantity (kg)*, **Date** (`#receipt-date` — Ethiopian-calendar picker, both calendars shown, backdating allowed with a required reason), Vehicle plate number, Note; shows whether the material lands as Available or Restricted stock.
 - **Return to supplier** tab: Resolution* (select an approved `purchase_resolutions` entry), Returned quantity (kg)*, Vehicle plate number, Note.
 - Button **Record receipt** / **Submit** per tab.
 
@@ -335,15 +337,15 @@ Summary table per material: Available, Restricted, Total; rows under the minimum
 ### `/raw-materials/stock/[id]` — "Stock ledger" / "Galmee sochii kuusaa"
 Read-only movement history for one raw material. Empty state: "No movements in this period".
 
-### `/production/attendance` — "Today's Workers" / "Hojjettoota Har'aa" (Production)
+### `/production/attendance` — "Today's Workers" / "Hojjettoota Har'aa" (Production; Auditor reads only)
 - Checkbox list of active workers. Note: "Pick everyone present today. Saving again replaces today's whole list."
 - Button **Save** replaces the whole day's attendance list (not additive). Empty state before saving: "No attendance recorded for today yet."
 
-### `/production/batches` — "Production Batches" / "Tuutaalee Oomishaa" (Production)
+### `/production/batches` — "Production Batches" / "Tuutaalee Oomishaa" (Production; Auditor reads only)
 List of batches with status; button **New Production Batch** → `/production/batches/new`. Empty state: "No batches recorded yet".
 
 ### `/production/batches/new` — "New Production Batch" / "Tuuta Oomishaa Haaraa"
-- **Product*** (only products with an approved formula are offered), **Date**, **Bags planned***.
+- **Product*** (only products with an approved formula are offered), **Date** (`#batch-date` — Ethiopian-calendar picker, both calendars shown, backdating allowed with a required reason), **Bags planned***.
 - Per-ingredient table: Expected kg (calculated from the formula and bags planned) vs **Actual kg*** entered by Production, with the variance % shown live.
 - **Bags produced***; if fewer than expected, **Reason for fewer bags*** becomes required.
 - **Workers on this batch** — read-only, pulled from today's attendance (note: "Workers come from today's attendance, not picked per batch"); if nobody is recorded yet, a link jumps to `/production/attendance`.
@@ -357,11 +359,11 @@ Read-only view of everything entered above, plus a status badge: "Over limit" (a
 
 ## Transfers (Production sends, Seller receives, Main Admin resolves mismatches)
 
-### `/transfers` — "Transfers" / "Dabarsaalee" (Production)
+### `/transfers` — "Transfers" / "Dabarsaalee" (Production; Auditor reads only)
 List of transfers sent, with status. Empty state: "No transfers yet".
 
 ### `/transfers/new` — "Create Transfer" / "Dabarsa Uumi" (Production, Main Admin)
-One or more **product + bags** lines, **Vehicle plate number**, **Note**. Button **Submit** (= "Send to Seller" from the dashboard shortcut).
+One or more **product + bags** lines, **Date** (`#transfer-date` — Ethiopian-calendar picker, both calendars shown, backdating allowed with a required reason; this is the transfer's dispatch date), **Vehicle plate number**, **Note**. Button **Submit** (= "Send to Seller" from the dashboard shortcut).
 
 ### `/transfers/incoming` — "Incoming Transfers" / "Dabarsaalee Dhufan" (Seller)
 List of transfers awaiting confirmation (badge count on the dashboard). Each row opens the **Confirm receipt** dialog: "Confirm whether the bags received match the transfer exactly." Two outcomes only — **exact match** (toast "Transfer confirmed") or **count mismatch**, which requires a note and opens a `transfer_case` (never partial/excess accepted silently). Empty state: "No incoming transfers".
@@ -376,11 +378,11 @@ Shows the transfer's lines and, if a case was opened, the **Count mismatch** car
 ### `/finished-goods` — "Finished-Goods Inventory" / "Kuusaa Oomishaalee Xumuramanii" (Production, Management, Main Admin)
 Table of stock by location (Production area, In transit, Seller warehouse, Held (not available), Under investigation). "Held (not available)" is no longer fed by batch variance (variance-warning-only rule change) — it still holds non-resalable returns. Button **Create Transfer** (Production, Main Admin) → `/transfers/new`. Empty state: "No finished goods yet".
 
-### `/stock-adjustments` — "Stock Adjustments" / "Sirreeffama Kuusaa" (Production, Seller, Main Admin only — all other roles land on Access Denied/Coming Soon)
+### `/stock-adjustments` — "Stock Adjustments" / "Sirreeffama Kuusaa" (Production, Seller, Main Admin write; Auditor reads only — all other roles land on Access Denied/Coming Soon)
 List of this role's adjustment requests. Button **Request adjustment** → dialog: **Item type*** (raw material / finished good — finished-goods only for Seller, seller_warehouse location), **Counted quantity***, **Reason***, **How it was counted*** (count note, required). Toast: "Adjustment request submitted". Body note: "Request a stock count adjustment for User 5 to approve." The decision itself does **not** happen on this page — see `/main-management/stock-resolution` below.
 
 ### `/wastage` — "Wastage" / name per `menuProduction.wastage` (Production, Seller, Main Admin — all other roles land on Coming Soon; Phase 7A item 4, added since Phase 6B)
-List of this role's wastage write-off requests. Production requests a raw-material or production-area finished-good write-off; the Seller requests a seller-warehouse finished-good write-off. Button **Request wastage** → dialog: item type, item/product, quantity, **Reason*** (`moisture_mould` / `rodents_pests` / `torn_bag` / `expired` / `other` — a note is required only for `other`). Only Main Admin approves (decided and valued at FIFO cost on approval — not on this page).
+List of this role's wastage write-off requests. Production requests a raw-material or production-area finished-good write-off; the Seller requests a seller-warehouse finished-good write-off. Button **Request wastage** → dialog: item type, item/product, quantity, **Date** (`#wst-date` — Ethiopian-calendar picker, both calendars shown, backdating allowed with a required backdate reason, separate from the write-off **Reason** below), **Reason*** (`moisture_mould` / `rodents_pests` / `torn_bag` / `expired` / `other` — a note is required only for `other`). Only Main Admin approves (decided and valued at FIFO cost on approval — not on this page).
 
 ### `/reports` — "Reports" / "Gabaasawwan" (Phase 6: every role, including Auditor)
 A day/week/month/year period switch at the top, plus a **Print** button (print stylesheet + browser Print → Save as PDF, no new library). Content is built entirely from each role's own existing computed data (decision 1) -- no new business rule:
@@ -434,7 +436,7 @@ List of raw-material ingredients. Buttons to add (`/ingredients/new`) or open on
 Searchable list with a status badge per row (Draft, Waiting for User 5, Approved, Rejected, etc.). Link **View details**.
 
 ### `/purchases/new` — "Create Raw-Material Purchase" / "Bittaa Meeshaalee Dheedhii Galmeessi" (Management, Main Admin)
-- **Raw material***, **Supplier***, **Quantity (kg)***, **Unit price***, computed **Total** (read-only), **Date**, **Purchase location**, **Vehicle plate number**, **Transport fee** + **Paid to**, **Notes**.
+- **Raw material***, **Supplier***, **Quantity (kg)***, **Unit price***, computed **Total** (read-only), **Date** (`#purchase-date` — Ethiopian-calendar picker, both calendars shown, backdating allowed with a required reason), **Purchase location**, **Vehicle plate number**, **Transport fee** + **Paid to**, **Notes**.
 - Buttons: **Save draft**, **Submit and approve** (Main Admin — see note below) or **Submit** (Management, goes to approval). Confirmation text differs by who's viewing: Main Admin sees "This purchase is created and approved by you immediately — no separate approval step." / everyone else sees "Nobody may approve their own purchase."
 
 ### `/purchases/[id]` — "Purchase Details" / "Bal'ina Bittaa"
@@ -463,7 +465,7 @@ Supplier detail with its purchase history table. Empty state: "No purchase histo
 
 ## Selling prices (Management proposes, Main Admin decides)
 
-### `/prices` — "Selling Prices" / "Gatiiwwan Gurgurtaa" (Management: propose only; Main Admin: propose **and** decide)
+### `/prices` — "Selling Prices" / "Gatiiwwan Gurgurtaa" (Management: propose only; Main Admin: propose **and** decide; Seller and Auditor read only)
 - Button **Propose price** → dialog: **Product***, optional **Special price for a customer** (leave as "Standard price" for everyone), **Price***, **Reason***. Toast: "Price proposal submitted".
 - **Pending price proposals** table — Main Admin only sees Approve/Reject buttons here (a proposal the Main Admin made themself shows **Admin override** in place of Approve). Decide dialog requires a reason when rejecting, or whenever Main Admin is deciding their own proposal. Toast: "Price decision recorded".
 - **Active prices** table (everyone).
@@ -476,7 +478,7 @@ All decided proposals, Approved/Rejected badges, Admin-override badge where rele
 
 ## Main Management pages (Main Admin; some are read-only for Management as noted)
 
-### `/main-management/workers` — "Worker List" / "Tarree Hojjettootaa" (Main Admin writes; Management reads only)
+### `/main-management/workers` — "Worker List" / "Tarree Hojjettootaa" (Main Admin writes; Management and Auditor read only)
 - Search box, status filter (All/Active/Inactive).
 - Main Admin only: **Add worker** → dialog (Full name*, Phone), **Edit**, and **Activate/Deactivate account** per row (confirmation dialog, title matches the action, body = the worker's name). Management sees the same table with no action buttons and never sees pay.
 - Table also flags which workers are present today (from attendance).
@@ -522,7 +524,7 @@ Read-only fields (Full name, Role, Username, Email, Active status, Last sign-in)
 ### `/main-management/products` — "Products" / per `menuMainManagement.products` (Main Admin; Phase 7B item 1, added since Phase 6B)
 Create/edit the (now no-longer-fixed-at-7) product list, each classified by **Animal category**, **Breed type**, **Stage** (all three admin-editable lookup lists). Create and edit only — never delete, deactivate only. `pack_kg` locks once any batch exists against that product; every other field stays editable at any time.
 
-### `/main-management/salaries` — "Salaries" / "Mindaa" (Main Admin; built since Phase 6B — superseded the old worker-pay concept per decision 6, no salary/tax/pension, commission only)
+### `/main-management/salaries` — "Salaries" / "Mindaa" (Main Admin writes; Auditor reads only; built since Phase 6B — superseded the old worker-pay concept per decision 6, no salary/tax/pension, commission only)
 One row per Formula/Seller/Management profile and per active worker, each showing commission accrued/paid/owed from `commission_owed` — itself built from a batch's own frozen production/formula commission rate and a sale's own frozen seller/management commission rate (0136), never a live Settings value, so a later rate change never changes a past owed amount. Note: "`worker_pay` is deprecated" shown at the top.
 
 ### `/main-management/expenses` — "Expenses" / "Baasiiwwan" (Main Admin; built since Phase 6B)

@@ -25,9 +25,11 @@ and the real page components) wherever the two might have drifted — the video 
    `/wastage` screen, separate from the design doc's single P-19 "Stock Adjustment
    Request" — the two diverged after the doc was written; the video follows the real app).
 3. **Seller** — S-17 (Confirm Finished-Goods Receipt), S-02 (New Sale: kg entry, the
-   real app's whole-bag quick-pick when a kg amount isn't a whole number of bags — e.g.
-   537 kg prompts a quick-pick to round to the nearest whole bag — cash/partial/credit),
-   S-09 (Receive Debt Payment).
+   real app's partial-bags behavior when a kg amount isn't a whole number of bags — e.g.
+   537 kg resolves immediately to the fractional bag count and shows a "Partial bag:
+   537 kg (10.74 bags). Continue?" confirmation before submit, rather than rounding to
+   the nearest whole bag (`docs/proposals/partial-bags.md` reversed the earlier
+   whole-bag-only rule) — cash/partial/credit), S-09 (Receive Debt Payment).
 4. **Formula Manager** — F-02/F-03 (view a product's formula and its cost), F-06 (Formula
    Builder: a new version, the live total that must read exactly 100%), F-09 (Approve
    version dialog).
@@ -47,9 +49,14 @@ and the real page components) wherever the two might have drifted — the video 
    MM-23 (Audit & User Activity).
 7. **Forgot password** — SH-02 (Forgot Password, request a reset link) and SH-03
    (Password Reset, set a new one).
-   **Auditor** — short, view-only: sign in, dashboard, open a few read-only screens
-   (Reports, Audit & User Activity, Payables), show that every write control is simply
-   absent for this role.
+   **Auditor** — short, view-only: sign in, dashboard, then a representative pass across
+   its current 23-item nav (`nav-config.ts`'s `ROLE_NAV_ITEMS.auditor`, grown well past the
+   original 5-screen design-doc scope as more tables got read-only grants — now spans
+   Reports, Audit & User Activity, Payables, Financial Reports, Company-Wide Reports,
+   Purchases, Suppliers, Raw-Material Stock, Finished Goods, Sales History, Production
+   Batches, Transfers, Stock Adjustments, Today's Workers, Workers, Salaries, Customer
+   Orders, Customer Debts, Formulas, Cost Analysis, and the Price List/Price History), show
+   that every write control is simply absent for this role.
 
 ## 2. Mechanism
 

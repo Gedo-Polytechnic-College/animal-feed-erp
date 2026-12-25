@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { formatDate } from "@/lib/i18n/format-date";
+import { EthiopianDateDisplay } from "@/components/shared/ethiopian-date-display";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -99,7 +99,7 @@ export function OrdersListClient({
                 <TableCell>{customerById.get(o.customer_id)?.name ?? t("app.unknownCustomer")}</TableCell>
                 <TableCell>{productById.get(o.product_id)?.name ?? "—"}</TableCell>
                 <TableCell><FgQuantityDisplayClient bags={o.bags} packKg={productById.get(o.product_id)?.pack_kg ?? 50} /></TableCell>
-                <TableCell>{o.needed_by_date ? formatDate(o.needed_by_date, locale) : "—"}</TableCell>
+                <TableCell>{o.needed_by_date ? <EthiopianDateDisplay value={o.needed_by_date} language={locale} /> : "—"}</TableCell>
                 <TableCell>
                   <Badge status={STATUS_BADGE[o.status]}>{t(`app.orderStatus.${o.status}`)}</Badge>
                 </TableCell>

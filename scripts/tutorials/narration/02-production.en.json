@@ -17,8 +17,8 @@
     {
       "n": 3,
       "screen": "Record receipt form",
-      "narration": "Choose the purchase, weigh the goods, and type the quantity you actually received, in kilograms.",
-      "durationMs": 6264
+      "narration": "Choose the purchase, weigh the goods, and type the quantity you actually received, in kilograms. The date defaults to today, but you can pick an earlier day and give a reason if you're recording a late paper entry.",
+      "durationMs": 9500
     },
     {
       "n": 4,
@@ -35,8 +35,8 @@
     {
       "n": 6,
       "screen": "New batch form",
-      "narration": "Choose the product. The system picks the latest approved formula for you.",
-      "durationMs": 5520
+      "narration": "Choose the product. The system picks the latest approved formula for you. The batch date defaults to today, the same backdating rule as the receipt.",
+      "durationMs": 7900
     },
     {
       "n": 7,

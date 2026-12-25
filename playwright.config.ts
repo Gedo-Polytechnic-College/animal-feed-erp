@@ -87,6 +87,26 @@ export default defineConfig({
       testMatch: /e2e\/(cross-cutting|reports|dashboard|auditor|messages|fg-kg-display)\.spec\.ts/,
       use: { browserName: "chromium" },
     },
+    // Retest 2026-12-24: this file matched no project's testMatch at all,
+    // so it (and its 6 pre-existing tests) had never run in CI. Tried
+    // joining it to cross-cutting first (its tests looked read-mostly,
+    // like reports/dashboard/messages above) -- that made auditor.spec.ts's
+    // own main_admin-activates-the-auditor sequence intermittently fail
+    // (CI run 51657807896: both the first attempt and the auto-retry),
+    // something the 7 pre-existing files in that project apparently
+    // avoid today by luck of scheduling order, not by any documented
+    // invariant -- adding an 8th file's worth of concurrent main_admin
+    // traffic onto the same 2 workers was enough to surface it. Simplest
+    // fix with the least risk of a different, harder-to-see race: its own
+    // serialized phase, like route-crawl/access-matrix/business-day --
+    // not worth debugging the exact scheduling interaction when solo
+    // execution removes the whole class of problem.
+    {
+      name: "company-wide-reports",
+      testMatch: /e2e\/company-wide-reports\.spec\.ts/,
+      fullyParallel: false,
+      use: { browserName: "chromium" },
+    },
     // Found 2026-12-21, intermittently, only after ci/supabase-config-
     // parity made the email-change case here actually able to succeed
     // (it had failed the same deterministic way every time before that,

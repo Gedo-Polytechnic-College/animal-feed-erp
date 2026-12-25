@@ -24,6 +24,7 @@ import { getCurrentActivePrices } from "@/lib/prices/actions";
 import { resolveActivePrice } from "@/lib/prices/resolve-price";
 import { formatQuantityNumber, isWholeBags } from "@/lib/units/quantity";
 import { checkTransactionDate } from "@/lib/shared/transaction-date";
+import { getAddisTodayIsoDate } from "@/lib/i18n/format-date";
 import type { Customer, Product, FgStockSummary, ActivePrice } from "@/lib/supabase/types";
 
 type Line = { id: string; product_id: string; bags: number | null };
@@ -57,7 +58,7 @@ export function NewSaleClient({
 
   const [customerId, setCustomerId] = useState(customers[0]?.id ?? "");
   const [govReceiptNo, setGovReceiptNo] = useState("");
-  const [saleDate, setSaleDate] = useState(new Date().toISOString().slice(0, 10));
+  const [saleDate, setSaleDate] = useState(getAddisTodayIsoDate());
   const [backdateReason, setBackdateReason] = useState("");
   const [lines, setLines] = useState<Line[]>(() => [{ id: crypto.randomUUID(), product_id: products[0]?.id ?? "", bags: null }]);
   const [paymentType, setPaymentType] = useState<"cash" | "partial" | "credit">("cash");

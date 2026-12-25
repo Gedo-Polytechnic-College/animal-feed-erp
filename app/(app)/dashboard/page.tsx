@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { EthiopianDateDisplay } from "@/components/shared/ethiopian-date-display";
+import { getAddisTodayIsoDate } from "@/lib/i18n/format-date";
 import { getLowStockWarnings } from "@/lib/stock/low-stock";
 import { getWaitingForMainAdmin } from "@/lib/main-admin/waiting";
 import { ComingSoon } from "@/components/states/coming-soon";
@@ -142,8 +143,8 @@ async function FormulaDashboard() {
 async function ProductionDashboard() {
   const t = await getTranslations();
   const supabase = await createClient();
-  const today = new Date().toISOString().slice(0, 10);
-  const sevenDaysAgo = new Date(new Date().getTime() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const today = getAddisTodayIsoDate();
+  const sevenDaysAgo = getAddisTodayIsoDate(new Date(new Date().getTime() - 7 * 24 * 60 * 60 * 1000));
   const [{ data: overLimit }, { data: attendanceToday }] = await Promise.all([
     supabase
       .from("batches")
@@ -196,7 +197,7 @@ async function SellerDashboard() {
   const t = await getTranslations();
   const locale = await getLocale();
   const supabase = await createClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getAddisTodayIsoDate();
   const [{ data: incoming }, { data: debts }, { data: customers }, { data: todaysSales }] = await Promise.all([
     supabase.from("transfers").select("*").eq("status", "in_transit").order("dispatch_at"),
     supabase.from("customer_balances").select("*").gt("balance", 0).order("max_days_outstanding", { ascending: false }).limit(5),
@@ -273,7 +274,7 @@ async function SellerDashboard() {
 async function ManagementDashboard({ profileId }: { profileId: string }) {
   const t = await getTranslations();
   const supabase = await createClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getAddisTodayIsoDate();
   const [{ data: purchases }, { data: materials }, { data: suppliers }, { data: attendanceToday }] = await Promise.all([
     supabase.from("purchases").select("*").eq("status", "waiting_u5").neq("created_by", profileId).order("created_at").limit(10),
     supabase.from("raw_materials").select("*"),
